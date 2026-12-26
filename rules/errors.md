@@ -847,6 +847,14 @@ println(r.is_err());
 ### 2. These panic: an index out of bounds, integer overflow, integer division by zero, … `d2e4a1a9`
 
 ```tsootr
+val at = 2;
+val small: Byte = [1, 2][0];
+println("{[9, 3, 5, 7][at]} {["a", "b"][1]} {[[1, 2], [3]][1].len()} {small}");
+test "outside" { expect_panics(fn() { _ = [1, 2][5]; }, "index 5 is out of bounds for length 2"); }
+// Output: 5 b 1 1
+```
+
+```tsootr
 fn idx(i: Int) -> Int { val xs = [1]; xs[i] }
 fn add(a: UInt8) -> UInt8 => a + 1;
 fn div(a: Int) -> Int => 1 / a;

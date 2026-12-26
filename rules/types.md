@@ -92,7 +92,7 @@ import ~/users.{User};
 val u = User { name: "a" };
 ```
 
-### 5. A tuple struct struct UserId(Int); has positional fields, read as .0, .1, …. `7851bf22`
+### 5. A tuple struct struct UserId(Int); has positional fields, read as .0, .1, …. `0e26ff46`
 
 ```tsootr
 pub struct UserId(Int);
@@ -104,6 +104,45 @@ val p = Pair(1, "b");
 val m = Marker;
 println("{id().0} {p.0} {p.1}");
 // Output: 1 1 b
+```
+
+```tsootr
+struct Rgb(Int, Int, Int);
+struct Named<T>(Str, T);
+enum Shape { Dot(Rgb), Empty }
+val Rgb(red, _, blue) = Rgb(1, 2, 3);
+fn kind(c: Rgb) -> Str => match c {
+    Rgb(0, ..) => "no red",
+    Rgb(r, g, _) if r > g => "more red",
+    Rgb(_, g, _) => "green {g}",
+};
+println("{red} {blue} {kind(Rgb(0, 1, 2))}, {kind(Rgb(2, 1, 0))}, {kind(Rgb(1, 5, 0))}");
+val Named(name, items) = Named("xs", [1, 2]);
+println("{name} {items}");
+println(match Shape.Dot(Rgb(7, 8, 9)) { .Dot(Rgb(_, 8, z)) => z, _ => 0 });
+mut c = Rgb(1, 2, 3);
+match &c { Rgb(mut first, ..) => first = 9 }
+println(c.0);
+// Output:
+// 1 3 no red, more red, green 5
+// xs [1, 2]
+// 9
+// 9
+```
+
+```tsootr compile_fail E0210
+struct Rgb(Int, Int, Int);
+val Rgb(r, g) = Rgb(1, 2, 3);
+```
+
+```tsootr compile_fail E0202
+struct Rgb(Int, Int, Int);
+val n = match Rgb(1, 2, 3) { Rgb(1, ..) => 1 };
+```
+
+```tsootr compile_fail E0201
+struct Point { x: Int, y: Int }
+val Point(x, y) = Point { x: 1, y: 2 };
 ```
 
 ```tsootr compile_fail E0002
