@@ -83,7 +83,7 @@ plain(P { x: 1, y: 2.0 }); plain(E.B(1)); plain(E.A); plain(G { v: 1 }); plain(a
 plain(1); plain(2.5); plain(true); plain('c'); plain(()); plain((1, 'c'));
 ```
 
-### 2. A value of a Plain type is copied implicitly wherever it is used. `7b27da62`
+### 2. A value of a Plain type is copied implicitly wherever it is used. `c8103233`
 
 ```tsootr
 @derive(Plain, Debug) struct P { x: Int }
@@ -96,6 +96,40 @@ mut q = p;
 q.x = 2;
 println("{p.x} {q.x} {dup(p).x}");
 // Output: 1 2 1
+```
+
+```tsootr
+struct Grid { cells: List<Int>, best: [Int; 2], last: Int }
+impl Grid {
+    subscript(self, x: Int, y: Int) -> Int { yield self.cells[2 * y + x]; }
+    fn set(mut self, n: Int) -> () { self.cells[0] = 9; self.best[1] = 9; self.last += n; }
+    fn all(mut self) -> () {
+        self.set(self.last);
+        self.set(self.best[1]);
+        self.set(self.cells[0]);
+        self.set(self[1, 0]);
+    }
+}
+fn both(mut a: Int, b: Int) -> () { a = 10 * b; }
+mut g = Grid { cells: [1, 2], best: [3, 4], last: 5 };
+g.all();
+println(g.last);
+mut n = 7;
+both(&n, n);
+println(n);
+// Output:
+// 30
+// 70
+```
+
+Another value is lent, so it can't come from the variable that the call changes.
+
+```tsootr compile_fail E0310
+struct Log { name: List<Int>, lines: List<List<Int>> }
+impl Log {
+    fn add(mut self, line: List<Int>) -> () { self.lines.push(line.copy()); }
+    fn begin(mut self) -> () { self.add(self.name); }
+}
 ```
 
 ### 3. @derive(Plain) on a type larger than 64 bytes is rejected (lint large-plain). `5a20a037`
