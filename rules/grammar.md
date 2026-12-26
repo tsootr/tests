@@ -296,3 +296,26 @@ impl A { subscript(self) -> Int { yield self.n; } }
 val xs = [1];
 println(xs[]);
 ```
+
+### 14. Any byte in a literal (December 2026). `59e68c2f`
+
+```tsootr
+val b = b"a\xE0\\x\u{e9}";
+println("{b:?} {b.len()} {b'\xE9'} {b'\u{41}'}");
+println(match b { b"a\xE0" => 1, b"a\xE0\\x\xC3\xA9" => 2, _ => 3 });
+// Output:
+// Bytes(61e05c78c3a9) 6 233 65
+// 2
+```
+
+```tsootr compile_fail E0002
+val s = "\xE9";
+```
+
+```tsootr compile_fail E0002
+val b = b"\xE";
+```
+
+```tsootr compile_fail E0002
+val b = b'\u{e9}';
+```

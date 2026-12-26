@@ -150,7 +150,7 @@ fn borrows(xs: List<Int>) -> Int => if xs.len() > 9 { 1 } else { borrows([1]) };
 
 ## Arguments
 
-### 1. Positional arguments come first, then named arguments (name: value) in any order. `823d079f`
+### 1. Positional arguments come first, then named arguments (name: value) in any order. `e161d232`
 
 ```tsootr
 fn f(a: Int, b: Int, c: Int) -> Int => a * 100 + b * 10 + c;
@@ -158,9 +158,27 @@ println("{f(1, 2, 3)} {f(1, c: 3, b: 2)} {f(c: 3, a: 1, b: 2)}");
 // Output: 123 123 123
 ```
 
+```tsootr
+enum E { Big(size: Int, most: Int) }
+fn g(a: Int, b: Int, c: Int = 9) -> Int => a * 100 + b * 10 + c;
+val most = 3;
+if E.Big(size: 2, most) is E.Big(x, y) { println("{x} {y}"); }
+val (b, c) = (1, 3);
+println("{g(a: 2, c, b)} {g(a: 2, b)}");
+// Output:
+// 2 3
+// 213 219
+```
+
 ```tsootr compile_fail E0203
 fn f(a: Int, b: Int) -> Int => a + b;
 val x = f(a: 1, 2);
+```
+
+```tsootr compile_fail E0203
+fn f(a: Int, b: Int) -> Int => a + b;
+val other = 2;
+val x = f(a: 1, other);
 ```
 
 ```tsootr compile_fail E0203

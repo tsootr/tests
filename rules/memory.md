@@ -159,7 +159,7 @@ fn dup<T: Copy>(x: T) -> T => x.copy();
 _ = dup(Mutex.new(1));
 ```
 
-### 5. A Str, a Bytes, an Rc or an Arc is copied implicitly too, wherever a use needs ownership … `950ea4a1`
+### 5. A Str, a Bytes, an Rc or an Arc is copied implicitly too, wherever a use needs ownership … `5f897bad`
 
 ```tsootr
 fn take<T>(own x: T) -> () {}
@@ -174,6 +174,35 @@ mut u = s;
 u.push_str("!");
 println("{s} {u} {r.count()} {a.count()} {o ?? ""} {t.0} {b.len()}");
 // Output: text text! 1 1 text text 4
+```
+
+```tsootr
+struct Log { name: Str, last: Option<Str>, lines: List<Str> }
+impl Log {
+    subscript(self, i: Int) -> Str { yield self.lines[i]; }
+    fn add(mut self, s: Str) -> () { self.name += "!"; self.lines.push(s); }
+    fn maybe(mut self, s: Option<Str>) -> () { self.name = "gone"; self.lines.push(s ?? "-"); }
+    fn show(mut self, s: Show) -> () { self.name = "gone"; self.lines.push("{s}"); }
+    fn all(mut self) -> () {
+        self.add(self.name);
+        self.maybe(self.name);
+        self.maybe(self.last);
+        self.name = "new";
+        self.show(self.name);
+        self.add(self[0]);
+        self.show(self[4]);
+    }
+}
+fn both(mut a: Str, b: Str) -> () { a = "<"; a += b; }
+mut log = Log { name: "a", last: "z", lines: [] };
+log.all();
+println("{log.lines} {log.name}");
+mut s = "text";
+both(&s, s);
+println(s);
+// Output:
+// [a, a!, z, new, a, a] gone
+// <text
 ```
 
 ```tsootr compile_fail E0302
