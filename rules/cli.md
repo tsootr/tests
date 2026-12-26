@@ -20,9 +20,9 @@ Tested by `check_reads_the_modules` in `bootstrap/crates/driver/tests/cli.rs`, `
 
 ## Debugging
 
-### 1. gdb looks for the source files where they were when the program was built, starting at … `6095325b`
+### 1. The program names its source files as seen from the package, so start gdb there. `a4c25d24`
 
-Tested by `source_files_stay_where_they_were` in `bootstrap/crates/driver/tests/debugger.rs`.
+Tested by `source_files_are_named_from_the_package` in `bootstrap/crates/driver/tests/debugger.rs`.
 
 ### 2. print takes the names of variables, fields such as user.name, and arithmetic. `3dbdcd4c`
 
