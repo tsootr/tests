@@ -1,0 +1,79 @@
+# Tests for the rules of [system-layer.md](https://github.com/tsootr/reference/blob/main/system-layer.md)
+
+## Permission
+
+### 1. A package may contain system code, and import std/sys, when its tsootr.toml says so. `87d4b19e`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 2. The package that is built names in allow every package with system code that it depends … `34b22966`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 3. There is no argument of tsootr build for this. `b2608a1e`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 4. A single .tsr file has no tsootr.toml, so it can't contain system code. `aab6f311`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+## Marks
+
+### 1. @system { … } is a block in which system code is allowed. `33ae31e7`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 2. @system on a function says that the *caller* has to make sure of something. `1eb70c22`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 3. The body of a @system function is ordinary code. `50b047cb`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 4. The built-in functions of sys, and the methods that read or write at an address, are … `f636370c`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 5. A comment that begins with Safety: stands before each block and in the documentation of … `095996d1`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 6. An address can appear in the signature of a pub function only if the function is @system … `07fa22d9`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+## What system code has to leave true
+
+### 1. Every value is valid for its type: a Bool is 0 or 1, a Str is UTF-8, an enum has one of … `60e50b00`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 2. Every value has one owner, and is destroyed at most once. `a2cf1ff7`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 3. While a value is being changed, nothing else reads or changes it. `cce3b375`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 4. Memory is returned once, with the size it was taken with, and isn't used afterwards. `809a3a23`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 5. An address from with_ptr isn't kept after the call. `f9b09387`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 6. Several threads or processors use the same memory only through atomics, or while one of … `2f9a4db1`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 7. A task or thread continues only after its registers are saved completely. `e926e429`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 8. Code that an interrupt enters doesn't allocate, and doesn't wait for a lock that the … `4a300a6f`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
