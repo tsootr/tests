@@ -134,6 +134,18 @@ Not testable: it says what a package can't have.
 
 Planned: packages are not downloaded yet, and there is no build cache.
 
+### 7. A dependency with a path is the package in that directory, seen from the tsootr.toml … `0fd56efd`
+
+Tested by `a_package_uses_others` in `bootstrap/crates/driver/tests/packages.rs`, `mistakes_with_packages` in `bootstrap/crates/driver/tests/packages.rs`.
+
+### 8. A program contains the code of its dependencies, the files that they embed and the C … `2174e515`
+
+Tested by `a_package_uses_others` in `bootstrap/crates/driver/tests/packages.rs`, `mistakes_with_packages` in `bootstrap/crates/driver/tests/packages.rs`.
+
+### 9. Only the tests of a package can import what it lists in [dev-dependencies] (E1205). `fd01c61d`
+
+Tested by `a_package_uses_others` in `bootstrap/crates/driver/tests/packages.rs`, `mistakes_with_packages` in `bootstrap/crates/driver/tests/packages.rs`.
+
 ## Editions
 
 ### 1. The edition field of tsootr.toml fixes the syntax and the lints a package is compiled … `96c05eb9`

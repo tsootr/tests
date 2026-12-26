@@ -2,7 +2,7 @@
 
 ## `tsootr.toml`
 
-### 1. A version requirement has one to three numeric parts. `be47734a`
+### 1. A version requirement has one to three numeric parts. `f98a1229`
 
 Tested by `version_requirements` in `bootstrap/crates/resolve/tests/packages.rs`.
 
