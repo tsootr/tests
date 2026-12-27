@@ -517,7 +517,7 @@ fn outer(n: Int) -> Int { fn add(x: Int) -> Int => x + n; add(1) }
 
 ## Captures
 
-### 1. A closure is *non-escaping* when it is passed directly as an argument to a parameter that … `5a306ff0`
+### 1. A closure is *non-escaping* when it is passed directly as an argument to a parameter that … `4bb8ac97`
 
 ```tsootr
 fn call(f: fn() -> ()) -> () { f(); }
@@ -634,31 +634,122 @@ println("{(a.run)(1)} {(b.run)(2)}");
 
 ### 1. A *chain* is an iterator with adapters of Iterator called directly on it, one after … `85b0d28a`
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr
+val xs = ["a", "b", "a"];
+println((0..xs.len()).filter(fn(i) => xs[i] == "a").map(fn(i) => "{i}{xs[i]}").collect());
+println((0..3).skip(1).map(fn(i) => xs[i].copy()).next());
+for i in (0..3).filter(fn(i) => xs[i] == "b") { println(i); }
+println(xs.len());
+// Output:
+// [0a, 2a]
+// some(b)
+// 1
+// 3
+```
+
+```tsootr
+fn stop(own xs: List<Str>) -> Str {
+    for i in ((0..xs.len()).filter(fn(i) => xs[i] != "a")) { return xs[i].copy(); }
+    "none"
+}
+println(stop(["a", "b", "c"]));
+// Output: b
+```
 
 ### 2. A closure written as the argument of an adapter in such a chain borrows the variables it … `8fae7b0a`
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr compile_fail E0310
+mut xs = [1, 2];
+for i in (0..2).filter(fn(i) => xs[i] > 0) { xs.push(i); }
+```
+
+```tsootr compile_fail E0310
+mut xs = [1, 2];
+val n = (0..2).filter(fn(i) => xs[i] > 0).fold(0, fn(a, i) { xs.push(i); a });
+```
+
+```tsootr compile_fail E0310
+fn f(own xs: List<Str>) -> List<Str> {
+    for i in (0..2).filter(fn(i) => xs[i] == "a") { return xs; }
+    []
+}
+```
+
+```tsootr compile_fail E0310
+fn eat(own xs: List<Str>) -> Int => xs.len();
+val xs = ["a"];
+val n = (0..1).filter(fn(i) => xs[i] == "a").take(eat(xs)).count();
+```
+
+```tsootr
+mut xs = ["a"];
+val first = (0..1).map(fn(i) => xs[i].copy()).collect();
+xs.push("b");
+println("{first} {xs}");
+// Output: [a] [a, b]
+```
 
 ### 3. Such a closure can't change variables of the enclosing function (E0305), because an … `3a978f4c`
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr compile_fail E0305
+mut n = 0;
+val c = (0..2).filter(fn(i) { n += i; true }).count();
+```
 
 ### 4. A chain written as the argument of zip or chain is a part of the chain around it. `96274c5b`
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr
+val xs = ["a", "b"]; val ys = [7, 8];
+println((0..2).map(fn(i) => xs[i].copy()).zip((0..2).filter(fn(i) => ys[i] > 7)).collect());
+println((0..1).chain((0..2).filter(fn(i) => ys[i] > 7)).map(fn(i) => xs[i].copy()).collect());
+// Output:
+// [(a, 1)]
+// [a, b]
+```
 
 ### 5. A chain that is stored in a variable, returned or given to another function isn't used up … `45533717`
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr compile_fail E0303
+fn f(xs: List<Str>) -> Int { val it = (0..1).filter(fn(i) => xs[i] == "a"); it.count() }
+```
 
-### 6. The closures of a chain may use values that aren't Send, because no function value is … `0fe73047`
+```tsootr
+fn size<I: Iterator>(own it: I) -> Int => it.count();
+val xs = ["a"];
+println(size((0..1).filter(fn(i) => xs[i] == "a")));
+// Output: 1
+```
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr compile_fail E0302
+fn size<I: Iterator>(own it: I) -> Int => it.count();
+val xs = ["a"];
+val n = size((0..1).filter(fn(i) => xs[i] == "a"));
+println("{n} {xs}");
+```
 
-### 7. An implementation of Iterator gives only Item and next. `e80bbb99`
+### 6. The closures of a chain may use values that aren't Send, because no function value is … `346a9420`
 
-Planned: a chain doesn't borrow yet; its closures are escaping.
+```tsootr
+val r = Rc.new([1, 2]);
+println((0..2).map(fn(i) => r[i]).sum());
+// Output: 3
+```
+
+```tsootr compile_fail E0902
+val r = Rc.new([1, 2]);
+val it = (0..2).map(fn(i) => r[i]);
+```
+
+### 7. An implementation of Iterator gives only Item and next. `521dae9c`
+
+```tsootr compile_fail E0605
+struct Up { n: Int }
+impl Iterator for Up {
+    type Item = Int;
+    fn next(mut self) -> Option<Int> => none;
+    fn count(own self) -> Int => 7;
+}
+```
 
 ## Function types
 
