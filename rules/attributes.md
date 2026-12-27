@@ -659,8 +659,8 @@ fn hidden() -> () {}
 ### 9. An attribute of the compiler that isn't built yet is an error (E0003), so that a program … `7792bbaf`
 
 ```tsootr compile_fail E0003
-@repr(C)
-struct Header { size: UInt32 }
+@secret
+struct Key { bytes: [Byte; 32] }
 ```
 
 ## Attributes read by derives

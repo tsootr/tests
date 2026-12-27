@@ -459,25 +459,68 @@ println("{p.size} {p.size()} {r.ok() ?? 0}");
 
 Not testable: a program can't observe the order of fields or an address.
 
-### 2. @repr(C) and @repr(packed) fix the layout of a struct, for bytes that something else … `a7cbf6b6`
+### 2. @repr(C) and @repr(packed) fix the layout of a struct, for bytes that something else … `a8afebdf`
 
-Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
+
+```tsootr
+@repr(C)
+@derive(Plain, Eq, Debug)
+struct UdpHeader { from: UInt16, to: UInt16, length: UInt16, checksum: UInt16 }
+mut h = UdpHeader { from: 53, to: 4000, length: 8, checksum: 0 };
+h.length += 4;
+println("{h:?} {h == h}");
+// Output: UdpHeader { from: 53, to: 4000, length: 12, checksum: 0 } true
+```
 
 ### 3. @repr(C) lays out the fields in declaration order, as a C compiler does. `0d0cb821`
 
-Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`.
 
 ### 4. @repr(packed) lays out the fields in declaration order without padding. `685061d0`
 
-Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `programs` in `bootstrap/crates/driver/tests/layout.rs`.
 
-### 5. Every field of such a struct has a type with a fixed layout, and the struct has no type … `979acd95`
+```tsootr
+@repr(packed)
+struct Tight { kind: Byte, size: UInt32 }
+fn grow(mut n: UInt32) -> () { n *= 2; }
+mut t = Tight { kind: 1, size: 21 };
+grow(&t.size);
+println("{t.kind} {t.size}");
+// Output: 1 42
+```
 
-Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+### 5. Every field of such a struct has a type with a fixed layout, and the struct has no type … `1c2900fd`
+
+Tested by `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
+
+```tsootr
+@repr(C)
+struct Block<comptime N: Int> { n: Byte, data: [UInt16; N] }
+val b = Block { n: 2, data: [7, 8, 9] };
+println("{b.data}");
+// Output: [7, 8, 9]
+```
+
+```tsootr compile_fail E1301
+@repr(C)
+struct Pair { of: (Int, Int) }
+```
+
+```tsootr compile_fail E1301
+@repr(packed)
+struct Pair<T> { a: T, b: T }
+```
+
+```tsootr compile_fail E1301
+@repr(C)
+enum Color { Red, Green }
+```
 
 ### 6. The bytes of the padding have no defined value. `207ed71f`
 
-Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Not testable: it says what a program can't rely on.
 
 ### 7. Viewing bytes as values of a type (Buffer.view<U>) requires a type with a fixed layout … `d52a89ef`
 
@@ -1588,7 +1631,7 @@ println("{size(g.cells)} {size(["a"])}");
 struct Grid<T, comptime N: Int> { cells: [T; T] }
 ```
 
-### 2. A length is inferred from the argument types, or written as a type argument: Grid<Int, … `1a2f1ce8`
+### 2. A length is inferred from the argument types, or written as a type argument: Grid<Int, … `c70b5700`
 
 ```tsootr
 val W: Int = 4;
@@ -1601,7 +1644,7 @@ println("{size<2>()} {named()} {pass([1, 2, 3])} {g.cells.len()}");
 // Output: 2 4 3 2
 ```
 
-### 3. A length where the parameter is a type, and a type where it is a length are errors … `75570b3d`
+### 3. A length where the parameter is a type, and a type where it is a length are errors … `7302e738`
 
 ```tsootr compile_fail E0201
 struct Grid<T, comptime N: Int> { cells: [T; N] }
@@ -1621,6 +1664,15 @@ fn f(xs: [Int; -1]) -> () {}
 struct Grid<T, comptime N: Int> { cells: [T; N] }
 fn f(g: Grid<Int, 2>) -> () {}
 f(Grid { cells: [1, 2, 3] });
+```
+
+```tsootr compile_fail E0410
+val a = [0; -4];
+```
+
+```tsootr compile_fail E1302
+fn zeros(comptime n: Int) -> Int { val a = [0; n]; a.len() }
+println(zeros(comptime 2 - 6));
 ```
 
 ### 4. Lengths are equal when their values are. `3116d805`
