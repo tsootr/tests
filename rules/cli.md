@@ -74,47 +74,47 @@ Tested by `check_takes_files_and_workspaces` in `bootstrap/crates/driver/tests/c
 
 ### 1. The path means the same as for tsootr check. `fcca9c81`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`, `refuses_what_it_cant_list` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 2. The list has the package, or each member of the workspace, and then every package it … `46579273`
+### 2. The list has the package, or each member of the workspace, and then every package it … `da73b44d`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 3. A package with system code is listed whether or not allow names it, so that it can be … `cb59a7c6`
+### 3. A package with system code is listed whether or not allow names it, so that it can be … `a6b5c1c5`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
 ### 4. An entry is a @system function, a @system block or a @system impl. `36ddf79f`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 5. An entry has its place, what it is, and its Safety: text without that word. `a6c50f1e`
+### 5. An entry has its place, what it is, and its Safety: text without that word. `fc6ad5d9`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 6. Code that only tests use is left out: test blocks and files named *_test.tsr. `1243d597`
+### 6. Code that only tests use is left out: test blocks and files named *_test.tsr. `8e573bc1`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
 ### 7. A line of code is a line with more than spaces and comments. `47f1363b`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
 ### 8. The standard library is the same for every program, so the list doesn't have it. `8bd10868`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_the_standard_library` in `bootstrap/crates/driver/tests/audit.rs`, `refuses_what_it_cant_list` in `bootstrap/crates/driver/tests/audit.rs`.
 
 ### 9. Functions of C aren't listed. `5148d5f3`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Not testable: it says what the list doesn't have.
 
 ### 10. The list goes to standard output. `c5f0b823`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 11. The package doesn't have to be free of errors, but every file has to parse. `eba13df5`
+### 11. The package doesn't have to be free of errors, but every file has to parse. `a5ff9972`
 
-Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `refuses_what_it_cant_list` in `bootstrap/crates/driver/tests/audit.rs`.
 
 ## Lints
 
