@@ -130,9 +130,9 @@ Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.
 
 Not testable: it says what the language doesn't have.
 
-### 8. sys.static_of<T>(align: 4096) gives memory whose address is a multiple of align, a power … `d967680b`
+### 8. sys.static_of<T>(align: 4096) gives memory whose address is a multiple of align, a power … `1a5f9054`
 
-Planned: step B4 isn't built yet.
+Tested by `aligned_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ## Memory access
 
@@ -168,103 +168,107 @@ Not testable: it says what the type doesn't have.
 
 ### 1. A binary for none-x64 is an ELF file without a table of libraries: … `36513085`
 
-Planned: step B4 isn't built yet.
+Tested by `the_image` in `bootstrap/crates/driver/tests/bare.rs`, `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 2. image] in tsootr.toml says where the program is in memory. `1bd35f94`
+### 2. image] in tsootr.toml says where the program is in memory. `8adac561`
 
-Planned: step B4 isn't built yet.
+Tested by `image_values` in `bootstrap/crates/resolve/tests/packages.rs`, `the_image` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 3. The program starts with main, which takes nothing, returns Never and has no fails clause … `a0508f02`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 4. Before main, the program goes to its own stack. `1bad1e8c`
 
-Planned: step B4 isn't built yet.
+Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `1d3f4fcc`
+### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `1020aa16`
 
-Planned: step B4 isn't built yet.
+Tested by `nothing_below_the_stack` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 6. One processor runs the program. `c5d7969d`
 
-Planned: step B4 isn't built yet.
+Not testable: it says what a program may expect.
 
 ## What the target has
 
-### 1. Everything that is only computation works: numbers, texts, collections, closures, traits, … `24f6a977`
+### 1. Everything that is only computation works: numbers, texts, collections, closures, traits, … `c72e3caa`
 
-Planned: step B4 isn't built yet.
+Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 2. These need a system, and using them is an error that names the place (E1906): tasks … `c4cf299e`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 3. main holds no capability, because no system provides one. `bc01ec9b`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 4. Only code that the program can reach counts. `45c3bbf4`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 5. tsootr test builds the tests of the package for this computer, where they can use … `c5a3b211`
 
-Planned: step B4 isn't built yet.
+Tested by `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ## Memory
 
 ### 1. The runtime asks a function of the program for memory: the one with @supplies(pages). `d0f02cac`
 
-Planned: step B4 isn't built yet.
+Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 2. A program without such a function can't allocate. `f33a2c6d`
+### 2. A program without such a function can't allocate. `bc1b43c5`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 3. The supplying function can't allocate itself, also not through other functions (E1907). `f8575f8f`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 4. The runtime divides the memory into blocks and uses them again. `b3475a04`
 
-Planned: step B4 isn't built yet.
+Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ## The end of a program
 
 ### 1. The program has one function with @supplies(panic). `63cb1000`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 2. The runtime calls it when a panic reaches the end of main, after every defer and drop has … `83489ba6`
 
-Planned: step B4 isn't built yet.
+Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 3. report.lines(f) calls f with each line of the text that other programs write to standard … `2903a990`
 
-Planned: step B4 isn't built yet.
+Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 4. A report never allocates, and neither can the function that shows it (E1907). `3343ab06`
 
-Planned: step B4 isn't built yet.
+Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 5. After a fatal error, the function runs on a small stack of its own, 16 KB, because the … `7081e4cc`
 
-Planned: step B4 isn't built yet.
+Tested by `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 6. At most eight panics can wait for each other, each caught by an isolate in a drop that … `c883bc46`
+
+Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ## Functions that the program supplies
 
 ### 1. @supplies(pages) and @supplies(panic) stand on a function without type parameters, with … `3a0071ff`
 
-Planned: step B4 isn't built yet.
+Tested by `forms_of_supplied_functions` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 2. A program has at most one function for each. `ada2ed06`
 
-Planned: step B4 isn't built yet.
+Tested by `forms_of_supplied_functions` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 3. On a target with a system they have no effect. `3e865af6`
 
-Planned: step B4 isn't built yet.
+Tested by `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ## Testing system code
 

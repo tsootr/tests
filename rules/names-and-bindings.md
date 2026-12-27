@@ -902,7 +902,7 @@ match Id(1) { 1 => (), _ => () }
 
 ## The entry point
 
-### 1. A program's entry point is the function main. `4b8e3c0d`
+### 1. A program's entry point is the function main. `11b9de8d`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct Bad {}
