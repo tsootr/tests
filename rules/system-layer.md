@@ -130,6 +130,10 @@ Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.
 
 Not testable: it says what the language doesn't have.
 
+### 8. sys.static_of<T>(align: 4096) gives memory whose address is a multiple of align, a power … `d967680b`
+
+Planned: step B4 isn't built yet.
+
 ## Memory access
 
 ### 1. sys.allocate(size) gives the address of new memory with size bytes, aligned to 16, and … `145cc19e`
@@ -159,6 +163,108 @@ Tested by `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refus
 ### 7. Atomic<T> of std/sync has no orders. `db971dce`
 
 Not testable: it says what the type doesn't have.
+
+## The image
+
+### 1. A binary for none-x64 is an ELF file without a table of libraries: … `36513085`
+
+Planned: step B4 isn't built yet.
+
+### 2. image] in tsootr.toml says where the program is in memory. `1bd35f94`
+
+Planned: step B4 isn't built yet.
+
+### 3. The program starts with main, which takes nothing, returns Never and has no fails clause … `a0508f02`
+
+Planned: step B4 isn't built yet.
+
+### 4. Before main, the program goes to its own stack. `1bad1e8c`
+
+Planned: step B4 isn't built yet.
+
+### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `1d3f4fcc`
+
+Planned: step B4 isn't built yet.
+
+### 6. One processor runs the program. `c5d7969d`
+
+Planned: step B4 isn't built yet.
+
+## What the target has
+
+### 1. Everything that is only computation works: numbers, texts, collections, closures, traits, … `24f6a977`
+
+Planned: step B4 isn't built yet.
+
+### 2. These need a system, and using them is an error that names the place (E1906): tasks … `c4cf299e`
+
+Planned: step B4 isn't built yet.
+
+### 3. main holds no capability, because no system provides one. `bc01ec9b`
+
+Planned: step B4 isn't built yet.
+
+### 4. Only code that the program can reach counts. `45c3bbf4`
+
+Planned: step B4 isn't built yet.
+
+### 5. tsootr test builds the tests of the package for this computer, where they can use … `c5a3b211`
+
+Planned: step B4 isn't built yet.
+
+## Memory
+
+### 1. The runtime asks a function of the program for memory: the one with @supplies(pages). `d0f02cac`
+
+Planned: step B4 isn't built yet.
+
+### 2. A program without such a function can't allocate. `f33a2c6d`
+
+Planned: step B4 isn't built yet.
+
+### 3. The supplying function can't allocate itself, also not through other functions (E1907). `f8575f8f`
+
+Planned: step B4 isn't built yet.
+
+### 4. The runtime divides the memory into blocks and uses them again. `b3475a04`
+
+Planned: step B4 isn't built yet.
+
+## The end of a program
+
+### 1. The program has one function with @supplies(panic). `63cb1000`
+
+Planned: step B4 isn't built yet.
+
+### 2. The runtime calls it when a panic reaches the end of main, after every defer and drop has … `83489ba6`
+
+Planned: step B4 isn't built yet.
+
+### 3. report.lines(f) calls f with each line of the text that other programs write to standard … `2903a990`
+
+Planned: step B4 isn't built yet.
+
+### 4. A report never allocates, and neither can the function that shows it (E1907). `3343ab06`
+
+Planned: step B4 isn't built yet.
+
+### 5. After a fatal error, the function runs on a small stack of its own, 16 KB, because the … `7081e4cc`
+
+Planned: step B4 isn't built yet.
+
+## Functions that the program supplies
+
+### 1. @supplies(pages) and @supplies(panic) stand on a function without type parameters, with … `3a0071ff`
+
+Planned: step B4 isn't built yet.
+
+### 2. A program has at most one function for each. `ada2ed06`
+
+Planned: step B4 isn't built yet.
+
+### 3. On a target with a system they have no effect. `3e865af6`
+
+Planned: step B4 isn't built yet.
 
 ## Testing system code
 
