@@ -482,6 +482,10 @@ val x = none;
 ```
 
 ```tsootr compile_fail E0218
+val f = fn(p) => p?.name;
+```
+
+```tsootr compile_fail E0218
 fn f<T>() -> Int => 1;
 println(f());
 ```

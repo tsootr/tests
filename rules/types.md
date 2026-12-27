@@ -339,7 +339,7 @@ import ~/shapes.{P};
 impl P { fn c(self) -> Int => 1; }
 ```
 
-### 2. A method's first parameter is self, mut self or own self, with the conventions of memory. `fa4f4cc4`
+### 2. A method's first parameter is self, mut self or own self, with the conventions of memory. `58506653`
 
 ```tsootr
 struct C { n: Int }
@@ -359,6 +359,15 @@ println(c.end().get());
 struct C { n: Int }
 impl C { fn new(n: Int) -> C => C { n }; }
 println(C { n: 1 }.new(2).n);
+```
+
+```tsootr compile_fail E0124
+struct C { n: Int }
+impl C { fn up(by: Int, self) -> Int => self.n + by; }
+```
+
+```tsootr compile_fail E0124
+fn get(self) -> Int => 1;
 ```
 
 ### 3. An impl block may declare associated constants, always with their type: val NAME: T = … `ccbbaf73`

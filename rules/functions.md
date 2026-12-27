@@ -590,7 +590,7 @@ println("{t} {h()}");
 // Output: a 1
 ```
 
-### 4. A capture list fnname = expr, other replaces the inferred captures: each entry captures … `e2e2d1ad`
+### 4. A capture list fnname = expr, other replaces the inferred captures: each entry captures … `62f4dd18`
 
 ```tsootr
 val a = 1; val b = "b";
@@ -602,6 +602,11 @@ println(f());
 ```tsootr compile_fail E0124
 val a = 1; val b = 2;
 val f = fn[a]() => a + b;
+```
+
+```tsootr compile_fail E0123
+val a = 1;
+val f = fn[a, a = 2]() => a;
 ```
 
 ### 5. A closure is Send when all its captures are Send. `e50ab2b8`
