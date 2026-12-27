@@ -316,7 +316,7 @@ val p = P { r: Rc.new(1) };
 scope { spawn { _ = p.r.count(); }; }
 ```
 
-### 2. Every type is Send except Rc<T>, Weak<T>, Cell<T>, and the types that contain one of them. `4f69becf`
+### 2. Every type is Send except Rc<T>, Weak<T>, Cell<T>, and the types that contain one of them. `6085dbac`
 
 ```tsootr
 fn sent<T: Send>(x: T) -> Int => 1;
@@ -344,7 +344,7 @@ fn sent<T: Send>(x: T) -> Int => 1;
 val x = sent([some(Rc.new(1))]);
 ```
 
-### 3. Send is determined by the compiler from the fields; it can't be implemented by hand. `4713af60`
+### 3. Send is determined by the compiler from the fields; it can't be implemented by hand. `6ff7951b`
 
 ```tsootr compile_fail E0609
 struct P { r: Rc<Int> }

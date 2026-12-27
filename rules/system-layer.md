@@ -48,54 +48,54 @@ Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 1. sys.Ptr<T> and sys.PtrMut<T> aren't Send, and neither is a type that contains one. `7bf2b5a2`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 2. @system impl Send for Type {} says that a type is Send although it contains addresses. `c6d92703`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 3. Whoever writes it promises two things: a value can be used and destroyed by another task … `cbf0ed3e`
+### 3. Whoever writes it promises two things: a value can be used and destroyed by another task … `5f132d7d`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 4. The promise is only about the addresses. `0a063a2f`
+### 4. The promise is only about the addresses. `0b309acc`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 5. An address that was turned into a number with addr() is a number, and numbers are Send. `70410c2a`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ## What system code has to leave true
 
 ### 1. Every value is valid for its type: a Bool is 0 or 1, a Str is UTF-8, an enum has one of … `60e50b00`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 2. Every value has one owner, and is destroyed at most once. `a2cf1ff7`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 3. While a value is being changed, nothing else reads or changes it. `cce3b375`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 4. Memory is returned once, with the size it was taken with, and isn't used afterwards. `809a3a23`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 5. An address from with_ptr isn't kept after the call. `f9b09387`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 6. Several threads or processors use the same memory only through atomics, or while one of … `2f9a4db1`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 7. A task or thread continues only after its registers are saved completely. `e926e429`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.
 
 ### 8. Code that an interrupt enters doesn't allocate, and doesn't wait for a lock that the … `4a300a6f`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: the author of the system code makes sure of it, and the compiler can't check it.

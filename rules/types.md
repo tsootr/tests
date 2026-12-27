@@ -1355,7 +1355,7 @@ trait Made { fn made<T: Default = Int>(self) -> T; }
 impl Made for Int { fn made<T: Default = Str>(self) -> T => T.default(); }
 ```
 
-### 5. A type argument is inferred from the arguments when it isn't written. `8ee7bc8b`
+### 5. A type argument is inferred from the arguments when it isn't written. `7dddc193`
 
 ```tsootr
 fn wrap<T>(own x: T) -> List<T> => [x];
@@ -1368,6 +1368,23 @@ println("{a} {b}");
 ```tsootr compile_fail E0201
 fn wrap<T>(own x: T) -> List<T> => [x];
 wrap<Str>(1);
+```
+
+```tsootr compile_fail E0201
+val n = 5;
+val m = n<Int>;
+```
+
+```tsootr compile_fail E0201
+enum Box2<T> { Full(T), Empty }
+val b = Box2.Full<Int>(3);
+```
+
+```tsootr
+enum Box2<T> { Full(T), Empty }
+val b = Box2<Int>.Full(3);
+println(b is .Full(3));
+// Output: true
 ```
 
 ### 6. Inside a generic item, a value of type T supports only the operations of T's bounds. `907bcb3f`
