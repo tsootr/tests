@@ -301,7 +301,7 @@ val x = E.Two(1);
 
 ## `comptime` parameters
 
-### 1. A parameter marked comptime takes a value known during compilation: a literal, a … `8d380512`
+### 1. A parameter marked comptime takes a value known during compilation: a literal, a … `9d85aa5c`
 
 ```tsootr
 enum Mode { Up, Down }
@@ -319,8 +319,9 @@ fn h(comptime m: Mode) -> Int => match m { Up => 1, Down => 2 };
 fn sum(comptime a: [Int; 2]) -> Int => a[0] + a[1];
 fn t<T: Lt>(x: T) -> Int => f(T.LIMIT);
 fn all() -> List<Int> => [f(3), f(SIZE), f(LIM.n), f(Account.LIMIT), t(Account2 {}), g(8), h(.Down), sum([1, SIZE]), f(comptime SIZE * 2)];
-println("{all()} {f(Int.MAX) == Int.MAX}");
-// Output: [3, 4, 5, 6, 7, 9, 2, 5, 8] true
+fn long(comptime n: Int) -> Int { val a = [0; n]; a.len() }
+println("{all()} {f(Int.MAX) == Int.MAX} {long(comptime comptime 6 - 2)}");
+// Output: [3, 4, 5, 6, 7, 9, 2, 5, 8] true 4
 ```
 
 ```tsootr compile_fail E0410
@@ -337,6 +338,26 @@ fn g() -> Int { val k = 3; f(k) }
 fn f(comptime n: Int) -> Int => n;
 fn one() -> Int => 1;
 fn g() -> Int => f(one());
+```
+
+```tsootr
+fn five() -> Int => 5;
+fn a(x: Int, comptime n: Int = 3, comptime m: Mode = .Down) -> Int => if m is .Up { x + n } else { x - n };
+fn b(comptime n: Int = SIZE, comptime m: Int = Account.LIMIT) -> Int => [0; n].len() * m;
+fn c(comptime n: Int = comptime five() + SIZE, comptime ns: [Int; 2] = [-1, 2]) -> Int => n * ns[0];
+println("{a(1)} {a(1, 2)} {a(1, m: .Up)} {b()} {b(m: 1)} {c()}");
+// Output: -2 -1 4 24 4 -9
+```
+
+```tsootr compile_fail E0410
+fn one() -> Int => 1;
+fn f(comptime n: Int = one()) -> Int => n;
+```
+
+```tsootr compile_fail E0410
+trait Lt { val LIMIT: Int; }
+fn f<T: Lt>(x: T, comptime n: Int = T.LIMIT) -> Int => n;
+fn g<T: Lt>(x: T) -> Int => f(x);
 ```
 
 ### 2. The type of a comptime parameter is Int, Bool, an enum without data, or a fixed-size … `f172d819`

@@ -91,6 +91,30 @@ println(f(none));
 // none none none none
 ```
 
+```tsootr
+struct Loud { n: Int }
+impl Drop for Loud with Stdio { fn drop(mut self) -> () { print("end{self.n} "); } }
+struct P { x: Int }
+impl P { fn add(self, y: Int) -> Int => self.x + y; }
+fn loud(n: Int) -> Loud with Stdio => Loud { n };
+fn maybe(n: Int) -> Option<P> => if n > 0 { some(P { x: n }) } else { none };
+fn main() -> () with Stdio {
+    for i in 0..2 {
+        val p = maybe(i);
+        println("{p?.add([loud(3)][0].n):?}");
+        println("{maybe(i)?.add([loud(4), loud(5)][1].n + "ab{i}".len()) ?? -1}");
+    }
+    val q = maybe(1);
+    println(isolate(fn() { _ = q?.add([loud(6).n][[1, 2][0]]); }).is_err());
+}
+// Output:
+// none
+// -1
+// end3 some(4)
+// end4 end5 9
+// end6 true
+```
+
 ### 5. In a function returning Option<U>, try a on an Option<T> yields the value, or returns … `127406fb`
 
 ```tsootr
@@ -483,6 +507,22 @@ println("{twice(g) catch -1}");
 
 ```tsootr compile_fail E0702
 fn once<T, E>(f: fn(Int) -> T fails E) -> T => try f(1);
+```
+
+```tsootr
+@derive(Error, Debug) @{ msg: "low" } struct Low {}
+@derive(Error, Debug) @{ msg: "high" } struct High {}
+fn either(n: Int) -> Int fails Low, High { if n == 0 { fail Low {} } if n == 1 { fail High {} } n }
+fn high(n: Int) -> Int fails High { if n == 1 { fail High {} } n }
+val wide: fn(Int) -> Int fails Error, Low = either;
+val wider: fn(Int) -> Int fails Error, Low = high;
+for i in 0..3 {
+    println("{wide(i) catch { Low => -1, e => if "{e}" == "high" { -2 } else { -3 } }} {wider(i) catch { Low => -1, _ => -2 }}");
+}
+// Output:
+// -1 0
+// -2 -2
+// 2 2
 ```
 
 ### 2. E is fixed by the argument at each call. `0a26d314`

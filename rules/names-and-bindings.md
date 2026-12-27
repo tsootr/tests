@@ -592,6 +592,19 @@ val x = 1;
 match some(1) { some(x) => (), none => () }
 ```
 
+```tsootr compile_fail E0123
+val x = 1;
+println(some(1) is some(x));
+```
+
+```tsootr compile_fail E0123
+println(some((1, 2)) is some((a, a)));
+```
+
+```tsootr compile_fail E0123
+val both = (1, 2) is (a, a) && a == 1;
+```
+
 ### 3. A declaration may reuse the name of a prelude item. `7d1074c9`
 
 ```tsootr

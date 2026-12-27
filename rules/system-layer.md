@@ -134,58 +134,58 @@ Not testable: it says what the language doesn't have.
 
 ### 1. sys.allocate(size) gives the address of new memory with size bytes, aligned to 16, and … `145cc19e`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `allocate_nothing` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 2. p.volatile_read() and p.volatile_write(x) are for the registers of a device. `443033fd`
+### 2. p.volatile_read() and p.volatile_write(x) are for the registers of a device. `7336570f`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 3. A volatile access says nothing to other threads. `623e0dbf`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Not testable: it says what a volatile access doesn't promise.
 
 ### 4. An atomic operation takes a sys.Order as its last argument, which is known during … `0547d4ce`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 5. atomic_load can't have .Release or .AcquireRelease, and atomic_store can't have .Acquire … `de22bb79`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 6. sys.fence(order) orders the reads and writes around it, volatile ones too, without an … `06d52235`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 7. Atomic<T> of std/sync has no orders. `db971dce`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Not testable: it says what the type doesn't have.
 
 ## Testing system code
 
 ### 1. tsootr test has --sys-check on when the package has code = true, and --no-sys-check turns … `2d8d7d50`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `in_tests` in `bootstrap/crates/driver/tests/memory.rs`, `not_in_a_finished_program` in `bootstrap/crates/driver/tests/memory.rs`, `accesses` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 2. It checks all system code of the program, also that of dependencies and of the standard … `a23a8775`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `in_tests` in `bootstrap/crates/driver/tests/memory.rs`, `mistakes` in `bootstrap/crates/driver/tests/memory.rs`. The CI also runs the compiled programs of the link crate with the checks.
 
 ### 3. It finds an access to memory that is not, or no longer, in use: before or behind a block, … `67195ac7`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 4. It knows the blocks of sys.allocate, sys.with_ptr and sys.static_of, and those of … `a13b117e`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 5. A package that divides such memory itself says so with sys.mark_free(p, size) and … `22076bb0`
+### 5. A package that divides such memory itself says so with sys.mark_free(p, size) and … `d634bc13`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 6. A mistake isn't a panic: no drop and no defer runs, because memory may already be wrong. `516b4ac3`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `in_tests` in `bootstrap/crates/driver/tests/memory.rs`.
 
 ### 7. A test that passes isn't a proof. `b43275ac`
 
-Planned: step B3 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Not testable: it says what the check doesn't find.
