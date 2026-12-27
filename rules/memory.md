@@ -1534,3 +1534,37 @@ println(xs.len());
 // 2
 // 0
 ```
+
+## Functions that don't allocate
+
+### 1. A function with @no_alloc can't allocate, also not through the functions that it calls … `2e869dd1`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
+
+### 2. Every request for memory counts, also one that happens only sometimes, such as push on a … `1b0ac994`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
+
+### 3. A panic doesn't count from the moment it begins: its report, the values in the report of … `7e420390`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`, `contracts_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 4. A closure that the function makes, or a function whose value it uses, counts as if it was … `9c99f990`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
+
+### 5. A method on a dyn value or of a capability can be called only if its declaration in the … `f61c0aeb`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`, `unknown_functions_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 6. The attribute stands on a function or a method with a body, or on a method of a trait. `59cb43a5`
+
+Tested by `wrong_places` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
+
+### 7. Each copy of a generic function is checked by itself. `701b565b`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
+
+### 8. The answer doesn't depend on an optimisation: a call that would never happen counts, … `51d1b103`
+
+Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.

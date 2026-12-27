@@ -304,9 +304,9 @@ Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interr
 
 Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 6. The function can't allocate, also not through other functions (E1908), because the … `97348759`
+### 6. The function can't allocate, by the rules of @no_alloc but with the error E1908, … `6762e4e2`
 
-Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `unknown_functions_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `contracts_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 7. A panic in it never reaches the interrupted code. `3fd55e47`
 
