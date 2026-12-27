@@ -4,7 +4,7 @@
 
 ### 1. A package may contain system code, and import std/sys, when its tsootr.toml says so. `87d4b19e`
 
-Planned: the permission is there, and the system code itself comes with the next part of step B1.
+Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/packages.rs`, `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 2. The package that is built names in allow every package with system code that it depends … `8e7df0fa`
 
@@ -20,29 +20,29 @@ Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/package
 
 ## Marks
 
-### 1. @system { … } is a block in which system code is allowed. `33ae31e7`
+### 1. @system { … } is a block in which system code is allowed. `936f63c7`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 2. @system on a function says that the *caller* has to make sure of something. `1eb70c22`
+### 2. @system on a function says that the *caller* has to make sure of something. `068b6754`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 3. The body of a @system function is ordinary code. `50b047cb`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 4. The built-in functions of sys, and the methods that read or write at an address, are … `f636370c`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 5. A comment that begins with Safety: stands before each block and in the documentation of … `095996d1`
+### 5. A comment that begins with Safety: stands before each block and in the documentation of … `7bcb988a`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 6. An address can appear in the signature of a pub function only if the function is @system … `07fa22d9`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ## Addresses and tasks
 
