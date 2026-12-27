@@ -1691,6 +1691,21 @@ println(f());
 // Output: 4 3
 ```
 
+The type of a constant, too, contains the value:
+
+```tsootr
+struct Box<T> { v: T }
+fn sevens(comptime n: Int) -> [Int; n] => [7; n];
+val A = [0; comptime 3 - 1];
+val B = Box { v: [some([1; comptime 1 + 0]); comptime 1 + 1] };
+val C = sevens(comptime A.len() + 1);
+fn main() -> () with Stdio {
+    val a: [Int; 2] = A;
+    println("{A} {a == A} {B.v:?} {C}");
+}
+// Output: [0, 0] true [some([1]), some([1])] [7, 7, 7]
+```
+
 ```tsootr compile_fail E0201
 fn zeros(comptime n: Int) -> [Int; n] => [0; n];
 fn f<comptime N: Int>() -> [Int; 4] => zeros(comptime N + 1);
