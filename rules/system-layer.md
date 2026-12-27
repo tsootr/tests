@@ -164,6 +164,10 @@ Tested by `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refus
 
 Not testable: it says what the type doesn't have.
 
+### 8. sys.lend_at(at, f) lends the value at the address at to f, and gives the result or the … `007a7dcd`
+
+Tested by `lent_in_place` in `bootstrap/crates/driver/tests/memory.rs`, `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `lent_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
+
 ## The image
 
 ### 1. A binary for none-x64 is an ELF file without a table of libraries: … `36513085`
@@ -336,7 +340,7 @@ Tested by `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
 
 Tested by `in_tests` in `bootstrap/crates/driver/tests/memory.rs`, `not_in_a_finished_program` in `bootstrap/crates/driver/tests/memory.rs`, `accesses` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 2. It checks all system code of the program, also that of dependencies and of the standard … `a23a8775`
+### 2. It checks all system code of the program, also that of dependencies and of the standard … `196303a9`
 
 Tested by `in_tests` in `bootstrap/crates/driver/tests/memory.rs`, `mistakes` in `bootstrap/crates/driver/tests/memory.rs`. The CI also runs the compiled programs of the link crate with the checks.
 
