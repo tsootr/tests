@@ -70,6 +70,52 @@ Tested by `check_reports_errors_as_text_and_json` in `bootstrap/crates/driver/te
 
 Tested by `check_takes_files_and_workspaces` in `bootstrap/crates/driver/tests/cli.rs`, `check_reports_the_manifest_and_warnings` in `bootstrap/crates/driver/tests/cli.rs`.
 
+## `tsootr audit --system`
+
+### 1. The path means the same as for tsootr check. `fcca9c81`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 2. The list has the package, or each member of the workspace, and then every package it … `46579273`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 3. A package with system code is listed whether or not allow names it, so that it can be … `cb59a7c6`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 4. An entry is a @system function, a @system block or a @system impl. `36ddf79f`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 5. An entry has its place, what it is, and its Safety: text without that word. `a6c50f1e`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 6. Code that only tests use is left out: test blocks and files named *_test.tsr. `1243d597`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 7. A line of code is a line with more than spaces and comments. `47f1363b`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 8. The standard library is the same for every program, so the list doesn't have it. `8bd10868`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 9. Functions of C aren't listed. `5148d5f3`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 10. The list goes to standard output. `c5f0b823`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 11. The package doesn't have to be free of errors, but every file has to parse. `eba13df5`
+
+Planned: step B1 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
 ## Lints
 
 ### 1. A lint has one of three levels. `7f7e82cb`
