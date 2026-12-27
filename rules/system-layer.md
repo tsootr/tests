@@ -44,6 +44,28 @@ Planned: system code in packages comes with step B1 of the plan for the core.
 
 Planned: system code in packages comes with step B1 of the plan for the core.
 
+## Addresses and tasks
+
+### 1. sys.Ptr<T> and sys.PtrMut<T> aren't Send, and neither is a type that contains one. `7bf2b5a2`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 2. @system impl Send for Type {} says that a type is Send although it contains addresses. `c6d92703`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 3. Whoever writes it promises two things: a value can be used and destroyed by another task … `cbf0ed3e`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 4. The promise is only about the addresses. `0a063a2f`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
+### 5. An address that was turned into a number with addr() is a number, and numbers are Send. `70410c2a`
+
+Planned: system code in packages comes with step B1 of the plan for the core.
+
 ## What system code has to leave true
 
 ### 1. Every value is valid for its type: a Bool is 0 or 1, a Str is UTF-8, an enum has one of … `60e50b00`

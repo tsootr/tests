@@ -344,7 +344,7 @@ fn sent<T: Send>(x: T) -> Int => 1;
 val x = sent([some(Rc.new(1))]);
 ```
 
-### 3. Send is determined by the compiler from the fields; it can't be implemented by hand. `4e0f6f4c`
+### 3. Send is determined by the compiler from the fields; it can't be implemented by hand. `4713af60`
 
 ```tsootr compile_fail E0609
 struct P { r: Rc<Int> }
