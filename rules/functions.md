@@ -630,6 +630,36 @@ println("{(a.run)(1)} {(b.run)(2)}");
 // Output: 2 3
 ```
 
+## Closures in a chain
+
+### 1. A *chain* is an iterator with adapters of Iterator called directly on it, one after … `85b0d28a`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
+### 2. A closure written as the argument of an adapter in such a chain borrows the variables it … `8fae7b0a`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
+### 3. Such a closure can't change variables of the enclosing function (E0305), because an … `3a978f4c`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
+### 4. A chain written as the argument of zip or chain is a part of the chain around it. `96274c5b`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
+### 5. A chain that is stored in a variable, returned or given to another function isn't used up … `45533717`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
+### 6. The closures of a chain may use values that aren't Send, because no function value is … `0fe73047`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
+### 7. An implementation of Iterator gives only Item and next. `e80bbb99`
+
+Planned: a chain doesn't borrow yet; its closures are escaping.
+
 ## Function types
 
 ### 1. A function type is written fn(T1, T2) -> R, with the return type always present. `8cf71055`
