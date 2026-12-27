@@ -244,9 +244,9 @@ Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `e
 
 Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 4. A report never allocates, and neither can the function that shows it (E1907). `3343ab06`
+### 4. A report never allocates, and neither can the function that shows it (E1907). `6fb746d7`
 
-Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
 ### 5. After a fatal error, the function runs on a small stack of its own, 16 KB, because the … `7081e4cc`
 
