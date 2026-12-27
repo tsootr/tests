@@ -180,11 +180,11 @@ Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`
 
 ### 4. Before main, the program goes to its own stack. `1bad1e8c`
 
-Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `many_boots` in `bootstrap/crates/driver/tests/boot.rs`.
 
 ### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `1020aa16`
 
-Tested by `nothing_below_the_stack` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `nothing_below_the_stack` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `a_trap_after_every_instruction` in `bootstrap/crates/driver/tests/boot.rs`.
 
 ### 6. One processor runs the program. `c5d7969d`
 
@@ -294,11 +294,11 @@ Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interr
 
 ### 3. The entry saves every register that compiled code uses, those for floats included, and … `773447e8`
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `interrupts` in `bootstrap/crates/driver/tests/boot.rs`.
 
 ### 4. sys.Interrupted is a @repr(C) struct with what the processor saved: address, … `d39a5931`
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `interrupts` in `bootstrap/crates/driver/tests/boot.rs`.
 
 ### 5. The function runs on the stack that the processor chose: the interrupted one, or one that … `a890bb8c`
 
@@ -310,7 +310,7 @@ Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `unknow
 
 ### 7. A panic in it never reaches the interrupted code. `3fd55e47`
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `interrupts` in `bootstrap/crates/driver/tests/boot.rs`.
 
 ### 8. Other code can call such a function like any other, with sys.Interrupted.example(), whose … `44d74ede`
 
