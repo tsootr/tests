@@ -771,6 +771,44 @@ println("{f(1) catch 0} {f(2) catch { e => e.n * 100 }}");
 fn f() -> Int fails No { fail 1; }
 ```
 
+## Arrays of one value
+
+### 1. value; count] is an array with count items. `8b3be6f3`
+
+```tsootr
+fn next(mut n: Int) -> Int { n += 1; n }
+mut n = 0;
+val a = [next(&n); 3];
+mut b = [["x"]; 2];
+b[0].push("y");
+println("{a} {n} {b:?}");
+// Output: [1, 1, 1] 1 [["x", "y"], ["x"]]
+```
+
+```tsootr compile_fail E0604
+struct Task { name: Str }
+val a = [Task { name: "a" }; 2];
+```
+
+### 2. In none; count], where none itself is written, every item is none, and the type doesn't … `efceffef`
+
+```tsootr
+struct Task { name: Str }
+mut tasks: [Option<Task>; 3] = [none; 3];
+tasks[1] = some(Task { name: "shell" });
+for t in tasks { println(t is some(_)); }
+// Output:
+// false
+// true
+// false
+```
+
+```tsootr compile_fail E0604
+struct Task { name: Str }
+val empty: Option<Task> = none;
+val tasks = [empty; 3];
+```
+
 ## Indexing and bounds checks
 
 ### 1. xsi] on a list, an array or Bytes panics when i is outside 0..len. `3eff9b97`
