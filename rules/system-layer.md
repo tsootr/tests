@@ -32,7 +32,7 @@ Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 4. The built-in functions of sys, and the methods that read or write at an address, are … `f636370c`
+### 4. The built-in functions of sys, and the methods that read or write at an address, are … `6374fd61`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 

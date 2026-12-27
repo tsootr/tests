@@ -490,6 +490,34 @@ fn f<T>() -> Int => 1;
 println(f());
 ```
 
+```tsootr
+trait Counts { fn count() -> Int; val MOST: Int; }
+struct Page<T> { items: List<T> }
+impl<T> Counts for Page<T> { fn count() -> Int => 1; val MOST: Int = 2; }
+println("{Page<Int>.count()} {Page<Int>.MOST}");
+// Output: 1 2
+```
+
+```tsootr compile_fail E0218
+trait Counts { fn count() -> Int; val MOST: Int; }
+struct Page<T> { items: List<T> }
+impl<T> Counts for Page<T> { fn count() -> Int => 1; val MOST: Int = 2; }
+println(Page.count());
+```
+
+```tsootr compile_fail E0218
+trait Counts { fn count() -> Int; val MOST: Int; }
+struct Page<T> { items: List<T> }
+impl<T> Counts for Page<T> { fn count() -> Int => 1; val MOST: Int = 2; }
+println(Page.MOST);
+```
+
+```tsootr compile_fail E0218
+struct Page<T> { items: List<T> }
+impl<T> Page<T> { val SIZE: Int = 3; }
+println(Page.SIZE);
+```
+
 ```tsootr compile_fail E0002
 struct P { a }
 ```
