@@ -4,19 +4,19 @@
 
 ### 1. A package may contain system code, and import std/sys, when its tsootr.toml says so. `87d4b19e`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Planned: the permission is there, and the system code itself comes with the next part of step B1.
 
-### 2. The package that is built names in allow every package with system code that it depends … `34b22966`
+### 2. The package that is built names in allow every package with system code that it depends … `8e7df0fa`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### 3. There is no argument of tsootr build for this. `b2608a1e`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Not testable: it says what `tsootr build` doesn't have.
 
 ### 4. A single .tsr file has no tsootr.toml, so it can't contain system code. `aab6f311`
 
-Planned: system code in packages comes with step B1 of the plan for the core.
+Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ## Marks
 
