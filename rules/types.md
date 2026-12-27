@@ -459,19 +459,27 @@ println("{p.size} {p.size()} {r.ok() ?? 0}");
 
 Not testable: a program can't observe the order of fields or an address.
 
-### 2. @repr(C) lays out a struct's fields in declaration order. `a1130c69`
+### 2. @repr(C) and @repr(packed) fix the layout of a struct, for bytes that something else … `a7cbf6b6`
 
 Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
 
-### 3. @repr(packed) lays out a struct's fields in declaration order with no padding. `0a13abd6`
+### 3. @repr(C) lays out the fields in declaration order, as a C compiler does. `0d0cb821`
 
 Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
 
-### 4. @repr(C) and @repr(packed) are allowed only on structs whose fields are all Plain. `338ed712`
+### 4. @repr(packed) lays out the fields in declaration order without padding. `685061d0`
 
 Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
 
-### 5. Viewing bytes as values of a type (Buffer.view<U>) requires a number type or a struct … `51ef483b`
+### 5. Every field of such a struct has a type with a fixed layout, and the struct has no type … `979acd95`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 6. The bytes of the padding have no defined value. `207ed71f`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 7. Viewing bytes as values of a type (Buffer.view<U>) requires a type with a fixed layout … `d52a89ef`
 
 Planned: with `std/gpu`.
 

@@ -99,3 +99,33 @@ Not testable: the author of the system code makes sure of it, and the compiler c
 ### 8. Code that an interrupt enters doesn't allocate, and doesn't wait for a lock that the … `4a300a6f`
 
 Not testable: the author of the system code makes sure of it, and the compiler can't check it.
+
+## Memory layout
+
+### 1. @repr(C, overlay) places every field at the start, like a union in C, for memory that is … `79b5680a`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 2. A value of such a struct is written with exactly one field (E0210): Word { whole: 5 }. `0b24ba4b`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 3. Reading a field of it is allowed only in a @system block (E1901), also by a pattern, … `a244b5e5`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 4. sys.size_of<T>() and sys.align_of<T>() give the size and the alignment of a type, in … `aef80a5e`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 5. sys.offset_of<T>("field") gives the byte at which a field starts. `e869b63b`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 6. read and write of an address work at every byte, so they can be used for a field of a … `c8d91d08`
+
+Planned: step B2 of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
+### 7. There are no fields of single bits. `e4ed9110`
+
+Not testable: it says what the language doesn't have.
