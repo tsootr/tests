@@ -256,6 +256,66 @@ Tested by `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
 
 Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 
+## Instructions of the processor
+
+### 1. These functions exist for none-x64. `643861ed`
+
+Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 2. The number of a control register is known during compilation. `39263a98`
+
+Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 3. The compiler never removes such a call, repeats it, or moves it past another one or past … `ec75e536`
+
+Tested by `instructions_of_the_processor` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 4. interrupts_off, interrupts_on, wait_for_interrupt, load_segments and write_control are … `a5b43759`
+
+Not testable: the compiler keeps the order of all reads and writes, so nothing shows the difference yet.
+
+### 5. No interrupt can come between the two instructions of wait_for_interrupt. `735c7941`
+
+Tested by `instructions_of_the_processor` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 6. interrupts_on is a @system function and interrupts_off isn't: turning them on lets other … `f644f3ed`
+
+Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+
+## Interrupts
+
+### 1. A function with @interrupt takes a sys.Interrupted, and a UInt as well when the processor … `93744c83`
+
+Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 2. sys.interrupt_entry(f) gives the address of the entry of f, the name of such a function … `36e1124f`
+
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 3. The entry saves every register that compiled code uses, those for floats included, and … `773447e8`
+
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 4. sys.Interrupted is a @repr(C) struct with what the processor saved: address, … `d39a5931`
+
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 5. The function runs on the stack that the processor chose: the interrupted one, or one that … `a890bb8c`
+
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 6. The function can't allocate, also not through other functions (E1908), because the … `97348759`
+
+Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 7. A panic in it never reaches the interrupted code. `3fd55e47`
+
+Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+
+### 8. Other code can call such a function like any other, with sys.Interrupted.example(), whose … `44d74ede`
+
+Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+
 ## Functions that the program supplies
 
 ### 1. @supplies(pages) and @supplies(panic) stand on a function without type parameters, with … `3a0071ff`
