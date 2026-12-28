@@ -1,8 +1,10 @@
-# Tests for the rules of [names-and-bindings.md](https://github.com/tsootr/reference/blob/main/names-and-bindings.md)
+# Tests for the rules about [names](https://github.com/tsootr/lang/blob/main/docs/rules/01-names.md)
+
+The rules `R01xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
 ## Source files
 
-### 1. A source file is UTF-8 text with the extension .tsr. `1ec5b057`
+### R0101 A source file is UTF-8 text `a3432893`
 
 ```tsootr
 println("žluťoučký 日本 🎉".chars().count());
@@ -11,13 +13,13 @@ println("žluťoučký 日本 🎉".chars().count());
 
 Tested by `source_files` in `bootstrap/crates/driver/tests/cli.rs`, `modules` in `bootstrap/crates/driver/tests/modules.rs`.
 
-### 2. The layout produced by tsootr fmt is the only accepted layout: 4-space indentation, a … `ace3d49a`
+### R0102 There is one layout `cae841df`
 
 Tested by `fmt_formats_and_checks` in `bootstrap/crates/driver/tests/cli.rs`, `rules` in `bootstrap/crates/fmt/tests/rules.rs`, `layout_of_the_input_does_not_matter` in `bootstrap/crates/fmt/tests/canonical.rs`.
 
 ## Statements
 
-### 1. Every statement ends with ;. `b089c546`
+### R0103 A statement ends with `;` `2f579c4c`
 
 ```tsootr
 type T = Int;
@@ -85,7 +87,7 @@ contract c(n: Int) = n > 0
 fn f() -> () {}
 ```
 
-### 2. A block-like expression used as a statement needs no ;: if, match, for, while, loop, … `0bc7c8cd`
+### R0104 A statement that ends with a block needs no `;` `9cd985b6`
 
 ```tsootr
 fn f(x: Option<Int>) -> Int with Stdio {
@@ -110,6 +112,8 @@ println(f(some(2)));
 // 2
 ```
 
+### R0105 A declaration ends with `;` also after a block `6dc69039`
+
 ```tsootr compile_fail E0002
 val y = if true { 2 } else { 3 }
 println(y);
@@ -120,7 +124,7 @@ val y = match 1 { _ => 2 }
 println(y);
 ```
 
-### 3. The value of a block is its last expression written without ;. `ee2c564c`
+### R0106 The value of a block is its last expression `deb44ea5`
 
 ```tsootr
 val a = { val x = 1; x + 1 };
@@ -134,29 +138,19 @@ println("{a} {b:?} {f()}");
 // 2 () 2
 ```
 
+### R0107 A block that ends with `;` has the value `()` `1b36f5ba`
+
 ```tsootr compile_fail E0201
 fn f() -> Int { 1; }
 ```
 
-### 4. Commas separate struct fields, enum variants, arms of match, select and catch, arguments, … `bc511ca7`
+Shown by the tests of R0106.
 
-```tsootr
-struct P { a: Int, b: Int, }
-enum E { A, B(Int,), }
-@derive(Error, Debug) @{ msg: "x" } struct Bad {}
-fn f(a: Int, b: Int,) -> Int fails Bad { a + b }
-val p = P { a: 1, b: 2, };
-val xs = [1, 2, 3,];
-val m = ["a": 1, "b": 2,];
-val s = match E.B(3) {
-    .A => { 0 }
-    .B(n) => { n }
-};
-val t = match E.A { .A => { 0 }, .B(n) => n, };
-val r = f(p.a, p.b,) catch { Bad {} => 0, };
-println("{xs.len()} {m.len()} {s} {t} {r}");
-// Output: 3 2 3 0 3
-```
+### R0108 Where `()` is expected, the last `;` may be left out `1644c9c2`
+
+Shown by the tests of R0106.
+
+### R0109 Commas separate the parts of a list `6f04369d`
 
 ```tsootr compile_fail E0002
 struct P { a: Int b: Int }
@@ -184,9 +178,35 @@ struct P { a: Int, b: Int }
 val p = P { a: 1 b: 2 };
 ```
 
+Shown by the tests of R0110.
+
+### R0110 A comma may follow the last part `a39803e0`
+
+```tsootr
+struct P { a: Int, b: Int, }
+enum E { A, B(Int,), }
+@derive(Error, Debug) @{ msg: "x" } struct Bad {}
+fn f(a: Int, b: Int,) -> Int fails Bad { a + b }
+val p = P { a: 1, b: 2, };
+val xs = [1, 2, 3,];
+val m = ["a": 1, "b": 2,];
+val s = match E.B(3) {
+    .A => { 0 }
+    .B(n) => { n }
+};
+val t = match E.A { .A => { 0 }, .B(n) => n, };
+val r = f(p.a, p.b,) catch { Bad {} => 0, };
+println("{xs.len()} {m.len()} {s} {t} {r}");
+// Output: 3 2 3 0 3
+```
+
+### R0111 The comma after an arm with a block is optional `a60690ef`
+
+Shown by the tests of R0110.
+
 ## Identifiers
 
-### 1. An identifier matches A-Za-z_]A-Za-z0-9_]*. `c1557ef8`
+### R0112 An identifier has letters, digits and `_` `eeb0c9d0`
 
 ```tsootr
 val _a1 = 1;
@@ -207,7 +227,7 @@ val é = 1;
 val a$b = 1;
 ```
 
-### 2. Naming conventions are part of the language, and the compiler rejects a name in the wrong … `c0e7f03e`
+### R0113 The style of a name says what it names `ef1cba3a`
 
 ```tsootr
 struct HttpClient { max_size: Int }
@@ -251,6 +271,10 @@ fn f<t>(a: t) -> () {}
 fn f(aB: Int) -> () {}
 ```
 
+Tested by `names` in `bootstrap/crates/driver/tests/modules.rs`.
+
+### R0114 What a function declares is a variable `3091e03d`
+
 ```tsootr compile_fail E0126
 fn f() -> Int { val MAX = 1; MAX }
 ```
@@ -272,9 +296,16 @@ println("{P.LIMIT} {times(2, 4)} {comptime name_of(P)}");
 // Output: 3 8 P
 ```
 
-Tested by `names` in `bootstrap/crates/driver/tests/modules.rs`.
+### R0115 Four variants and the tags of templates are in lower case `e5bcd45d`
 
-### 3. A name starting with _ marks a binding that is intentionally unused. `a1b7bf31`
+```tsootr
+val (a, b) = (some(1), ok(2));
+val c: Result<Int, Str> = b;
+println("{a} {c is ok(2)}");
+// Output: some(1) true
+```
+
+### R0116 A name that starts with `_` is unused on purpose `9b59d6fd`
 
 ```tsootr
 val _unused = 1;
@@ -285,12 +316,35 @@ println(f(1) + x);
 // Output: 4
 ```
 
+### R0117 `_` alone discards a value `d87143f8`
+
 ```tsootr compile_fail E0124
 val _ = 1;
 println(_);
 ```
 
-### 4. The reserved words of keywords can't be used as identifiers, except as the name of a … `9eefe488`
+Shown by the tests of R0116.
+
+### R0118 A reserved word isn't an identifier `98158c25`
+
+```tsootr compile_fail E0002
+struct Cmd { type: Int }
+val type = 3;
+```
+
+```tsootr compile_fail E0002
+val match = 1;
+```
+
+```tsootr compile_fail E0002
+struct scope {}
+```
+
+```tsootr compile_fail E0002
+fn f(for: Int) -> () {}
+```
+
+### R0119 A reserved word can name a function, a method or a field `1981e1e8`
 
 ```tsootr
 struct Cmd { type: Int }
@@ -307,24 +361,7 @@ println("{cmd.spawn()} {t}");
 
 ```tsootr compile_fail E0002
 struct Cmd { type: Int }
-val type = 3;
-```
-
-```tsootr compile_fail E0002
-struct Cmd { type: Int }
 fn f(c: Cmd) -> Int { val Cmd { type } = c; 1 }
-```
-
-```tsootr compile_fail E0002
-val match = 1;
-```
-
-```tsootr compile_fail E0002
-struct scope {}
-```
-
-```tsootr compile_fail E0002
-fn f(for: Int) -> () {}
 ```
 
 ```tsootr compile_fail E0002
@@ -332,9 +369,13 @@ fn match() -> Int => 1;
 println(match());
 ```
 
-## Bindings
+## Variables
 
-### 1. A variable is declared with val (immutable) or mut (mutable). `703f319e`
+### R0120 `val` and `mut` declare a variable `049d2a33`
+
+Shown by the tests of R0121, R0123.
+
+### R0121 A declaration has a value or a type `4e74de90`
 
 ```tsootr
 val a: Int;
@@ -350,10 +391,6 @@ val a;
 a = 1;
 ```
 
-```tsootr compile_fail E0208
-val (a, b): (Int, Int);
-```
-
 ```tsootr compile_fail E0304
 fn f(c: Bool) -> Int { val a: Int; if c { a = 1; } a }
 ```
@@ -363,25 +400,53 @@ val a: Int;
 println(a);
 ```
 
-### 2. A val binding can't be reassigned, and nothing reachable from it can be changed (E0120). `539914aa`
+### R0122 A declaration without a value declares one name `56c8f1a1`
 
-```tsootr
-import std/sync.{Atomic, Mutex};
-struct P { n: Int }
-val c = Cell.new(1);
-c.update(fn(mut n) { n = 2; });
-val a = Atomic.new(1);
-a.store(5);
-val m = Mutex.new(1);
-m.lock(fn(mut n) { n = 7; });
-println("{c.read(fn(n) => n)} {a.load()} {m.lock(fn(mut n) => n)}");
-// Output: 2 5 7
+```tsootr compile_fail E0208
+val (a, b): (Int, Int);
 ```
+
+### R0123 Only what is declared as changing is assigned again `9137a37e`
 
 ```tsootr compile_fail E0120
 val a = 1;
 a = 2;
 ```
+
+```tsootr compile_fail E0120
+for i in 0..3 { i = 1; }
+```
+
+```tsootr compile_fail E0120
+fn f(a: Int) -> () { a = 1; }
+```
+
+```tsootr compile_fail E0120
+fn f() -> () {}
+fn g() -> () { f = g; }
+```
+
+```tsootr compile_fail E0120
+val LIMIT: Int = 1;
+fn g() -> () { LIMIT = 2; }
+```
+
+```tsootr compile_fail E0120
+import std/os.{exit};
+fn g() -> () { exit = 1; }
+```
+
+### R0124 A parameter with `mut` or `own` can be assigned `6f724409`
+
+```tsootr
+fn f(mut a: Int, own b: List<Int>) -> Int { a = 2; b = [1, 2]; b.len() }
+mut n = 1;
+val k = f(&n, []);
+println("{n} {k}");
+// Output: 2 2
+```
+
+### R0125 Nothing inside a `val` changes `2d470621`
 
 ```tsootr compile_fail E0120
 struct P { n: Int }
@@ -405,7 +470,29 @@ val a = 1;
 f(&a);
 ```
 
-### 3. x = e reassigns an existing variable. `33d68ad0`
+### R0126 A type that guards its value changes it through a `val` `e84b9785`
+
+```tsootr
+import std/sync.{Atomic, Mutex};
+struct P { n: Int }
+val c = Cell.new(1);
+c.update(fn(mut n) { n = 2; });
+val a = Atomic.new(1);
+a.store(5);
+val m = Mutex.new(1);
+m.lock(fn(mut n) { n = 7; });
+println("{c.read(fn(n) => n)} {a.load()} {m.lock(fn(mut n) => n)}");
+// Output: 2 5 7
+```
+
+### R0127 Nothing inside a constant changes `2d751f41`
+
+```tsootr compile_fail E0120
+val LIMITS: List<Int> = [1];
+fn g() -> () { LIMITS.push(2); }
+```
+
+### R0128 Only a declared variable can be assigned `a2917173`
 
 ```tsootr
 mut x = 1;
@@ -418,50 +505,18 @@ println(x);
 x = 1;
 ```
 
-### 4. These can't be reassigned: val bindings, imported names, constants, function names, for … `c3ea80a3`
-
-```tsootr
-fn f(mut a: Int, own b: List<Int>) -> Int { a = 2; b = [1, 2]; b.len() }
-mut n = 1;
-val k = f(&n, []);
-println("{n} {k}");
-// Output: 2 2
-```
-
-```tsootr compile_fail E0120
-for i in 0..3 { i = 1; }
-```
-
-```tsootr compile_fail E0120
-fn f(a: Int) -> () { a = 1; }
-```
-
-```tsootr compile_fail E0120
-fn f() -> () {}
-fn g() -> () { f = g; }
-```
-
-```tsootr compile_fail E0120
-val LIMIT: Int = 1;
-fn g() -> () { LIMIT = 2; }
-```
-
-```tsootr compile_fail E0120
-val LIMITS: List<Int> = [1];
-fn g() -> () { LIMITS.push(2); }
-```
-
-```tsootr compile_fail E0120
-import std/os.{exit};
-fn g() -> () { exit = 1; }
-```
+### R0129 Only a variable or a part of one can be assigned `1206c917`
 
 ```tsootr compile_fail E0120
 fn f() -> Int => 1;
 fn g() -> () { f() = 3; }
 ```
 
-### 5. The type of a variable is inferred from its initialiser when it isn't written. `e32026c0`
+### R0130 A variable has the type of its value `e1044ce9`
+
+Shown by the tests of R0131.
+
+### R0131 Later uses complete a type `95e27ae9`
 
 ```tsootr
 mut xs = [];
@@ -473,16 +528,14 @@ println("{xs} {n} {p:?}");
 // Output: [1] 2 none
 ```
 
+### R0132 A type that nothing decides is an error `2aef9ec9`
+
 ```tsootr compile_fail E0218
 mut xs = [];
 ```
 
 ```tsootr compile_fail E0218
 val x = none;
-```
-
-```tsootr compile_fail E0218
-val f = fn(p) => p?.name;
 ```
 
 ```tsootr compile_fail E0218
@@ -518,13 +571,27 @@ impl<T> Page<T> { val SIZE: Int = 3; }
 println(Page.SIZE);
 ```
 
+### R0133 Some uses need the type at once `8bf96b78`
+
+```tsootr compile_fail E0218
+val f = fn(p) => p?.name;
+```
+
+```tsootr
+val f = fn(p: Str) => p.len();
+println(f("abc"));
+// Output: 3
+```
+
+### R0134 Signatures and fields write their types `73136efa`
+
 ```tsootr compile_fail E0002
 struct P { a }
 ```
 
 ## Scopes
 
-### 1. A variable exists from the end of its declaration to the end of the enclosing block. `88ba2142`
+### R0135 A variable exists until the end of its block `a6ba9ca8`
 
 ```tsootr
 val a = { val b = 1; b };
@@ -551,17 +618,7 @@ val b = 1;
 val b = b + 1;
 ```
 
-### 2. A name visible from an enclosing block of the same function can't be declared again … `4e7e3409`
-
-```tsootr
-if true { val x = 1; println(x); } else { val x = 2; println(x); }
-for x in 0..1 { println(x); }
-{ val x = 5; println(x); }
-// Output:
-// 1
-// 0
-// 5
-```
+### R0136 A visible name of the function can't be declared again `b3ae600f`
 
 ```tsootr compile_fail E0123
 val x = 1;
@@ -605,7 +662,19 @@ println(some((1, 2)) is some((a, a)));
 val both = (1, 2) is (a, a) && a == 1;
 ```
 
-### 3. A declaration may reuse the name of a prelude item. `7d1074c9`
+### R0137 Blocks beside each other can use the same name `332de065`
+
+```tsootr
+if true { val x = 1; println(x); } else { val x = 2; println(x); }
+for x in 0..1 { println(x); }
+{ val x = 5; println(x); }
+// Output:
+// 1
+// 0
+// 5
+```
+
+### R0138 A declaration can hide a name of the prelude `c4cfa5e4`
 
 ```tsootr
 val max = 3;
@@ -613,6 +682,10 @@ fn min(a: Int) -> Int => a;
 println("{max} {min(4)}");
 // Output: 3 4
 ```
+
+Tested by `names` in `bootstrap/crates/driver/tests/modules.rs`.
+
+### R0139 An error says what a name hides `3925ae5d`
 
 ```tsootr compile_fail E0205
 { val println = 2; println("a"); }
@@ -628,22 +701,11 @@ struct List {}
 fn f(a: List<Int>) -> () {}
 ```
 
+### R0140 Outside functions there is only `val` `e205821a`
+
 Tested by `names` in `bootstrap/crates/driver/tests/modules.rs`.
 
-### 4. In a closure that doesn't escape, assigning to a mut variable of the enclosing function … `14f8e65e`
-
-```tsootr
-mut sum = 0;
-[1, 2].iter().for_each(fn(x) { sum += x; });
-println(sum);
-// Output: 3
-```
-
-```tsootr compile_fail E0305
-fn f() -> fn() -> () { mut n = 0; fn() { n += 1; } }
-```
-
-### 5. At the top level of a file, only val is allowed, and its initialiser is evaluated at … `869f910c`
+### R0141 The value of a constant is computed at compile time `4dd8b41a`
 
 ```tsootr
 val SIZE: Int = 2 * 3;
@@ -657,9 +719,7 @@ val BAD: Int = [1][3];
 fn f() -> Int => BAD;
 ```
 
-Tested by `names` in `bootstrap/crates/driver/tests/modules.rs`.
-
-### 6. A name is looked up in the enclosing blocks, from the innermost outwards, then among the … `3581a3ac`
+### R0142 Where a name is looked up `6d95355a`
 
 ```tsootr
 val LEVEL: Int = 1;
@@ -669,17 +729,21 @@ println(f());
 // Output: 6
 ```
 
+### R0143 A name that isn't found is an error `ef96889a`
+
 ```tsootr compile_fail E0124
 println(nothing);
 ```
 
 ```tsootr compile_fail E0124
-fn f() -> () {}
-fn g(a: f) -> () {}
+fn g(a: Nope) -> () {}
 ```
 
+### R0144 A name must refer to the right kind of thing `005250f1`
+
 ```tsootr compile_fail E0124
-fn g(a: Nope) -> () {}
+fn f() -> () {}
+fn g(a: f) -> () {}
 ```
 
 ```tsootr compile_fail E0124
@@ -696,213 +760,27 @@ struct P {}
 fn g<T: P>(a: T) -> () {}
 ```
 
-## Literals and numbers
-
-### 1. An integer literal takes any integer type, Decimal or BigInt from context, and Int when … `461d0246`
-
-```tsootr
-val a: UInt8 = 200;
-val d = 1;
-val e: Float32 = 1.5;
-val g = 0.5;
-fn int(x: Int) -> () {}
-fn float(x: Float) -> () {}
-int(d);
-float(g);
-println("{a} {e}");
-// Output: 200 1.5
-```
-
-```tsootr compile_fail E0201
-val a: Float = 3;
-```
-
-```tsootr compile_fail E0201
-val a: Int = 3.0;
-```
-
-```tsootr compile_fail E0201
-val a = 1.5 + 1;
-```
-
-### 2. A literal that doesn't fit its type is a compile error (E0219). `51453e16`
-
-```tsootr
-val a: Int8 = -128;
-val b: UInt = 18446744073709551615;
-val c = -9223372036854775808;
-println("{a} {b} {c}");
-// Output: -128 18446744073709551615 -9223372036854775808
-```
-
-```tsootr compile_fail E0219
-val a: Int8 = 128;
-```
-
-```tsootr compile_fail E0219
-val a: Int8 = -129;
-```
-
-```tsootr compile_fail E0219
-val a: UInt8 = -1;
-```
-
-```tsootr compile_fail E0219
-val a = 9223372036854775808;
-```
-
-### 3. No numeric conversion is implicit. `39acadaa`
-
-```tsootr
-val n = 300;
-println("{Float(n)} {Int16(n)} {Int(2.0)}");
-// Output: 300.0 300 2
-```
-
-```tsootr
-test "a conversion panics" { expect_panics(fn() { val n = 300; val _ = Int8(n); }); }
-```
-
-```tsootr compile_fail E0201
-val a: Int = 1;
-val b: Int64 = 2;
-val c: Int32 = a;
-```
-
-```tsootr compile_fail E0201
-val a = 1;
-val b = 1.0 + a;
-```
-
-```tsootr compile_fail E0201
-val a: Int8 = 1;
-val b: Int = a;
-```
-
-```tsootr
-val big = 300; val less = -1; val top: UInt = 18446744073709551615; val f = 1e30;
-println("{UInt8.try_from(big)} {Int16.try_from(big)} {UInt.try_from(less)} {Int.try_from(top)} {Int128.try_from(top)}");
-println("{Int.try_from(2.9)} {Int.try_from(f)} {Int.try_from(0.0 / 0.0)} {Float32.try_from(big)}");
-println("{big.truncate<UInt8>()} {less.truncate<UInt>()} {top.truncate<Int>()} {top.truncate<Float>()}");
-println("{(-2.9).truncate<Int>()} {f.truncate<Int>()} {(-f).truncate<Int8>()} {(-f).truncate<UInt8>()} {(0.0 / 0.0).truncate<Int>()}");
-// Output:
-// none some(300) none none some(18446744073709551615)
-// some(2) none none some(300.0)
-// 44 18446744073709551615 -1 1.8446744073709552e19
-// -2 9223372036854775807 -128 0 0
-```
-
-```tsootr compile_fail E0604
-val a = Int("1");
-```
-
-```tsootr compile_fail E0604
-val a = Int.try_from("1");
-```
-
-```tsootr compile_fail E0604
-val a = 1.truncate<Str>();
-```
-
-### 4. Integer overflow panics in every build mode. `02368649`
-
-```tsootr
-val a: UInt8 = 255;
-val b: UInt8 = 0;
-val c: UInt8 = 16;
-println("{a +% 1} {b -% 1} {c *% 17}");
-println("{-7 / 2} {-7 % 2} {7 / -2} {7 % -2}");
-// Output:
-// 0 255 16
-// -3 -1 -3 1
-```
-
-```tsootr
-fn id(n: Int) -> Int => n;
-test "panics" {
-    expect_panics(fn() { val _ = id(Int.MAX) + 1; });
-    expect_panics(fn() { val _ = id(Int.MIN) - 1; });
-    expect_panics(fn() { val _ = id(Int.MAX) * 2; });
-    expect_panics(fn() { val _ = 1 / id(0); });
-    expect_panics(fn() { val _ = 1 % id(0); });
-}
-```
-
-### 5. Int and Duration don't combine with + or -. `252deb05`
-
-```tsootr
-println(3 * 2s == 6s);
-println(2s * 3 == 6s);
-println(2s + 1s == 3s);
-// Output:
-// true
-// true
-// true
-```
-
-```tsootr compile_fail E0201
-val a = 1 + 2s;
-```
-
-```tsootr compile_fail E0201
-val a = 2s - 1;
-```
-
-### 6. A literal also takes a type T from context when T implements From for the type of the … `c3669982`
-
-```tsootr
-import std/fs.{Path};
-struct Id(Int);
-impl From<Int> for Id { fn from(own n: Int) -> Id => Id(n); }
-struct Flag(Bool);
-impl From<Bool> for Flag { fn from(own n: Bool) -> Flag => Flag(n); }
-struct Wait(Duration);
-impl From<Duration> for Wait { fn from(own n: Duration) -> Wait => Wait(n); }
-struct Letter(Char);
-impl From<Char> for Letter { fn from(own n: Char) -> Letter => Letter(n); }
-struct Small(UInt8);
-impl From<UInt8> for Small { fn from(own n: UInt8) -> Small => Small(n); }
-struct Ids(List<Id>);
-impl From<List<Id>> for Ids { fn from(own n: List<Id>) -> Ids => Ids(n); }
-struct Table(Map<Str, Id>);
-impl From<Map<Str, Id>> for Table { fn from(own n: Map<Str, Id>) -> Table => Table(n); }
-val n = 1;
-val p: Path = "a.txt";
-val q: Path = "a{n}.txt";
-val i: Id = -4;
-val o: Option<Id> = 5;
-val f: Flag = true;
-val w: Wait = 2s;
-val l: Letter = 'x';
-val s: Small = 9;
-val ids: Ids = [1, 2];
-val t: Table = ["a": 1];
-println("{p} {q} {i.0} {o is some(_)} {f.0} {w.0 == 2s} {l.0} {s.0} {ids.0.len()} {t.0.len()}");
-// Output: a.txt a1.txt -4 true true true x 9 2 1
-```
-
-```tsootr compile_fail E0601
-struct Id(Int);
-impl From<Int8> for Id { fn from(own n: Int8) -> Id => Id(Int(n)); }
-impl From<Int16> for Id { fn from(own n: Int16) -> Id => Id(Int(n)); }
-val i: Id = 1;
-```
-
-```tsootr compile_fail E0201
-import std/fs.{Path};
-val s = "a.txt";
-val p: Path = s;
-```
-
-```tsootr compile_fail E0201
-struct Id(Int);
-impl From<Int> for Id { fn from(own n: Int) -> Id => Id(n); }
-match Id(1) { 1 => (), _ => () }
-```
-
 ## The entry point
 
-### 1. A program's entry point is the function main. `11b9de8d`
+### R0145 A program starts with `main` `19187c02`
+
+Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### R0146 `main` returns nothing `5f7258b6`
+
+```tsootr compile_fail E0125
+fn main() -> Int => 1;
+```
+
+```tsootr no_run
+fn main() -> Never { loop {} }
+```
+
+### R0147 `main` may fail `b23c7b7c`
+
+Shown by the tests of R0148.
+
+### R0148 `main` takes nothing or the arguments `03c75624`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct Bad {}
@@ -911,28 +789,24 @@ fn main(args: List<Str>) -> () fails Bad { println(args.len()); }
 ```
 
 ```tsootr compile_fail E0125
-fn main() -> Int => 1;
-```
-
-```tsootr compile_fail E0125
 fn main(a: Int) -> () {}
-```
-
-```tsootr compile_fail E0125
-fn main<T>() -> () {}
 ```
 
 ```tsootr compile_fail E0125
 fn main(args: List<Str>, b: Int) -> () {}
 ```
 
+### R0149 `main` is an ordinary function `a0dbad96`
+
+```tsootr compile_fail E0125
+fn main<T>() -> () {}
+```
+
 ```tsootr compile_fail E0125
 comptime fn main() -> () {}
 ```
 
-Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli.rs`.
-
-### 2. main holds the capabilities that its with clause names, or every standard one without a … `617dfcbe`
+### R0150 `main` holds the capabilities of the program `87259d75`
 
 ```tsootr
 fn main() -> () {
@@ -942,4 +816,11 @@ fn main() -> () {
 // Output:
 // true
 // false
+```
+
+### R0151 `main` names only standard capabilities `54d838a7`
+
+```tsootr compile_fail E0125
+capability trait Paper { fn put(self) -> (); }
+fn main() -> () with Paper {}
 ```

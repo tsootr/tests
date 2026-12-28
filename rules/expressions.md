@@ -1,8 +1,10 @@
-# Tests for the rules of [expressions.md](https://github.com/tsootr/reference/blob/main/expressions.md)
+# Tests for the rules about [expressions and control flow](https://github.com/tsootr/lang/blob/main/docs/rules/02-expressions.md)
 
-## Blocks and values
+The rules `R02xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
-### 1. if, match, loop, scope and blocks are expressions. `a337eb14`
+## Values
+
+### R0201 Control flow gives values `765df7c2`
 
 ```tsootr
 val c = true;
@@ -15,7 +17,7 @@ println("{a} {b} {d} {e} {f}");
 // Output: 1 one 4 6 5
 ```
 
-### 2. return, fail, break, continue and panic(…) have the type Never, which converts to every … `84d2ea5e`
+### R0202 What leaves a place has the type `Never` `2df0aff3`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "no" } struct No {}
@@ -31,9 +33,9 @@ println("{f(0) catch 0} {f(1) catch -1} {f(2) catch 0}");
 // Output: 10 -1 3
 ```
 
-## Order of evaluation
+## Order
 
-### 1. The parts of an expression are evaluated from left to right, each one completely before … `1a4caa74`
+### R0203 Parts are computed from left to right `6af77a1b`
 
 ```tsootr
 struct P { a: Int, b: Int }
@@ -58,7 +60,7 @@ fn main() -> () {
 // 11
 ```
 
-### 2. Arguments and fields are evaluated in the order in which they are written, also when they … `58b3a9f4`
+### R0204 Arguments and fields are computed as they are written `0fa2d4be`
 
 ```tsootr
 fn n(x: Int) -> Int with Stdio { print("{x} "); x }
@@ -75,7 +77,24 @@ fn main() -> () {
 // Output: 1 2 3 4 5 6 1 2
 ```
 
-### 3. &&, ||, ?? and ?. `f00f4354`
+### R0205 Default values are computed last `c7e3c594`
+
+Shown by the tests of R0204.
+
+### R0206 Some right sides are computed only when they are needed `be82bd0c`
+
+```tsootr
+fn said(b: Bool) -> Bool with Stdio { println("asked"); b }
+
+println(false && said(true));
+println(true || said(true));
+println(true && said(false));
+// Output:
+// false
+// true
+// asked
+// false
+```
 
 ```tsootr
 fn b(x: Bool) -> Bool with Stdio { print("b "); x }
@@ -95,7 +114,7 @@ fn main() -> () {
 // b b n n |
 ```
 
-### 4. An assignment evaluates the parts of the place on its left first, such as the i of xsi], … `ae92af40`
+### R0207 An assignment computes its place first `aa7edb45`
 
 ```tsootr
 fn n(x: Int) -> Int with Stdio { print("{x} "); x }
@@ -110,9 +129,13 @@ fn main() -> () {
 // Output: 1 2 0 3 [3, 2, 0] 15
 ```
 
-## `if`
+### R0208 `x += e` computes `e` before it reads `x` `03bf7d02`
 
-### 1. The condition has type Bool. `8f17bd17`
+Shown by the tests of R0207.
+
+## Conditions
+
+### R0209 A condition is a `Bool` `d94dcbea`
 
 ```tsootr compile_fail E0201
 if 1 { println("x"); }
@@ -123,7 +146,11 @@ val o = some(1);
 if o { println("x"); }
 ```
 
-### 2. The braces around each branch are required. `f0b8c95d`
+```tsootr compile_fail E0201
+while 1 { println("x"); }
+```
+
+### R0210 The branches of an `if` have braces `29931d69`
 
 ```tsootr compile_fail E0002
 val c = true;
@@ -135,21 +162,34 @@ val c = true;
 if c { println("x"); } else println("y");
 ```
 
-### 3. When if is used as a value, else is required and both branches have the same type. `5b17fe06`
+### R0211 An `if` that is used as a value has an `else` `7e856d8b`
 
 ```tsootr compile_fail E0201
 val c = true;
 val x: Int = if c { 1 };
 ```
 
+### R0212 An `if` without `else` has the value `()` `d4c55ff1`
+
+```tsootr
+val c = true;
+val u: () = if c { println("a"); };
+println("{u:?}");
+// Output:
+// a
+// ()
+```
+
+### R0213 The branches of an `if` have one type `0a503cc9`
+
 ```tsootr compile_fail E0201
 val c = true;
 val x = if c { 1 } else { "a" };
 ```
 
-## Pattern tests: `is`
+## Pattern tests
 
-### 1. expr is pattern has type Bool. `7e001f3c`
+### R0214 `is` tests a pattern and gives a `Bool` `6c093a6f`
 
 ```tsootr
 val o = some(3);
@@ -158,7 +198,7 @@ println("{b} {o is none} {[o is some(_), 1 is 2]}");
 // Output: true false [true, false]
 ```
 
-### 2. The variables bound by the pattern are in scope where the test is known to be true: the … `0850eed1`
+### R0215 The names of a test exist where it is true `41d11b9f`
 
 ```tsootr
 fn f(o: Option<Int>) -> Int {
@@ -170,7 +210,7 @@ println("{f(some(5))} {f(some(1))} {f(none)} {some(2) is some(k) && k == 2}");
 // Output: 5 101 0 true
 ```
 
-### 3. They are not in scope in an else branch, after ||, or after !. `2cd2eeb2`
+### R0216 The names of a test don't exist elsewhere `efb5a9c4`
 
 ```tsootr compile_fail E0121
 val o = some(1);
@@ -193,7 +233,11 @@ if o is some(n) { println(n); }
 println(n);
 ```
 
-### 4. The value is borrowed read-only. `14128b70`
+```tsootr compile_fail E0124
+fn f(o: Option<Int>) -> Int { guard o is some(a) else { return a; } a }
+```
+
+### R0217 `&` lets a pattern change the value `05b48c85`
 
 ```tsootr
 struct P { o: Option<Int> }
@@ -208,6 +252,28 @@ mut o = some([1]);
 if o is some(n) { n.push(1); }
 ```
 
+```tsootr
+struct Two { a: Option<Int>, xs: List<Int> }
+mut p = Two { a: some(1), xs: [1] };
+match &p { Two { a: some(mut n), xs: mut ys } => { n += 1; ys.push(5); }, _ => {} }
+match p { Two { a, xs } => println("{a ?? 0} {xs}") }
+// Output: 2 [1, 5]
+```
+
+### R0218 The place after `&` can change `9daf327f`
+
+```tsootr compile_fail E0120
+val o = some(1);
+match &o { some(mut n) => { n = 2; }, none => {} }
+```
+
+```tsootr compile_fail E0211
+fn f() -> Option<Int> => some(1);
+match &f() { some(mut n) => { n = 2; }, none => {} }
+```
+
+### R0219 The place stays borrowed as long as its names are used `e05d8342`
+
 ```tsootr compile_fail E0310
 mut o = some([1]);
 if &o is some(mut n) { o = none; n.push(1); }
@@ -215,7 +281,7 @@ if &o is some(mut n) { o = none; n.push(1); }
 
 ## `guard`
 
-### 1. guard condition else { … } runs the else block when the condition is false. `20c38af6`
+### R0220 `guard` runs its `else` when the condition is false `147099ee`
 
 ```tsootr
 fn f(n: Int) -> Str { guard n > 2 else { return "small"; } "large" }
@@ -223,7 +289,7 @@ println("{f(1)} {f(3)}");
 // Output: small large
 ```
 
-### 2. The else block leaves the enclosing block on every path, by return, fail, break, continue … `0b3982f7`
+### R0221 The `else` of a `guard` leaves the block around it `d65062c3`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "no" } struct No {}
@@ -246,7 +312,7 @@ fn f(n: Int) -> Int { guard n > 0 else { println("x"); } n }
 fn f(n: Int) -> Int { guard n > 0 else { if n == 0 { return 1; } } n }
 ```
 
-### 3. Variables bound by an is test in the condition are in scope after the guard, to the end … `70810b48`
+### R0222 The names of a `guard` exist until the end of the block `2d471ddd`
 
 ```tsootr
 fn f(o: Option<Int>, p: Option<Int>) -> Int { guard o is some(a) && p is some(b) else { return 0; } a + b }
@@ -258,13 +324,9 @@ println("{f(some(1), some(2))} {f(some(1), none)}");
 fn f(o: Option<Int>) -> Int { { guard o is some(a) else { return 0; } } a }
 ```
 
-```tsootr compile_fail E0124
-fn f(o: Option<Int>) -> Int { guard o is some(a) else { return a; } a }
-```
-
 ## `match`
 
-### 1. The arms of a match are exhaustive: every value of the scrutinee's type matches at least … `6cb7ab60`
+### R0223 A `match` covers every value `daf45c8e`
 
 ```tsootr compile_fail E0202
 fn f(o: Option<Int>) -> Int => match o { some(n) => n };
@@ -275,8 +337,17 @@ fn f(n: Int) -> Int => match n { 0 => 1, 1..=9 => 2 };
 ```
 
 ```tsootr compile_fail E0202
+val xs: [Int; 2] = [1, 2];
+match xs { [0, b] => {} }
+```
+
+### R0224 An arm with a guard may not match `4d556fb0`
+
+```tsootr compile_fail E0202
 fn f(b: Bool) -> Int => match b { true => 1, b if !b => 2 };
 ```
+
+### R0225 An arm that can never run is an error `5470002b`
 
 ```tsootr compile_fail E0220
 fn f(o: Option<Int>) -> Int => match o { some(n) => n, none => 0, _ => 1 };
@@ -303,26 +374,7 @@ println("{f(9)} {f(10)} {f(11)} {f(12)} {g((3, true))} {g((3, false))}");
 // Output: a b c d a b
 ```
 
-```tsootr
-val xs: [Int; 2] = [1, 2];
-match xs { [a, b] => println(a + b) }
-match xs { [0, ..] => println("zero"), [.., last] => println(last) }
-// Output:
-// 3
-// 2
-```
-
-```tsootr compile_fail E0202
-val xs: [Int; 2] = [1, 2];
-match xs { [0, b] => {} }
-```
-
-```tsootr compile_fail E0201
-val xs: [Int; 2] = [1, 2];
-match xs { [a] => {}, _ => {} }
-```
-
-### 2. Arms are tried in order, and the first matching arm runs. `73facfd5`
+### R0226 The first arm that matches runs `2f256a3a`
 
 ```tsootr
 fn f(n: Int) -> Str => match n { 0..=5 => "low", 3..=9 => "mid", _ => "high" };
@@ -330,7 +382,7 @@ println("{f(4)} {f(7)} {f(20)}");
 // Output: low mid high
 ```
 
-### 3. Variant names in patterns resolve against the type of the scrutinee, so they are written … `7c69a462`
+### R0227 Variants in patterns need no enum name `56837a9b`
 
 ```tsootr
 enum Card { Visa(Int), Cash }
@@ -340,7 +392,7 @@ println("{f(.Visa(1), .Visa("a"))} {f(.Cash, .Cash)} {f(.Visa(1), .Cash)}");
 // Output: 1a cash other
 ```
 
-### 4. An arm body is an expression or a { … } block. `fe469102`
+### R0228 An arm has an expression or a block `b922bb2a`
 
 ```tsootr
 fn f(n: Int) -> Int => match n {
@@ -357,36 +409,154 @@ println("{f(0)} {f(1)} {f(2)} {f(3)}");
 fn f(n: Int) -> Int => match n { 0 => 5 _ => 9 };
 ```
 
-### 5. When match is used as a value, every arm has the same type. `8b90a421`
+### R0229 The arms of a `match` have one type `59a08774`
 
 ```tsootr compile_fail E0201
 val n = 1;
 val x = match n { 0 => 1, _ => "a" };
 ```
 
-### 6. match borrows its value read-only. `02ad1f74`
-
-```tsootr
-struct P { a: Option<Int>, xs: List<Int> }
-mut p = P { a: some(1), xs: [1] };
-match &p { P { a: some(mut n), xs: mut ys } => { n += 1; ys.push(5); }, _ => {} }
-match p { P { a, xs } => println("{a ?? 0} {xs}") }
-// Output: 2 [1, 5]
-```
-
-```tsootr compile_fail E0120
-val o = some(1);
-match &o { some(mut n) => { n = 2; }, none => {} }
-```
-
-```tsootr compile_fail E0211
-fn f() -> Option<Int> => some(1);
-match &f() { some(mut n) => { n = 2; }, none => {} }
-```
-
 ## Patterns
 
-### 1. A pattern is *refutable* when some value of the type doesn't match it. `6ac1af95`
+### R0230 What a pattern matches `56f5b110`
+
+```tsootr
+struct Rgb(Int, Int, Int);
+struct User { name: Str, age: Int }
+enum Pay { Cash, Card(name: Str, cents: Int) }
+fn rgb(c: Rgb) -> Int => match c { Rgb(r, _, 0) => r, Rgb(0, ..) => -1, _ => -2 };
+fn user(u: User) -> Str => match u { User { name, age: 18..=25, .. } => "young {name}", User { name, .. } => "{name}" };
+fn pay(p: Pay) -> Int => match p { Cash => 0, Card(cents: 5, ..) => 5, Card(_, n) if n > 9 => n, _ => 1 };
+fn list(xs: List<Int>) -> Str => match xs { [] => "empty", [a, b] => "{a}-{b}", [first, ..] if first > 5 => "big", [.., last] => "{last}" };
+fn at(n: Int) -> Str => match n { k @ 1..=9 => "one digit {k}", 10 | 20 => "ten or twenty", _ => "more" };
+fn res(r: Result<Int, Str>) -> Str => match r { ok(n) => "{n}", err(e) => e };
+println("{rgb(Rgb(7, 1, 0))} {rgb(Rgb(0, 1, 1))} {rgb(Rgb(1, 1, 1))}");
+println("{user(User { name: "Ann", age: 20 })}, {user(User { name: "Bo", age: 50 })}");
+println("{pay(.Cash)} {pay(.Card("a", 5))} {pay(.Card("a", 30))} {pay(.Card("a", 2))}");
+println("{list([])} {list([1, 2])} {list([6, 0, 0])} {list([1, 2, 3])}");
+println("{at(4)}, {at(20)}, {at(21)}, {res(ok(1))} {res(err("no"))} {(0, 3) is (0, y) && y == 3}");
+// Output:
+// 7 -1 -2
+// young Ann, Bo
+// 0 5 30 1
+// empty 1-2 big 3
+// one digit 4, ten or twenty, more, 1 no true
+```
+
+```tsootr
+fn part(n: Int) -> Str => match n { 1..5 => "low", 5..=9 => "high", _ => "none" };
+println("{part(1)} {part(4)} {part(5)} {part(9)} {part(10)}");
+// Output: low low high high none
+```
+
+```tsootr compile_fail E0002
+println(7 is 1..);
+```
+
+```tsootr compile_fail E0002
+println(match 7 { 1.. => "a", _ => "b" });
+```
+
+```tsootr compile_fail E0002
+println(match 7 { ..9 => "a", _ => "b" });
+```
+
+### R0231 A pattern names every field or ends with `..` `779ad188`
+
+```tsootr compile_fail E0210
+struct P { x: Int, y: Int }
+val P { x } = P { x: 1, y: 2 };
+```
+
+```tsootr compile_fail E0210
+enum E { A(Int, Int), B }
+println(E.B is A(_));
+```
+
+```tsootr
+struct P { x: Int, y: Int }
+val P { x, .. } = P { x: 1, y: 2 };
+println(x);
+// Output: 1
+```
+
+### R0232 The fields in a pattern are visible `38544914`
+
+```tsootr compile_fail E1202
+import std/fs.{Path};
+val p: Path = "a.txt";
+val Path { text } = p;
+```
+
+### R0233 A struct without fields is matched through its module `fc3aa223`
+
+```tsootr
+import std/math/stats;
+val r: Result<Float, stats.EmptyInput> = Result.of(fn() => try stats.mean([]));
+println("{r is err(stats.EmptyInput)}");
+// Output: true
+```
+
+### R0234 A pattern can leave out type arguments `1c410d99`
+
+```tsootr
+struct Pair<T> { a: T, b: T }
+val Pair { a, b } = Pair { a: 1, b: 2 };
+println(a + b);
+match Pair { a: "x", b: "y" } { Pair { a: "x", b: c } => println(c), _ => {} }
+println(Pair { a: 1, b: 2 } is Pair<Int> { a: 1, .. });
+// Output:
+// 3
+// y
+// true
+```
+
+```tsootr compile_fail E0201
+struct Pair<T> { a: T, b: T }
+struct Other<T> { a: T }
+val Other { a } = Pair { a: 1, b: 2 };
+```
+
+### R0235 The length of an array is known `0b488a3a`
+
+```tsootr
+val xs: [Int; 2] = [1, 2];
+match xs { [a, b] => println(a + b) }
+match xs { [0, ..] => println("zero"), [.., last] => println(last) }
+// Output:
+// 3
+// 2
+```
+
+```tsootr compile_fail E0201
+val xs: [Int; 2] = [1, 2];
+match xs { [a] => {}, _ => {} }
+```
+
+### R0236 A name in a pattern is a new variable `9ceca861`
+
+```tsootr
+val x = 1;
+fn f(n: Int) -> Int => match n { y => y + 1 };
+println(f(x));
+// Output: 2
+```
+
+### R0237 A pattern that tests doesn't have the name of a constant `6d209854`
+
+```tsootr compile_fail E0221
+val LOW: Int = 1;
+fn f(n: Int) -> Bool => n is LOW;
+fn g() -> Int => LOW;
+```
+
+```tsootr compile_fail E0221
+val LOW: Int = 1;
+fn f(n: Option<Int>) -> Int => match n { some(LOW) => 1, _ => 2 };
+fn g() -> Int => LOW;
+```
+
+### R0238 Some places need a pattern that always matches `6869ff2c`
 
 ```tsootr compile_fail E0208
 val some(x) = some(1);
@@ -407,46 +577,19 @@ println("{f(3) catch { .A(n) => n, .B => 0 }} {f(0) catch { .A(n) => n, .B => 0 
 // 3 0
 ```
 
-```tsootr
-struct Pair<T> { a: T, b: T }
-val Pair { a, b } = Pair { a: 1, b: 2 };
-println(a + b);
-match Pair { a: "x", b: "y" } { Pair { a: "x", b: c } => println(c), _ => {} }
-println(Pair { a: 1, b: 2 } is Pair<Int> { a: 1, .. });
-// Output:
-// 3
-// y
-// true
+### R0239 Alternatives have the same names `da4b8c94`
+
+```tsootr compile_fail E0209
+enum E { A(Int), B(Int) }
+fn f(e: E) -> Int => match e { A(a) | B(b) => 1 };
 ```
 
-```tsootr compile_fail E0201
-struct Pair<T> { a: T, b: T }
-struct Other<T> { a: T }
-val Other { a } = Pair { a: 1, b: 2 };
+```tsootr compile_fail E0209
+enum E { A(Int), B(Str) }
+fn f(e: E) -> Int => match e { A(a) | B(a) => 1 };
 ```
 
-### 2. A name in a pattern is always a new variable, and matches every value. `f53a8503`
-
-```tsootr
-val x = 1;
-fn f(n: Int) -> Int => match n { y => y + 1 };
-println(f(x));
-// Output: 2
-```
-
-```tsootr compile_fail E0221
-val LOW: Int = 1;
-fn f(n: Int) -> Bool => n is LOW;
-fn g() -> Int => LOW;
-```
-
-```tsootr compile_fail E0221
-val LOW: Int = 1;
-fn f(n: Option<Int>) -> Int => match n { some(LOW) => 1, _ => 2 };
-fn g() -> Int => LOW;
-```
-
-### 3. A name may stand for a different part of the value in each alternative, as s does in … `87ccf53e`
+### R0240 A name can stand for different parts in the alternatives `fe71f8c8`
 
 ```tsootr
 enum Line { Name(Str), Entry(Int, Str) }
@@ -461,6 +604,8 @@ println(take(l));
 // x y 4
 // z!
 ```
+
+### R0241 After `is`, such a name is a copy `7732a486`
 
 ```tsootr
 enum Num { One(Int), Two(Int, Int) }
@@ -482,7 +627,7 @@ if &n is One(mut a) | Two(_, mut a) { a += 1; }
 
 ## Loops
 
-### 1. for pattern in expr iterates over a value whose type implements Iterable (std/iter). `a6541e09`
+### R0242 `for` goes through an `Iterable` `a0f64a63`
 
 ```tsootr
 struct Count(Int);
@@ -499,12 +644,14 @@ println("");
 for x in 5 { println("x"); }
 ```
 
-### 2. for x in coll borrows coll read-only for the whole loop, and mutating coll in the body is … `9e35cdc5`
+### R0243 `for x in xs` borrows the collection `1833408b`
 
 ```tsootr compile_fail E0310
 mut xs = [1, 2];
 for x in xs { xs.push(x); }
 ```
+
+### R0244 `for mut x in xs` changes the elements in place `9fbaa2a4`
 
 ```tsootr
 mut xs = [1, 2];
@@ -522,6 +669,8 @@ val xs = [1, 2];
 for mut x in xs { x *= 2; }
 ```
 
+### R0245 `for x in own xs` takes the elements out `3f46959d`
+
 ```tsootr
 struct D { n: Int }
 impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.n}"); } }
@@ -537,13 +686,33 @@ println("end");
 ```
 
 ```tsootr
+val lists = ["a": [1], "b": [2]];
+mut all: List<List<Int>> = [];
+for (key, xs) in own lists { print("{key} "); all.push(xs); }
+println(all);
+// Output: a b [[1], [2]]
+```
+
+### R0246 `for mut` over another value has a variable `8a725257`
+
+```tsootr
 for mut s in own ["a", "b"] { s += "!"; print(s); }
 for mut n in 0..3 { n *= 2; print("{n}"); }
 println("");
 // Output: a!b!024
 ```
 
-### 3. A loop over a map gives each key with its value: for (key, value) in map. `f23dc1e3`
+### R0247 The variable of a loop is assigned only with `mut` `94a7889f`
+
+```tsootr compile_fail E0120
+for x in [1] { x = 2; }
+```
+
+```tsootr compile_fail E0120
+for i in 0..3 { i += 1; }
+```
+
+### R0248 A loop over a map gives the key and the value `ae2361a8`
 
 ```tsootr
 struct D { n: Int }
@@ -555,10 +724,16 @@ for entry in ["b": 2] { println("{entry.0}{entry.1}"); }
 // Output: a1 a7 b2
 ```
 
+### R0249 The keys of a map don't change in a loop `3849689e`
+
 ```tsootr compile_fail E0120
 mut m = ["a": 1];
 for mut (k, v) in m { k = "b"; }
 ```
+
+Shown by the tests of R0248.
+
+### R0250 One name for an entry of a map is a copy `8737b449`
 
 ```tsootr compile_fail E0604
 struct D { n: Int }
@@ -566,22 +741,16 @@ val m = ["a": D { n: 1 }];
 for entry in m { println(entry.0); }
 ```
 
+Shown by the tests of R0248.
+
+### R0251 One name for an entry can't be `mut` `cbf409f6`
+
 ```tsootr compile_fail E0120
 mut m = ["a": 1];
 for mut entry in m { entry.1 = 2; }
 ```
 
-### 4. A loop variable can't be reassigned. `ab59534d`
-
-```tsootr compile_fail E0120
-for x in [1] { x = 2; }
-```
-
-```tsootr compile_fail E0120
-for i in 0..3 { i += 1; }
-```
-
-### 5. while condition { … } tests a Bool before each pass. `e845917a`
+### R0252 `while` tests before each pass `3b284486`
 
 ```tsootr
 mut n = 0;
@@ -592,11 +761,19 @@ println("{n} {f()}");
 // Output: 6 4
 ```
 
+### R0253 `loop` repeats until something leaves it `af1d657d`
+
+Shown by the tests of R0252.
+
+### R0254 `for` and `while` have the value `()` `ce8c8fad`
+
 ```tsootr compile_fail E0201
-while 1 { println("x"); }
+val a: Int = for x in [1] {};
 ```
 
-### 6. for and while have the value (). `42477233`
+Shown by the tests of R0255.
+
+### R0255 A `loop` has the type of its `break` values `3b0ff169`
 
 ```tsootr
 val a: () = for x in [1] {};
@@ -608,22 +785,20 @@ println("{a:?} {b:?} {c} {never(true)}");
 ```
 
 ```tsootr compile_fail E0201
-val a: Int = for x in [1] {};
-```
-
-```tsootr compile_fail E0201
 val c: Int = loop { break "a"; };
 ```
 
 ## `break`, `continue` and labels
 
-### 1. break leaves the innermost loop; continue starts its next pass. `458731c1`
+### R0256 `break` leaves the innermost loop `c3429a22`
 
 ```tsootr
 for i in 0..2 { for j in 0..5 { if j == 1 { continue; } if j == 3 { break; } print("{i}{j} "); } }
 println("");
 // Output: 00 02 10 12 
 ```
+
+### R0257 `break` and `continue` stand in a loop `85f38005`
 
 ```tsootr compile_fail E0207
 break;
@@ -643,7 +818,7 @@ println("");
 // Output: 00 10 
 ```
 
-### 2. A label is written as name: immediately before for, while or loop. `ffc545f0`
+### R0258 A label stands before a loop `1e7395af`
 
 ```tsootr
 outer: for i in 0..3 { for j in 0..3 { if j == 1 { continue outer; } print("{i}{j} "); } }
@@ -658,16 +833,12 @@ println("{n} {v}");
 val v = here: { 1 };
 ```
 
-### 3. break name and continue name refer to the loop with that label, which encloses them in … `5839622f`
+### R0259 `break name` and `continue name` mean the loop with this label `2416079b`
 
 ```tsootr
 fn f() -> Int { a: for i in 0..9 { b: for j in 0..9 { if j == 2 { continue a; } if i == 2 { break a; } if j == 1 { break b; } } return i; } -1 }
 println(f());
 // Output: 0
-```
-
-```tsootr compile_fail E0123
-a: for i in 0..3 { a: for j in 0..3 { break a; } }
 ```
 
 ```tsootr compile_fail E0124
@@ -679,7 +850,15 @@ for i in 0..3 { continue a; }
 for i in 0..3 { break nowhere; }
 ```
 
-### 4. A label isn't visible inside a closure or a nested function: break name in a closure is … `4ab14f6a`
+Shown by the tests of R0258.
+
+### R0260 A loop can't have the label of a loop around it `b1c0df6a`
+
+```tsootr compile_fail E0123
+a: for i in 0..3 { a: for j in 0..3 { break a; } }
+```
+
+### R0261 A label isn't visible inside a function in the loop `2b52296f`
 
 ```tsootr compile_fail E0215
 outer: for i in 0..3 { val f = fn() { break outer; }; f(); }
@@ -689,7 +868,7 @@ outer: for i in 0..3 { val f = fn() { break outer; }; f(); }
 outer: for i in 0..3 { fn f() -> () { continue outer; } f(); }
 ```
 
-### 5. break value and break name value give a value to a loop. `541989f2`
+### R0262 `break value` gives a value to a `loop` `11e064d0`
 
 ```tsootr
 val a = loop { break 5; };
@@ -710,7 +889,7 @@ while true { break 1; }
 out: for i in 0..3 { loop { break out 1; } }
 ```
 
-### 6. In break name value, the value starts with a name, a literal or a keyword. `1e0a8a2a`
+### R0263 How a value after a label begins `526fa19d`
 
 ```tsootr
 val t = true;
@@ -724,22 +903,13 @@ println("{a} {b} {c} {d} {e}");
 // Output: false s 1 false 4
 ```
 
-### 7. A label that no break or continue uses triggers the warning unused-label. `f257a13e`
+### R0264 A label is used `e4b52b28`
 
 Tested by `lints` in `bootstrap/crates/driver/tests/cli.rs`.
 
 ## `return`
 
-### 1. return without a value returns (). `9004aa9b`
-
-```tsootr compile_fail E0207
-fn f() -> Str { val n: Int = comptime { if 1 < 2 { return "a"; } 6 }; "{n + 1}" }
-```
-
-```tsootr compile_fail E0207
-val X: Int = { if 1 < 2 { return 5; } 6 };
-fn g(a: Int = { return 8; }) -> () {}
-```
+### R0265 `return` ends the function with a value `3105c243`
 
 ```tsootr
 fn f(n: Int) -> () { if n == 1 { return; } }
@@ -757,23 +927,20 @@ fn g() -> Int { return "a"; }
 fn g() -> Int { return; }
 ```
 
-### 2. In a function that fails, fail e ends the function with the error e (errors). `640b652c`
+### R0266 `return` stands in the body of a function `d8914fc4`
 
-```tsootr
-@derive(Error, Debug) @{ msg: "no {n}" } struct No { n: Int }
-fn f(n: Int) -> Int fails No { if n > 1 { fail No { n }; } n }
-println("{f(1) catch 0} {f(2) catch { e => e.n * 100 }}");
-// Output: 1 200
+```tsootr compile_fail E0207
+fn f() -> Str { val n: Int = comptime { if 1 < 2 { return "a"; } 6 }; "{n + 1}" }
 ```
 
-```tsootr compile_fail E0702
-@derive(Error, Debug) @{ msg: "no" } struct No {}
-fn f() -> Int fails No { fail 1; }
+```tsootr compile_fail E0207
+val X: Int = { if 1 < 2 { return 5; } 6 };
+fn g(a: Int = { return 8; }) -> () {}
 ```
 
 ## Arrays of one value
 
-### 1. value; count] is an array with count items. `8b3be6f3`
+### R0267 `[value; count]` repeats a value `740de9e2`
 
 ```tsootr
 fn next(mut n: Int) -> Int { n += 1; n }
@@ -790,7 +957,18 @@ struct Task { name: Str }
 val a = [Task { name: "a" }; 2];
 ```
 
-### 2. In none; count], where none itself is written, every item is none, and the type doesn't … `efceffef`
+### R0268 The count is a length `75f1c88e`
+
+```tsootr compile_fail E0410
+val n = 3;
+val xs = [0; n];
+```
+
+```tsootr compile_fail E0410
+val xs = [0; -1];
+```
+
+### R0269 `[none; count]` works for every type `84223519`
 
 ```tsootr
 struct Task { name: Str }
@@ -809,9 +987,9 @@ val empty: Option<Task> = none;
 val tasks = [empty; 3];
 ```
 
-## Indexing and bounds checks
+## Indexing
 
-### 1. xsi] on a list, an array or Bytes panics when i is outside 0..len. `3eff9b97`
+### R0270 An index outside a collection panics `370a08d5`
 
 ```tsootr
 fn at(i: Int) -> Int { val xs = [1, 2, 3]; xs[i] }
@@ -828,15 +1006,15 @@ test "indices outside" {
 // Output: 3 2 97 1 true
 ```
 
-### 2. Every check is performed unless the compiler proves it unnecessary. `37736ecd`
+### R0271 The compiler leaves out checks that can't fail `f809bb96`
 
-Planned: with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Planned.
 
-### 3. There is no unchecked index. `4b328fcc`
+### R0272 There is no index without a check `67f7815f`
 
-Planned: `--report=bounds` comes with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Planned.
 
-### 4. xs[a..b] on a list or an array is a new List with copies of the elements in the range, … `4e477f66`
+### R0273 `xs[a..b]` is a new list `dc170421`
 
 ```tsootr
 val xs = [1, 2, 3, 4]; val arr: [Int; 3] = [5, 6, 7];
@@ -851,6 +1029,16 @@ val xs = [A {}];
 val ys = xs[0..1];
 ```
 
+### R0274 `s[a..b]` is a part of the text `0335fbc4`
+
+Shown by the tests of R0273.
+
+### R0275 A range outside the length panics `85df80d9`
+
+Shown by the tests of R0273.
+
+### R0276 Between the brackets, a range can leave out an end `f3c4239a`
+
 ```tsootr compile_fail E0201
 val r = 1..;
 ```
@@ -858,6 +1046,10 @@ val r = 1..;
 ```tsootr compile_fail E0201
 val r = ..3;
 ```
+
+Shown by the tests of R0273.
+
+### R0277 Nothing changes through a part of a list `c56451eb`
 
 ```tsootr compile_fail E0120
 mut xs = [3, 2, 1];
@@ -867,4 +1059,20 @@ xs[0..2].sort();
 ```tsootr compile_fail E0120
 mut xs = [3, 2, 1];
 xs[0..2] = [1, 2];
+```
+
+## Without a number yet
+
+`fail e` ends a function with an error. The rule gets its number together with the other rules about errors.
+
+```tsootr
+@derive(Error, Debug) @{ msg: "no {n}" } struct No { n: Int }
+fn f(n: Int) -> Int fails No { if n > 1 { fail No { n }; } n }
+println("{f(1) catch 0} {f(2) catch { e => e.n * 100 }}");
+// Output: 1 200
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "no" } struct No {}
+fn f() -> Int fails No { fail 1; }
 ```

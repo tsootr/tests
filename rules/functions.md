@@ -1,8 +1,10 @@
-# Tests for the rules of [functions.md](https://github.com/tsootr/reference/blob/main/functions.md)
+# Tests for the rules about [functions and closures](https://github.com/tsootr/lang/blob/main/docs/rules/04-functions.md)
+
+The rules `R04xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
 ## Declarations
 
-### 1. A function declaration writes the type of every parameter and the return type, -> () … `5b84f7e6`
+### R0401 A function writes its types `ecb3b751`
 
 ```tsootr
 fn f(a: Int, b: Str) -> Str => "{a}{b}";
@@ -27,7 +29,7 @@ trait T { fn f(self); }
 fn f() -> Int => "a";
 ```
 
-### 2. The clauses after the return type come in this order, each at most once: fails E1, E2, … `bf01d019`
+### R0402 The clauses of a function have an order `5e56aa9e`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -59,7 +61,7 @@ fn f(n: Int) -> Int requires n > 0 with Stdio => 1;
 fn f() -> Int with Stdio with Clock => 1;
 ```
 
-### 3. A body is a block { … }, or => expr; for a single expression. `0e95157d`
+### R0403 A body is a block or one expression `7d024926`
 
 ```tsootr
 fn a() -> Int { 1 }
@@ -74,6 +76,8 @@ fn a() -> Int => 2
 fn b() -> Int => 1;
 ```
 
+### R0404 A function without a body is declared elsewhere `93f06ca9`
+
 ```tsootr compile_fail E1903
 fn a() -> Int;
 ```
@@ -83,7 +87,7 @@ struct P {}
 impl P { fn a(self) -> Int; }
 ```
 
-### 4. One name in a scope denotes one function: there is no overloading. `9f58906b`
+### R0405 A name means one function `1cbe529a`
 
 ```tsootr compile_fail E1210
 fn a(n: Int) -> Int => n;
@@ -100,7 +104,7 @@ struct f {}
 fn f() -> Int => 1;
 ```
 
-### 5. Functions may be declared inside other functions. `baadf44d`
+### R0406 Functions can be declared inside functions `88bf75f7`
 
 ```tsootr
 fn outer(n: Int) -> Int {
@@ -116,7 +120,19 @@ fn outer() -> Int { fn inner() -> Int => 1; inner() }
 fn other() -> Int => inner();
 ```
 
-### 6. Recursion is allowed. `f2fff74b`
+### R0407 A nested function doesn't see the variables around it `7a956bf2`
+
+```tsootr compile_fail E0124
+fn outer(n: Int) -> Int { fn add(x: Int) -> Int => x + n; add(1) }
+```
+
+## Recursion
+
+### R0408 A function can call itself `7d942731`
+
+Shown by the tests of R0409.
+
+### R0409 With `@tailrec`, a call to itself is a jump `ad93da7e`
 
 ```tsootr
 @tailrec
@@ -138,25 +154,69 @@ test "deep recursion" {
 }
 ```
 
+### R0410 A `@tailrec` call is the last thing that happens `69b264ea`
+
 ```tsootr compile_fail E0412
 @tailrec
 fn sum(n: Int) -> Int => if n == 0 { 0 } else { n + sum(n - 1) };
 ```
+
+Shown by the tests of R0409.
+
+### R0411 The variables are destroyed before the jump `1b46c4a8`
+
+```tsootr
+struct D { n: Int }
+impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.n}"); } }
+@tailrec
+fn down(n: Int) -> () with Stdio {
+    val d = D { n };
+    println("in {d.n}");
+    if n > 1 { down(n - 1); }
+}
+down(2);
+// Output:
+// in 2
+// drop 2
+// in 1
+// drop 1
+```
+
+### R0412 The arguments of a `@tailrec` call outlive the jump `85f76a62`
 
 ```tsootr compile_fail E0412
 @tailrec
 fn borrows(xs: List<Int>) -> Int => if xs.len() > 9 { 1 } else { borrows([1]) };
 ```
 
+### R0413 Where `@tailrec` stands `d7bceded`
+
+```tsootr compile_fail E0412
+@tailrec
+fn once(n: Int) -> Int => n;
+```
+
+```tsootr compile_fail E0412
+@tailrec
+fn checked(n: Int) -> Int requires n >= 0 => if n == 0 { 0 } else { checked(n - 1) };
+```
+
 ## Arguments
 
-### 1. Positional arguments come first, then named arguments (name: value) in any order. `e161d232`
+### R0414 Arguments without a name come first `aa3bb118`
 
 ```tsootr
 fn f(a: Int, b: Int, c: Int) -> Int => a * 100 + b * 10 + c;
 println("{f(1, 2, 3)} {f(1, c: 3, b: 2)} {f(c: 3, a: 1, b: 2)}");
 // Output: 123 123 123
 ```
+
+```tsootr compile_fail E0203
+fn f(a: Int, b: Int) -> Int => a + b;
+val x = f(a: 1, 2);
+```
+
+### R0415 A variable can stand for the parameter with its name `c519c23f`
 
 ```tsootr
 enum E { Big(size: Int, most: Int) }
@@ -172,85 +232,16 @@ println("{g(a: 2, c, b)} {g(a: 2, b)}");
 
 ```tsootr compile_fail E0203
 fn f(a: Int, b: Int) -> Int => a + b;
-val x = f(a: 1, 2);
-```
-
-```tsootr compile_fail E0203
-fn f(a: Int, b: Int) -> Int => a + b;
 val other = 2;
 val x = f(a: 1, other);
 ```
+
+### R0416 Every parameter gets one argument `db29d67a`
 
 ```tsootr compile_fail E0203
 fn f(a: Int, b: Int) -> Int => a + b;
 val x = f(1, 2, a: 3);
 ```
-
-### 2. A parameter with a default value may be left out. `06796db7`
-
-```tsootr
-fn next(mut n: List<Int>) -> Int { n.push(0); n.len() }
-fn tick() -> Int with Stdio { print("tick "); 5 }
-fn f(a: Int, b: Int = tick()) -> Int with Stdio => a + b;
-trait Greet { fn hi(self, name: Str = "you") -> Str; }
-struct P {}
-impl Greet for P { fn hi(self, name: Str) -> Str => "hi {name}"; }
-println(f(1));
-println(f(1, 2));
-println(f(1));
-println("{P {}.hi()} {P {}.hi("me")}");
-// Output:
-// tick 6
-// 3
-// tick 6
-// hi you hi me
-```
-
-```tsootr compile_fail E0605
-trait Greet { fn hi(self, name: Str) -> Str; }
-struct P {}
-impl Greet for P { fn hi(self, name: Str = "you") -> Str => "hi {name}"; }
-```
-
-### 3. An argument for a mut parameter is written &place, and an argument for any other … `975af4c5`
-
-```tsootr
-fn add(mut n: Int, by: Int) -> () { n += by; }
-struct P { n: Int }
-mut n = 1; mut p = P { n: 5 }; mut xs = [1, 2];
-add(&n, 2); add(&p.n, by: 3); add(&xs[1], 4);
-println("{n} {p.n} {xs}");
-// Output: 3 8 [1, 6]
-```
-
-```tsootr compile_fail E0211
-fn add(mut n: Int) -> () { n += 1; }
-mut n = 1;
-add(n);
-```
-
-```tsootr compile_fail E0211
-fn show(n: Int) -> () {}
-mut n = 1;
-show(&n);
-```
-
-```tsootr compile_fail E0211
-fn add(mut n: Int) -> () { n += 1; }
-add(&5);
-```
-
-```tsootr compile_fail E0120
-fn add(mut n: Int) -> () { n += 1; }
-val n = 1;
-add(&n);
-```
-
-### 4. The lint unnamed-literal-arg (on by default) warns about a positional Bool or literal … `08ec4d30`
-
-Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
-
-### 5. A missing argument, an argument too many, a name that isn't a parameter, and a parameter … `6c9b5af6`
 
 ```tsootr compile_fail E0203
 fn f(a: Int, b: Int) -> Int => a + b;
@@ -272,7 +263,45 @@ fn f(a: Int) -> Int => a;
 val x = f(a: 1, a: 3);
 ```
 
-### 6. Only a function, a value of a function type, a tuple struct or a variant with fields can … `9903ae59`
+### R0417 A parameter with a default can be left out `2efbca5b`
+
+```tsootr
+fn next(mut n: List<Int>) -> Int { n.push(0); n.len() }
+fn tick() -> Int with Stdio { print("tick "); 5 }
+fn f(a: Int, b: Int = tick()) -> Int with Stdio => a + b;
+trait Greet { fn hi(self, name: Str = "you") -> Str; }
+struct P {}
+impl Greet for P { fn hi(self, name: Str) -> Str => "hi {name}"; }
+println(f(1));
+println(f(1, 2));
+println(f(1));
+println("{P {}.hi()} {P {}.hi("me")}");
+// Output:
+// tick 6
+// 3
+// tick 6
+// hi you hi me
+```
+
+### R0418 A default is computed at each call `4e61e527`
+
+Shown by the tests of R0417.
+
+### R0419 The defaults of a trait's method stand in the trait `72c94680`
+
+```tsootr compile_fail E0605
+trait Greet { fn hi(self, name: Str) -> Str; }
+struct P {}
+impl Greet for P { fn hi(self, name: Str = "you") -> Str => "hi {name}"; }
+```
+
+Shown by the tests of R0417.
+
+### R0420 A number or a `Bool` in a long call has a name `d5ec4a78`
+
+Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### R0421 What can be called `12e7d32c`
 
 ```tsootr
 struct Id(Int);
@@ -301,7 +330,7 @@ val x = E.Two(1);
 
 ## `comptime` parameters
 
-### 1. A parameter marked comptime takes a value known during compilation: a literal, a … `9d85aa5c`
+### R0422 A `comptime` parameter takes a value known during compilation `eba60cf4`
 
 ```tsootr
 enum Mode { Up, Down }
@@ -360,7 +389,7 @@ fn f<T: Lt>(x: T, comptime n: Int = T.LIMIT) -> Int => n;
 fn g<T: Lt>(x: T) -> Int => f(x);
 ```
 
-### 2. The type of a comptime parameter is Int, Bool, an enum without data, or a fixed-size … `f172d819`
+### R0423 The types of `comptime` parameters `7bde832b`
 
 ```tsootr
 enum Mode { Up, Down }
@@ -382,7 +411,7 @@ fn f(comptime e: E) -> Int => 1;
 fn f(comptime e: List<Int>) -> Int => 1;
 ```
 
-### 3. comptime takes the place of a convention: a parameter can't be both comptime and mut or … `15ac9ce9`
+### R0424 A `comptime` parameter has no convention `98d07fef`
 
 ```tsootr compile_fail E0002
 fn f(comptime mut n: Int) -> Int => n;
@@ -392,7 +421,7 @@ fn f(comptime mut n: Int) -> Int => n;
 fn f(own comptime n: Int) -> Int => n;
 ```
 
-### 4. Inside the function, a comptime parameter is a constant and may be used where a constant … `31f2ff00`
+### R0425 A `comptime` parameter is a constant in the function `bb15509c`
 
 ```tsootr
 fn zeros(comptime n: Int) -> [Int; n] => [0; n];
@@ -402,11 +431,11 @@ println("{zeros(3)} {f(2)}");
 // Output: [0, 0, 0] 4
 ```
 
-### 5. The compiler produces one copy of the function for each distinct combination of comptime … `f021642b`
+### R0426 Each combination of `comptime` arguments has its own copy `9a42fa16`
 
-Not testable: how often the compiler copies a function doesn't change what a program does. Its copies are tested by the rules around this one.
+Not testable: how often the compiler copies a function doesn't change what a program does.
 
-### 6. comptime assert(cond, msg) in the body is checked for each copy; a failure is a compile … `21d473a6`
+### R0427 `comptime assert` is checked for each copy `e734a32a`
 
 ```tsootr
 fn f(comptime n: Int) -> Int { comptime assert(n > 2, "too small"); n }
@@ -421,7 +450,7 @@ fn g() -> Int => f(3) + f(1);
 
 ## Closures
 
-### 1. A closure is written fn(params) -> R fails E { … } (full form) or fn(params) => expr … `ffd40fd1`
+### R0428 The forms of a closure `bda89319`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -432,16 +461,7 @@ println("{f(2) catch 0} {f(0) catch -1} {g(1)} {h(2, 3)}");
 // Output: 4 -1 2 6
 ```
 
-### 2. In the full form, every type is written as in a declaration; the fails clause is optional. `01e6f8a3`
-
-```tsootr
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn risky(n: Int) -> Int fails A { if n == 0 { fail A {}; } n }
-val f: fn(Int) -> Int = fn(n) => n + 1;
-val g = fn(n: Int) => try risky(n);
-println("{f(1)} {g(0) catch 5} {[1, 2].map(fn(n) => "{n}!")}");
-// Output: 2 5 [1!, 2!]
-```
+### R0429 The full form writes every type `ce8665b9`
 
 ```tsootr compile_fail E0702
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -456,7 +476,20 @@ val f = fn(n: Int) -> Int { "a" };
 val f = fn(n) -> Int { 1 };
 ```
 
-### 3. Parameters of a closure use the conventions of declarations: fn(mut v) => …, fn(own job) … `833bfac5`
+Shown by the tests of R0430.
+
+### R0430 The short form infers its types `b7f27ddf`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn risky(n: Int) -> Int fails A { if n == 0 { fail A {}; } n }
+val f: fn(Int) -> Int = fn(n) => n + 1;
+val g = fn(n: Int) => try risky(n);
+println("{f(1)} {g(0) catch 5} {[1, 2].map(fn(n) => "{n}!")}");
+// Output: 2 5 [1!, 2!]
+```
+
+### R0431 The parameters of a closure have conventions `83004ada`
 
 ```tsootr
 fn change(mut n: Int, f: fn(mut Int) -> ()) -> () { f(&n); }
@@ -466,12 +499,6 @@ change(&n, fn(mut v) { v += 4; });
 change(&n, fn(v) { _ = v + 1; });
 println("{n} {give("a", fn(own s) => s)} {give("b", fn(s) => s)}");
 // Output: 5 a b
-```
-
-```tsootr compile_fail E0120
-fn change(mut n: Int, f: fn(mut Int) -> ()) -> () { f(&n); }
-mut n = 1;
-change(&n, fn(v) { v += 4; });
 ```
 
 ```tsootr compile_fail E0201
@@ -484,7 +511,21 @@ fn read(f: fn(Str) -> ()) -> () { f("a"); }
 read(fn(own v) { _ = v; });
 ```
 
-### 4. A parameter may be a pattern that matches every value (E0208): fn((key, value)) => …. `eb5fc3dd`
+### R0432 A closure can leave out `own` `159391d1`
+
+Shown by the tests of R0431.
+
+### R0433 A closure without `mut` only reads `c16ed650`
+
+```tsootr compile_fail E0120
+fn change(mut n: Int, f: fn(mut Int) -> ()) -> () { f(&n); }
+mut n = 1;
+change(&n, fn(v) { v += 4; });
+```
+
+Shown by the tests of R0431.
+
+### R0434 The parameter of a closure can be a pattern `61a83079`
 
 ```tsootr
 fn each(mut xs: List<(Str, Int)>, f: fn(mut (Str, Int)) -> ()) -> () { for mut x in xs { f(&x); } }
@@ -498,7 +539,7 @@ println("{xs.map(fn((k, v)) => "{k}{v}")}");
 val f = [some(1)].map(fn(some(n)) => n);
 ```
 
-### 5. A closure has no with clause. `20096a76`
+### R0435 A closure uses the capabilities around it `187dd76e`
 
 ```tsootr
 fn run(f: fn() -> ()) -> () { f(); }
@@ -515,7 +556,7 @@ fn quiet() -> () { run(fn() { println("printed"); }); }
 val f = fn() -> () with Stdio { println("a"); };
 ```
 
-### 6. In expression position, fn( and fn start a closure; fn name starts a nested declaration. `2ae2eaa7`
+### R0436 `fn(` and `fn[` start a closure `ace5f424`
 
 ```tsootr
 val k = 2;
@@ -532,13 +573,9 @@ println(outer(3));
 // Output: 7
 ```
 
-```tsootr compile_fail E0124
-fn outer(n: Int) -> Int { fn add(x: Int) -> Int => x + n; add(1) }
-```
-
 ## Captures
 
-### 1. A closure is *non-escaping* when it is passed directly as an argument to a parameter that … `4bb8ac97`
+### R0437 Which closures escape `fee3a94f`
 
 ```tsootr
 fn call(f: fn() -> ()) -> () { f(); }
@@ -548,19 +585,9 @@ println(n);
 // Output: 1
 ```
 
-```tsootr compile_fail E0305
-mut n = 0;
-val f = fn() { n += 1; };
-f();
-```
+Shown by the tests of R0441.
 
-```tsootr compile_fail E0305
-struct K { f: fn() -> () }
-fn keep(own f: fn() -> ()) -> K => K { f };
-fn g() -> () { mut n = 0; val k = keep(fn() { n += 1; }); }
-```
-
-### 2. A non-escaping closure borrows the variables it uses: read-only, or exclusively when it … `e15177a6`
+### R0438 A closure that doesn't escape borrows `c0f75eca`
 
 ```tsootr
 fn call(f: fn() -> ()) -> () { f(); f(); }
@@ -572,19 +599,30 @@ println("{xs} {s}");
 // Output: [1, 1] read
 ```
 
-```tsootr compile_fail E0120
-fn call(f: fn() -> ()) -> () { f(); }
-val n = 0;
-call(fn() { n += 1; });
-```
-
 ```tsootr compile_fail E0310
 fn both(mut a: List<Int>, f: fn() -> ()) -> () { f(); }
 mut xs = [1];
 both(&xs, fn() { xs.push(1); });
 ```
 
-### 3. An escaping closure copies the values it uses whose types are copied implicitly and moves … `7343dbad`
+### R0439 A closure that doesn't escape can change variables `85f0510c`
+
+```tsootr
+mut sum = 0;
+[1, 2].iter().for_each(fn(x) { sum += x; });
+println(sum);
+// Output: 3
+```
+
+```tsootr compile_fail E0120
+fn call(f: fn() -> ()) -> () { f(); }
+val n = 0;
+call(fn() { n += 1; });
+```
+
+Shown by the tests of R0437.
+
+### R0440 An escaping closure takes its values `db5a4325`
 
 ```tsootr
 fn make(own s: Str, n: Int) -> fn() -> Str => fn() => "{s}{n}";
@@ -611,7 +649,25 @@ println("{t} {h()}");
 // Output: a 1
 ```
 
-### 4. A capture list fnname = expr, other replaces the inferred captures: each entry captures … `62f4dd18`
+### R0441 An escaping closure can't change variables around it `295c1f27`
+
+```tsootr compile_fail E0305
+fn f() -> fn() -> () { mut n = 0; fn() { n += 1; } }
+```
+
+```tsootr compile_fail E0305
+mut n = 0;
+val f = fn() { n += 1; };
+f();
+```
+
+```tsootr compile_fail E0305
+struct K { f: fn() -> () }
+fn keep(own f: fn() -> ()) -> K => K { f };
+fn g() -> () { mut n = 0; val k = keep(fn() { n += 1; }); }
+```
+
+### R0442 A capture list says what a closure takes `02dd955e`
 
 ```tsootr
 val a = 1; val b = "b";
@@ -625,12 +681,14 @@ val a = 1; val b = 2;
 val f = fn[a]() => a + b;
 ```
 
+### R0443 A capture list has each name once `80220db3`
+
 ```tsootr compile_fail E0123
 val a = 1;
 val f = fn[a, a = 2]() => a;
 ```
 
-### 5. A closure is Send when all its captures are Send. `e50ab2b8`
+### R0444 A closure is `Send` when its captures are `2f7e7bb8`
 
 ```tsootr
 val n = 1;
@@ -640,9 +698,18 @@ println(t);
 // Output: 1
 ```
 
+### R0445 Only a `Send` closure is kept `c601f47f`
+
 ```tsootr compile_fail E0902
 fn make() -> fn() -> Int { val r = Rc.new([1]); fn() => r.len() }
 ```
+
+```tsootr compile_fail E0902
+val r = Rc.new([1, 2]);
+val it = (0..2).map(fn(i) => r[i]);
+```
+
+### R0446 A closure is never `Copy` `baad0b3f`
 
 ```tsootr compile_fail E0204
 val f: fn(Int) -> Int = fn(x) => x + 1;
@@ -658,7 +725,11 @@ println("{(a.run)(1)} {(b.run)(2)}");
 
 ## Closures in a chain
 
-### 1. A *chain* is an iterator with adapters of Iterator called directly on it, one after … `85b0d28a`
+### R0447 What a chain is `ff4fe258`
+
+Shown by the tests of R0448.
+
+### R0448 When a chain is used up in place `3b124e9f`
 
 ```tsootr
 val xs = ["a", "b", "a"];
@@ -682,7 +753,28 @@ println(stop(["a", "b", "c"]));
 // Output: b
 ```
 
-### 2. A closure written as the argument of an adapter in such a chain borrows the variables it … `8fae7b0a`
+### R0449 A chain can contain others `af67b1ca`
+
+```tsootr
+val xs = ["a", "b"]; val ys = [7, 8];
+println((0..2).map(fn(i) => xs[i].copy()).zip((0..2).filter(fn(i) => ys[i] > 7)).collect());
+println((0..1).chain((0..2).filter(fn(i) => ys[i] > 7)).map(fn(i) => xs[i].copy()).collect());
+// Output:
+// [(a, 1)]
+// [a, b]
+```
+
+### R0450 A closure in such a chain borrows `e50e4440`
+
+```tsootr
+mut xs = ["a"];
+val first = (0..1).map(fn(i) => xs[i].copy()).collect();
+xs.push("b");
+println("{first} {xs}");
+// Output: [a] [a, b]
+```
+
+### R0451 The borrows last until the chain is used up `3bafd222`
 
 ```tsootr compile_fail E0310
 mut xs = [1, 2];
@@ -707,33 +799,14 @@ val xs = ["a"];
 val n = (0..1).filter(fn(i) => xs[i] == "a").take(eat(xs)).count();
 ```
 
-```tsootr
-mut xs = ["a"];
-val first = (0..1).map(fn(i) => xs[i].copy()).collect();
-xs.push("b");
-println("{first} {xs}");
-// Output: [a] [a, b]
-```
-
-### 3. Such a closure can't change variables of the enclosing function (E0305), because an … `3a978f4c`
+### R0452 A closure in a chain can't change variables around it `0d88d5c2`
 
 ```tsootr compile_fail E0305
 mut n = 0;
 val c = (0..2).filter(fn(i) { n += i; true }).count();
 ```
 
-### 4. A chain written as the argument of zip or chain is a part of the chain around it. `96274c5b`
-
-```tsootr
-val xs = ["a", "b"]; val ys = [7, 8];
-println((0..2).map(fn(i) => xs[i].copy()).zip((0..2).filter(fn(i) => ys[i] > 7)).collect());
-println((0..1).chain((0..2).filter(fn(i) => ys[i] > 7)).map(fn(i) => xs[i].copy()).collect());
-// Output:
-// [(a, 1)]
-// [a, b]
-```
-
-### 5. A chain that is stored in a variable, returned or given to another function isn't used up … `45533717`
+### R0453 In any other chain, the closures escape `c53bffee`
 
 ```tsootr compile_fail E0303
 fn f(xs: List<Str>) -> Int { val it = (0..1).filter(fn(i) => xs[i] == "a"); it.count() }
@@ -753,7 +826,7 @@ val n = size((0..1).filter(fn(i) => xs[i] == "a"));
 println("{n} {xs}");
 ```
 
-### 6. The closures of a chain may use values that aren't Send, because no function value is … `346a9420`
+### R0454 A closure in a chain needs no `Send` `daffa7c1`
 
 ```tsootr
 val r = Rc.new([1, 2]);
@@ -761,12 +834,11 @@ println((0..2).map(fn(i) => r[i]).sum());
 // Output: 3
 ```
 
-```tsootr compile_fail E0902
-val r = Rc.new([1, 2]);
-val it = (0..2).map(fn(i) => r[i]);
-```
+### R0455 After `par()`, closures need `Send` `409f00b2`
 
-### 7. An implementation of Iterator gives only Item and next. `521dae9c`
+Planned.
+
+### R0456 An iterator can't replace the methods of `Iterator` `d7677b67`
 
 ```tsootr compile_fail E0605
 struct Up { n: Int }
@@ -779,7 +851,7 @@ impl Iterator for Up {
 
 ## Function types
 
-### 1. A function type is written fn(T1, T2) -> R, with the return type always present. `8cf71055`
+### R0457 How a function type is written `d1cc3a00`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -798,7 +870,31 @@ println("{xs} {g("abc") catch 0}");
 fn f(g: fn(Int)) -> () {}
 ```
 
-### 2. A function or closure converts to a function type when its parameter conventions and … `12096f04`
+### R0458 When a function fits a function type `c5345ae4`
+
+```tsootr compile_fail E0201
+fn len(s: Str) -> Int => s.len();
+val f: fn(Int) -> Int = len;
+```
+
+```tsootr compile_fail E0201
+fn len(s: Str) -> Int => s.len();
+val f: fn(Str) -> Str = len;
+```
+
+Shown by the tests of R0460.
+
+### R0459 The errors of a function fit the type `2fd94b29`
+
+```tsootr compile_fail E0201
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn bad(s: Str) -> Int fails A => 1;
+val f: fn(Str) -> Int = bad;
+```
+
+Shown by the tests of R0460.
+
+### R0460 The conventions of a declared function `ed7cf993`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -814,6 +910,8 @@ println("{give(len)} {lend(len)} {may(len)} {tup(Id)} {var(E.One)}");
 // Output: 3 2 1 4 true
 ```
 
+### R0461 When conventions match `79718b46`
+
 ```tsootr compile_fail E0201
 fn take(own s: Str) -> Int => s.len();
 val f: fn(Str) -> Int = take;
@@ -824,23 +922,9 @@ fn change(mut s: Str) -> Int => s.len();
 val f: fn(Str) -> Int = change;
 ```
 
-```tsootr compile_fail E0201
-fn len(s: Str) -> Int => s.len();
-val f: fn(Int) -> Int = len;
-```
+Shown by the tests of R0460.
 
-```tsootr compile_fail E0201
-fn len(s: Str) -> Int => s.len();
-val f: fn(Str) -> Str = len;
-```
-
-```tsootr compile_fail E0201
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn bad(s: Str) -> Int fails A => 1;
-val f: fn(Str) -> Int = bad;
-```
-
-### 3. A parameter of function type may be generic over the error set, fn(T) -> U fails E; the … `90a7f92e`
+### R0462 A function type can be generic over its errors `753c8ffb`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -855,4 +939,25 @@ println("{call(1, fn(n) => n + 1)} {call(1, bad) catch 9}");
 fn call<T, U, E>(x: T, f: fn(T) -> U fails E) -> U fails E => try f(x);
 fn bad(n: Int) -> Int fails A { fail A {}; }
 val x = call(1, bad);
+```
+
+### R0463 A function value has no names and no defaults `1e4d4ad4`
+
+```tsootr
+fn sum(a: Int, b: Int = 2) -> Int => a + b;
+val f = sum;
+println("{sum(1)} {f(1, 5)}");
+// Output: 3 6
+```
+
+```tsootr compile_fail E0203
+fn sum(a: Int, b: Int = 2) -> Int => a + b;
+val f = sum;
+println(f(1));
+```
+
+```tsootr compile_fail E0203
+fn sum(a: Int, b: Int = 2) -> Int => a + b;
+val f = sum;
+println(f(a: 1, b: 2));
 ```
