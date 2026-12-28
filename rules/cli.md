@@ -18,6 +18,28 @@ Tested by `manifest_errors` in `bootstrap/crates/resolve/tests/packages.rs`, `fi
 
 Tested by `check_reads_the_modules` in `bootstrap/crates/driver/tests/cli.rs`, `several_binaries` in `bootstrap/crates/driver/tests/cli.rs`.
 
+## Release builds
+
+### 1. The program does the same as one built with --contracts=none: the same output, the same … `96903728`
+
+Tested by `machine_code` in `bootstrap/crates/testrun/tests/docs.rs`, `frozen_programs` in `bootstrap/crates/driver/tests/frozen.rs`, `release_builds` in `bootstrap/crates/driver/tests/boot.rs`.
+
+### 2. It is written to target/release/<name>, or to target/none-x64/release/<name> for none-x64. `a7143a90`
+
+Tested by `release_builds` in `bootstrap/crates/driver/tests/cli.rs`, `release_builds` in `bootstrap/crates/driver/tests/boot.rs`.
+
+### 3. --release can be used with every other flag except --contracts. `c00830f4`
+
+Tested by `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### 4. --release accepts the same programs as a build without it, and reports the same errors. `87c739fc`
+
+Tested by `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### 5. *Planned*: gdb works as described below, but shows more variables as <optimized out>. `31f12d38`
+
+Planned: with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+
 ## Debugging
 
 ### 1. The program names its source files as seen from the package, so start gdb there. `a4c25d24`

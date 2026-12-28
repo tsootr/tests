@@ -560,9 +560,9 @@ test "contracts" {
 }
 ```
 
-### 3. The checking mode is set with tsootr build --contracts=all|pub|none, and with the same … `d94a403a`
+### 3. The checking mode is set with tsootr build --contracts=all|pub|none, and with the same … `8c45d9b5`
 
-Tested by `run_checks_the_contracts_that_the_mode_says` in `bootstrap/crates/driver/tests/cli.rs`.
+Tested by `run_checks_the_contracts_that_the_mode_says` in `bootstrap/crates/driver/tests/cli.rs`, `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
 
 ### 4. Removing the checks doesn't change the behaviour of a program in which no contract is … `10ab11a1`
 
