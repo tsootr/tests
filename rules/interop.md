@@ -1,16 +1,18 @@
-# Tests for the rules of [interop.md](https://github.com/tsootr/reference/blob/main/interop.md)
+# Tests for the rules about [calling C](https://github.com/tsootr/lang/blob/main/docs/rules/25-calling-c.md)
+
+The rules `R25xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
 ## Declarations
 
-### 1. @extern(c, "name") on a function without a body declares the function name of a C library. `4962cde0`
+### R2501 `@extern(c, "name")` declares a function of C `13448e6e`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`, `c_declarations` in `bootstrap/crates/types/tests/signatures.rs`.
 
-### 2. It is allowed only in a package whose tsootr.toml has interop] c = true (E1903). `94c5187e`
+### R2502 A package asks for calls of C `fe722757`
 
 Tested by `c_functions_outside_interop` in `bootstrap/crates/types/tests/signatures.rs`.
 
-### 3. The function is declared in a module, not in an impl block, a trait or another function. `18738e83`
+### R2503 A function of C is declared in a module `c02bfda3`
 
 Tested by `c_declarations` in `bootstrap/crates/types/tests/signatures.rs`.
 
@@ -18,7 +20,11 @@ Tested by `c_declarations` in `bootstrap/crates/types/tests/signatures.rs`.
 fn outer() -> () { @extern(c, "abs") fn abs(x: Int32) -> Int32; }
 ```
 
-### 4. A function without a body needs @extern, and a function with @extern has no body (E1903). `74226ad6`
+### R2504 What a declaration of C can't have `d6b93280`
+
+Shown by the tests of R2503.
+
+### R2505 `@extern` and a body exclude each other `45f228d5`
 
 Tested by `c_declarations` in `bootstrap/crates/types/tests/signatures.rs`.
 
@@ -26,124 +32,128 @@ Tested by `c_declarations` in `bootstrap/crates/types/tests/signatures.rs`.
 fn nothing() -> Int;
 ```
 
-### 5. The function can be pub, have a with clause, default values and contracts, and be used as … `d410b470`
+### R2506 A function of C is used like any other `3168d59a`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`, `limits` in `bootstrap/crates/driver/tests/interop.rs`, `wrong_calls` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 6. The compiler can't check that a declaration matches the C function. `1539a5ed`
+### R2507 The author answers for the declaration `725176a4`
 
 Not testable: it says what the compiler can't know.
 
 ## Types
 
-### 1. A parameter has one of these types (E1904): `6b2d8d73`
+### R2508 What a parameter of C can be `9e92bfa6`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`, `c_functions` in `bootstrap/crates/types/tests/signatures.rs`, `c_types` in `bootstrap/crates/types/tests/signatures.rs`.
 
-### 2. The result is a number type, Bool, (), Option<CStr> or Option<Handle<T>>. `59d33c50`
+### R2509 What a function of C can return `828ae932`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`, `c_types` in `bootstrap/crates/types/tests/signatures.rs`.
 
-### 3. The number types are those of C on 64-bit Linux: `19586330`
+### R2510 The numbers of C `4b4bf3ca`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`, `c_types` in `bootstrap/crates/types/tests/signatures.rs`.
 
-### 4. The address of a Str, Bytes or BytesBuilder isn't null, also when it has no bytes. `40027e19`
+### R2511 The address of bytes is never null `8baed89e`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 5. The bytes that a mut BytesBuilder shares with other values, such as a Bytes that was … `dc35f40b`
+### R2512 C changes only the bytes of the builder `442f0f2b`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 6. No parameter is own. `e30dee5a`
+### R2513 No parameter of C is `own` `8482fdf3`
 
 Tested by `c_types` in `bootstrap/crates/types/tests/signatures.rs`.
 
 ## Libraries
 
-### 1. libs lists the libraries of the package by the names that the system knows them by, such … `4d853297`
+### R2514 `libs` names the libraries `4c5e3f8c`
 
 Tested by `library_names` in `bootstrap/crates/resolve/tests/packages.rs`, `manifest_errors` in `bootstrap/crates/resolve/tests/packages.rs`, `every_type` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 2. Building a program doesn't need the libraries. `64e79c73`
+### R2515 The system loads the libraries when the program starts `46955f66`
 
 Tested by `missing_library` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 3. Only a program that can call a C function depends on the libraries, and on the C library … `9e462b9a`
+### R2516 Only a program that can call C needs a library `4319952c`
 
 Tested by `static_without_calls` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 4. When a library has several versions of a function under one name, the program gets the … `c876a278`
+### R2517 A function with several versions is the one that C takes `80699194`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 5. tsootr build --emit=obj leaves the functions open for another linker, which can also take … `6ceea41a`
+### R2518 An object file leaves the functions open `7e6f6ddf`
 
 Tested by `object_file` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 6. Supported is the C library glibc, version 2.34 or newer, on Linux. `6d3a5aaf`
+### R2519 Calls of C work with glibc on Linux `9c2ffac1`
 
 Not testable: the tests run with the C library of one system.
 
 ## Calls
 
-### 1. A call runs on a stack of 8 MiB that belongs to the thread, not on the stack of the task. `2985495e`
+### R2520 C runs on a stack of the thread `9a2e8d2f`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`, `limits` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 2. While a C function runs, its worker runs no other task. `972b0443`
+### R2521 A call of C stops its worker `fa6063a9`
 
 Tested by `limits` in `bootstrap/crates/driver/tests/interop.rs`, `from_tasks` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 3. Two calls of a @blocking function in one task can run on different threads. `acca1e08`
+### R2522 `@blocking` is for functions of C that take long `539e32d8`
+
+Shown by the tests of R2521.
+
+### R2523 A `@blocking` function keeps nothing for its thread `9577780b`
 
 Not testable: which thread a call gets isn't fixed.
 
-### 4. A cancelled task waits until the C function has returned. `20f4476a`
+### R2524 A cancelled task waits for its call of C `53e4be51`
 
 Tested by `from_tasks` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 5. When the program ends, it ends as a C program does: what the C library still holds for … `9f7518ed`
+### R2525 A program with C ends like one in C `80d5116b`
 
 Tested by `every_type` in `bootstrap/crates/driver/tests/interop.rs`.
 
-## What C may do
+## What C has to keep
 
-### 1. It doesn't use an address of a Str, Bytes, CStr, BytesBuilder or mut variable after it … `98a8d851`
+### R2526 C doesn't keep an address of a value `af67bec3`
 
-Not testable: it is a duty of the C function, which nothing can check.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 2. It changes only what it gets through a mut parameter, or what belongs to C. `da125e9b`
+### R2527 C changes only what is `mut` or its own `836e5a82`
 
-Not testable: it is a duty of the C function, which nothing can check.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 3. A function with a parameter Handle<T> can be called by several tasks at the same time … `1201ff13`
+### R2528 Several tasks can use one `Handle` at once `b6049664`
 
 Tested by `limits` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 4. It returns normally. `0ced3c9d`
+### R2529 C returns normally `67373bec`
 
-Not testable: it is a duty of the C function, which nothing can check.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 5. It doesn't call back into Tsootr: there is no way to give it a function (*planned*). `1d602573`
+### R2530 C can't call a function of Tsootr `c9ba4466`
 
 Tested by `c_types` in `bootstrap/crates/types/tests/signatures.rs`.
 
 ## Running and testing
 
-### 1. tsootr run builds the program as tsootr build does, and starts it. `d90167c4`
+### R2531 A program that can call C is compiled to run `c4bfc0ae`
 
 Tested by `run_starts_it` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 2. tsootr test compiles each test that can reach a C function, and runs it as a process of … `377a6d46`
+### R2532 A test that can call C is a process of its own `d6c46a2e`
 
 Tested by `tests_report_alike` in `bootstrap/crates/driver/tests/interop.rs`, `crashes_in_tests` in `bootstrap/crates/driver/tests/interop.rs`, `limits` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 3. A compiled test has one worker, so its tasks don't run at the same time, except for calls … `205753fe`
+### R2533 A compiled test has one worker `868822dc`
 
 Tested by `limits` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 4. A call of a C function during compilation is an error (E1302). `fc7ddf68`
+### R2534 C can't run during compilation `6a9dcc9c`
 
 Tested by `wrong_calls` in `bootstrap/crates/driver/tests/interop.rs`.

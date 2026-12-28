@@ -494,6 +494,8 @@ test "a" { println("a"); }
 test "a" with Stdio { println("a"); }
 ```
 
+Tested by `errors_in_declarations` in `bootstrap/crates/testrun/tests/run.rs`, `attributes` in `bootstrap/crates/testrun/tests/run.rs`.
+
 ### R1033 An `@integration` test holds the real implementations `b1c65c1c`
 
 ```tsootr

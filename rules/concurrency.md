@@ -1,8 +1,10 @@
-# Tests for the rules of [concurrency.md](https://github.com/tsootr/reference/blob/main/concurrency.md)
+# Tests for the rules about [tasks](https://github.com/tsootr/lang/blob/main/docs/rules/09-tasks.md)
+
+The rules `R09xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
 ## Tasks and scopes
 
-### 1. spawn expr and spawn { block } start a task and have the type Task<T, E>, where T is the … `b69f3f7b`
+### R0901 `spawn` starts a task `f0e1a7fd`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -20,6 +22,8 @@ println(all() catch 0);
 // Output: 12
 ```
 
+### R0902 The whole expression runs in the task `2e5dd569`
+
 ```tsootr
 fn arg() -> Int { panic("in the task") }
 fn take(n: Int) -> Int => n;
@@ -30,7 +34,7 @@ println(r.is_err());
 // true
 ```
 
-### 2. spawn is written inside a scope { … } block, or as s.spawn … where s is a Spawner … `49123be6`
+### R0903 A task is started in a `scope` `085380e5`
 
 ```tsootr compile_fail E0903
 fn main() -> () { val t = spawn 1; }
@@ -40,19 +44,21 @@ fn main() -> () { val t = spawn 1; }
 fn f() -> () { _ = spawn { 1 }; }
 ```
 
+### R0904 `scope as s` names the `Spawner` of the scope `6db0250b`
+
 ```tsootr
 fn start(s: Spawner) -> () with Stdio { s.spawn { println("from a function"); }; }
 scope as s { start(s); }
 // Output: from a function
 ```
 
-### 3. scope as s { … } names the scope's Spawner. `41d31e25`
-
 ```tsootr
-fn start(s: Spawner, n: Arc<List<Int>>) -> Int { val t = s.spawn { n.len() }; t.join() }
-println(scope as s { start(s, Arc.new([1, 2])) });
+fn count(s: Spawner, n: Arc<List<Int>>) -> Int { val t = s.spawn { n.len() }; t.join() }
+println(scope as s { count(s, Arc.new([1, 2])) });
 // Output: 2
 ```
+
+### R0905 A `Spawner` can't be kept `faaf7d84`
 
 ```tsootr compile_fail E0903
 struct Keep { s: Spawner }
@@ -62,7 +68,11 @@ struct Keep { s: Spawner }
 fn f() -> () { val x = scope as s { s }; }
 ```
 
-### 4. A scope is an expression; its value is the value of its block. `06260345`
+### R0906 A scope ends after its tasks `f620694c`
+
+Shown by the tests of R0907.
+
+### R0907 The value of a scope is that of its block `41c5c8eb`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -77,7 +87,7 @@ println("{u:?} {w:?}");
 // () ()
 ```
 
-### 5. task.join() waits for the task and returns its result, failing with its error set E. `d0840132`
+### R0908 `join` waits for a task `234380fa`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -93,15 +103,7 @@ fn may() -> Int fails A => 1;
 fn f() -> Int => scope { val t = spawn may(); t.join() };
 ```
 
-### 6. A Task handle is second-class: it can't leave the scope it was started in. `2276247b`
-
-```tsootr
-import std/sync.{Atomic};
-val n = Atomic.new(0);
-scope { val t = spawn { sleep(2ms); n.add(1) }; }
-println(n.load());
-// Output: 1
-```
+### R0909 A `Task` can't leave its scope `79f05f3a`
 
 ```tsootr compile_fail E0903
 fn f() -> Task<Int, Never> { panic("no") }
@@ -116,7 +118,29 @@ scope { keep = some(spawn { 1 }); }
 struct Keep { t: Task<Int, Never> }
 ```
 
-### 7. The body of a task is a body of its own, like that of a closure: try and return in it end … `bb91e234`
+### R0910 A task need not be joined `1c751edb`
+
+```tsootr
+import std/sync.{Atomic};
+val n = Atomic.new(0);
+scope { val t = spawn { sleep(2ms); n.add(1) }; }
+println(n.load());
+// Output: 1
+```
+
+### R0911 The body of a task is like that of a closure `156ae7ae`
+
+```tsootr compile_fail E0207
+for i in 0..3 { scope { spawn { break; }; } }
+```
+
+```tsootr compile_fail E0207
+for i in 0..3 { scope { spawn { continue; }; } }
+```
+
+Shown by the tests of R0912.
+
+### R0912 The block of a scope belongs to the function `f11db2b3`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -136,9 +160,7 @@ println("{f(0)} {f(1)} {g() catch -1} {k}");
 // Output: 60 50 -1 1
 ```
 
-```tsootr compile_fail E0207
-for i in 0..3 { scope { spawn { break; }; } }
-```
+### R0913 The body of a task or a closure isn't in the scope `c2b671c4`
 
 ```tsootr compile_fail E0903
 scope { spawn { spawn { 1 }; }; }
@@ -155,7 +177,7 @@ println(inner);
 // Output: 4
 ```
 
-### 8. A scope that is left by an error or a panic of its own block cancels its tasks and waits … `4b50e907`
+### R0914 An error in the block of a scope cancels its tasks `acc929f4`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -178,13 +200,17 @@ println("");
 // Output: 0 1 0 1 
 ```
 
-### 9. When every task waits for another one, and none of them waits for a time or for input or … `baccf24b`
+### R0915 Leaving a scope early waits for its tasks `8deb1394`
+
+Shown by the tests of R0914.
+
+### R0916 A program in which every task waits for another ends `eb2f6f37`
 
 Tested by `deadlocks` in `bootstrap/crates/comptime/tests/tasks.rs`.
 
-## Captures
+## What a task uses
 
-### 1. A task body captures the variables declared outside its scope that it uses: by shared … `58c72e2c`
+### R0917 A task takes a variable as it needs it `4c2ae4de`
 
 ```tsootr
 val xs = [1, 2]; mut ys: List<Int> = []; val zs = [3];
@@ -206,7 +232,7 @@ scope { spawn { _ = take(zs); }; }
 println(zs);
 ```
 
-### 2. A variable declared inside the scope may end before the task does, so a task never … `2ef39e15`
+### R0918 A task borrows no variable of its scope `9611620e`
 
 ```tsootr
 struct P { xs: List<Int> }
@@ -225,7 +251,11 @@ scope { for p in ps { spawn { _ = p.xs.len(); }; } }
 scope { val xs = [1]; spawn { _ = xs.len(); }; println(xs); }
 ```
 
-### 3. A task started with s.spawn outlives the function that starts it, so rule 2 holds for … `f661feca`
+### R0919 A task can borrow a part of something outside the scope `99c8fd69`
+
+Shown by the tests of R0918.
+
+### R0920 A task of a `Spawner` borrows nothing of its function `dbe33a1c`
 
 ```tsootr
 fn start(s: Spawner, own xs: List<Int>, n: Int) -> () with Stdio { s.spawn { println("{xs.len() + n}"); }; }
@@ -237,13 +267,13 @@ scope as s { start(s, [1, 2], 3); }
 fn start(s: Spawner, xs: List<Int>) -> () with Stdio { s.spawn { println("{xs.len()}"); }; }
 ```
 
-### 4. A task can't change its copy of a value that is copied implicitly, because nobody would … `8afdd843`
+### R0921 A task can't change its copy of a variable `65d9796b`
 
 ```tsootr compile_fail E0305
 scope { mut n = 1; spawn { n += 1; }; }
 ```
 
-### 5. A Task or a Spawner is captured only by a task of the same scope, or of a scope inside it. `5ee11af0`
+### R0922 Only the tasks of a scope use its `Task` and `Spawner` `49bd9c89`
 
 ```tsootr
 val r = scope { val a = spawn { 2 }; val b = spawn { a.join() * 5 }; b.join() };
@@ -255,7 +285,7 @@ println(r);
 fn f(s: Spawner) -> () { scope { val t = spawn { 1 }; s.spawn { _ = t.join(); }; } }
 ```
 
-### 6. While a scope runs, a variable borrowed exclusively by a task isn't used by any other … `c05ed38e`
+### R0923 What one task changes, no other task uses `ca289c68`
 
 ```tsootr compile_fail E0901
 mut n = 0;
@@ -267,10 +297,34 @@ mut xs = [0];
 scope { for i in 0..3 { spawn { xs.push(i); }; } }
 ```
 
+```tsootr compile_fail E0901
+mut xs = [0];
+scope { spawn { _ = xs.len(); }; spawn { xs.push(1); }; }
+```
+
+```tsootr compile_fail E0901
+mut n = 0;
+scope { spawn { n += 1; }; spawn { println(n); }; }
+```
+
+### R0924 What a task borrows, the scope doesn't change `7f770971`
+
 ```tsootr compile_fail E0310
 mut xs = [0];
 scope { spawn { xs.push(1); }; println(xs.len()); }
 ```
+
+```tsootr compile_fail E0310
+mut xs = [0];
+scope { spawn { _ = xs.len(); }; xs.push(1); }
+```
+
+```tsootr compile_fail E0310
+mut n = [0];
+scope { spawn { n.push(1); }; println(n); }
+```
+
+### R0925 Tasks can change different items of a list `823ea729`
 
 ```tsootr
 mut ls = [[1], [2]];
@@ -279,21 +333,9 @@ println(ls);
 // Output: [[1, 0], [2, 0]]
 ```
 
-### 7. While a scope runs, a variable borrowed by a task isn't mutated by anyone. `4ca08f71`
-
-```tsootr compile_fail E0310
-mut xs = [0];
-scope { spawn { _ = xs.len(); }; xs.push(1); }
-```
-
-```tsootr compile_fail E0901
-mut xs = [0];
-scope { spawn { _ = xs.len(); }; spawn { xs.push(1); }; }
-```
-
 ## `Send`
 
-### 1. A value that crosses into another task (captured by a task, passed to a function started … `8727fe5f`
+### R0926 Only a `Send` value goes from one task to another `622b57e4`
 
 ```tsootr compile_fail E0902
 val r = Rc.new(1);
@@ -316,7 +358,7 @@ val p = P { r: Rc.new(1) };
 scope { spawn { _ = p.r.count(); }; }
 ```
 
-### 2. Every type is Send except Rc<T>, Weak<T>, Cell<T>, and the types that contain one of them. `6085dbac`
+### R0927 Most types are `Send` `83b02b1c`
 
 ```tsootr
 fn sent<T: Send>(x: T) -> Int => 1;
@@ -344,14 +386,14 @@ fn sent<T: Send>(x: T) -> Int => 1;
 val x = sent([some(Rc.new(1))]);
 ```
 
-### 3. Send is determined by the compiler from the fields; it can't be implemented by hand. `6ff7951b`
+### R0928 The compiler decides which types are `Send` `6c02dcf9`
 
 ```tsootr compile_fail E0609
 struct P { r: Rc<Int> }
 impl Send for P {}
 ```
 
-### 4. A type parameter is Send only with the bound T: Send. `7bb34cfa`
+### R0929 A type parameter is `Send` only with a bound `150910c3`
 
 ```tsootr
 fn run<T: Send>(own x: T) -> T => scope { val t = spawn { x }; t.join() };
@@ -363,7 +405,11 @@ println(run("a"));
 fn run<T>(own x: T) -> T => scope { val t = spawn { x }; t.join() };
 ```
 
-### 5. A function type is Send. `7327803f`
+### R0930 A function type is `Send` `a4c4f056`
+
+Shown by the tests of R0931, R0932.
+
+### R0931 A closure that isn't `Send` can't be kept `7ff55f76`
 
 ```tsootr
 val r = Rc.new([1, 2]);
@@ -387,7 +433,7 @@ fn keep(own f: fn() -> Int) -> () {}
 fn g() -> () { val r = Rc.new([1]); keep(fn() => r.len()); }
 ```
 
-### 6. A default or mut parameter of a function type may have been given such a closure, so it … `12f157d1`
+### R0932 A task can use a function parameter only with `own` `6624e4e7`
 
 ```tsootr
 fn run(own f: fn() -> Int) -> Int => scope { val t = spawn { f() }; t.join() };
@@ -399,7 +445,7 @@ println(run(fn() => 4));
 fn run(f: fn() -> Int) -> Int => scope { val t = spawn { f() }; t.join() };
 ```
 
-### 7. The type of a trait such as Shape used as a type doesn't say what is inside, so such a … `b26ef89e`
+### R0933 A trait type is `Send` when the trait requires it `e0cc5a07`
 
 ```tsootr
 trait Shape: Send { fn area(self) -> Int; }
@@ -415,14 +461,20 @@ trait Shape { fn area(self) -> Int; }
 fn run(own s: Shape) -> Int => scope { val t = spawn { s.area() }; t.join() };
 ```
 
+### R0934 An `Error` is always `Send` `052e9baf`
+
 ```tsootr compile_fail E0902
 @derive(Error, Debug) @{ msg: "a" } struct A { r: Rc<Int> }
 fn f() -> () fails Error { fail A { r: Rc.new(1) }; }
 ```
 
-## Failure and cancellation
+## Errors in tasks
 
-### 1. A task is *surely joined* when the block of its scope calls join() on it in a statement … `69c2b1d3`
+### R0935 When a task is surely joined `fc6663dc`
+
+Shown by the tests of R0936, R0937.
+
+### R0936 The errors of a task that is surely joined go to its `join` `6cb7ebc8`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -431,6 +483,8 @@ fn sure() -> Int => scope { val t = spawn bad(); t.join() catch 7 };
 println(sure());
 // Output: 7
 ```
+
+### R0937 The errors of the other tasks go to the scope `42b3ab1c`
 
 ```tsootr compile_fail E0702
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -444,7 +498,9 @@ fn bad() -> Int fails A { fail A {}; }
 fn f(b: Bool) -> Int { scope { val t = spawn bad(); if b { return 1; } _ = t.join() catch 7; } 1 }
 ```
 
-### 2. The errors of any other task belong to its scope: a scope can fail with them, as if try … `51ea121b`
+Shown by the tests of R0938, R0940.
+
+### R0938 A failed task cancels the rest of its scope `66d6ca62`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -467,7 +523,10 @@ println("{r.is_err()} {n.load()}");
 // true 0
 ```
 
+### R0939 A failed task cleans up first `9ba5a942`
+
 ```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct A {}
 capability trait Names { fn name(self) -> Str; }
 struct Kept(Str);
 impl Drop for Kept with Stdio, Clock {
@@ -492,23 +551,7 @@ _ = isolate(fn() => Result.of(fn() => keeps("panic", true)));
 // dropped panic
 ```
 
-### 3. A task started with a Spawner that the function received as a parameter handles its … `339f296f`
-
-```tsootr
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn bad() -> Int fails A { fail A {}; }
-fn f(s: Spawner) -> Int { val t = s.spawn { try bad() }; t.join() catch 3 }
-println(scope as s { f(s) });
-// Output: 3
-```
-
-```tsootr compile_fail E0701
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn bad() -> Int fails A { fail A {}; }
-fn f(s: Spawner) -> () { s.spawn { try bad() }; }
-```
-
-### 4. When every task has ended, the scope re-raises the first failure: a panic continues … `a3967b04`
+### R0940 The scope passes on the first failure `b43f24c7`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -532,7 +575,37 @@ println(match r { ok(_) => "fine", err(p) => p.message });
 // why
 ```
 
-### 5. A cancelled task stops at its next *suspension point*: an input or output operation, … `a5dcc23d`
+### R0941 A task of a `Spawner` deals with its errors itself `6b09046f`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn bad() -> Int fails A { fail A {}; }
+fn f(s: Spawner) -> Int { val t = s.spawn { try bad() }; t.join() catch 3 }
+println(scope as s { f(s) });
+// Output: 3
+```
+
+```tsootr compile_fail E0701
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn bad() -> Int fails A { fail A {}; }
+fn f(s: Spawner) -> () { s.spawn { try bad() }; }
+```
+
+## Cancelling
+
+### R0942 `t.cancel()` cancels a task `f73a2141`
+
+```tsootr
+scope { val t = spawn { sleep(10s); println("never"); }; t.cancel(); }
+println("on");
+// Output: on
+```
+
+```tsootr compile_fail E0301
+scope { val t = spawn { sleep(1ms); }; t.cancel(); t.join(); }
+```
+
+### R0943 A cancelled task stops where it waits `21d2b11d`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -561,6 +634,12 @@ println("stopped");
 // 11
 // stopped
 ```
+
+### R0944 A cancelled task cleans up `47fa585f`
+
+Shown by the tests of R0943.
+
+### R0945 A cleanup is never cut off `9bd8b585`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct Broken {}
@@ -612,23 +691,29 @@ block() catch { _ => println("failed") };
 // failed
 ```
 
-### 6. When a task is cancelled during an input or output operation, a read that waits for data … `09c97293`
+### R0946 Giving back a lock always works `a7f89416`
+
+```tsootr
+import std/sync.{Mutex};
+val m = Mutex.new(1);
+scope {
+    val t = spawn { m.lock(fn(mut n) { n += 1; sleep(10s); n += 100; }); };
+    sleep(5ms);
+    t.cancel();
+}
+println(m.try_lock(fn(n) => n) ?? -1);
+// Output: 2
+```
+
+### R0947 Nothing stops a cancellation `b4b56849`
+
+Shown by the tests of R0943.
+
+### R0948 A cancellation loses no data `15436562`
 
 Tested by `cancelled` in `bootstrap/crates/driver/tests/network.rs`.
 
-### 7. task.cancel() cancels one task. `9f6e20e4`
-
-```tsootr
-scope { val t = spawn { sleep(10s); println("never"); }; t.cancel(); }
-println("on");
-// Output: on
-```
-
-```tsootr compile_fail E0301
-scope { val t = spawn { sleep(1ms); }; t.cancel(); t.join(); }
-```
-
-### 8. catch doesn't stop a panic. `e5ffc391`
+### R0949 `catch` doesn't stop a panic `cf09c2d0`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -641,9 +726,9 @@ println("{f(1) catch { _ => 5 }} {isolate(fn() => 3).is_ok()}");
 // 5 true
 ```
 
-## Timeouts and races
+## Time limits and races
 
-### 1. timeout(d) { block } is a scope with a deadline. `6978147e`
+### R0950 `timeout(d) { … }` is a scope with a time limit `e1d6943e`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -662,12 +747,24 @@ println(timeout(10s) { r.len() } catch { TimedOut => 0 });
 // 2
 ```
 
+### R0951 The block of a `timeout` is a body of its own `7228107e`
+
+```tsootr
+fn f() -> Int with Clock { val x = timeout(1s) { return 5; } catch { TimedOut => 0 }; x + 1 }
+println(f());
+// Output: 6
+```
+
+Shown by the tests of R0950.
+
+### R0952 `timeout` requires `Clock` `830ab7d4`
+
 ```tsootr compile_fail E1001
 fn f() -> Int => timeout(1ms) { 5 } catch { TimedOut => 0 };
 fn main() -> () { println(f()); }
 ```
 
-### 2. A deadline nested in another can't end later than the outer one. `136a72c8`
+### R0953 A time limit inside another isn't later `c13ff008`
 
 ```tsootr
 fn f() -> Str with Clock {
@@ -679,7 +776,7 @@ println(f());
 // Output: outer
 ```
 
-### 3. race { spawn a; spawn b } returns the first successful result and cancels the other tasks. `04a31a37`
+### R0954 `race { … }` gives the first success `2f7c5628`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "e{n}" } struct A { n: Int }
@@ -689,9 +786,17 @@ println("{f(1, 2) catch 0} {f(-1, 2) catch 0} {f(-1, -2) catch { e => e.n * 10 }
 // Output: 1 2 -10
 ```
 
+### R0955 A `race` contains only `spawn` `0cf1edd7`
+
 ```tsootr compile_fail E0904
 val x = race { spawn { 1 }; println("x"); };
 ```
+
+```tsootr compile_fail E0904
+val x: Int = race { };
+```
+
+### R0956 The tasks of a `race` have the same type `d5b6f3d5`
 
 ```tsootr compile_fail E0201
 val x = race { spawn { 1 }; spawn { "a" } };
@@ -699,7 +804,7 @@ val x = race { spawn { 1 }; spawn { "a" } };
 
 ## Channels
 
-### 1. channel<T>(capacity: n) returns a (Sender<T>, Receiver<T>) pair. `ec82b496`
+### R0957 `channel<T>(capacity: n)` gives both ends of a channel `af68cc10`
 
 ```tsootr
 val (tx, rx): (Sender<Int>, Receiver<Int>) = channel<Int>(capacity: 2);
@@ -725,7 +830,7 @@ println(sent.load());
 // true
 ```
 
-### 2. tx.send(x) waits while the channel is full and fails with Closed when the receiver is … `3d34b9a1`
+### R0958 `send` waits while the channel is full `042c0b44`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -751,12 +856,18 @@ println(gone());
 // closed
 ```
 
+Shown by the tests of R0957.
+
+### R0959 `send` fails without a receiver `210c84c9`
+
 ```tsootr compile_fail E0701
 val (tx, rx) = channel<Int>(capacity: 1);
 tx.send(1);
 ```
 
-### 3. rx.recv() returns Option<T>; it is none once the channel is closed and empty. `354067c5`
+Shown by the tests of R0958.
+
+### R0960 `recv` gives `none` at the end `6c0286a2`
 
 ```tsootr
 val (tx, rx) = channel<Int>(capacity: 4);
@@ -770,7 +881,7 @@ println("{rx.recv():?}");
 // 1 2 none
 ```
 
-### 4. Sender implements Copy; Receiver doesn't. `0e2ac412`
+### R0961 When a channel closes `642401b8`
 
 ```tsootr
 fn total() -> Int {
@@ -788,13 +899,19 @@ println(total());
 // Output: 3
 ```
 
+Shown by the tests of R0960.
+
+### R0962 A `Sender` can be copied, a `Receiver` can't `ea7dd64b`
+
 ```tsootr compile_fail E0604
 fn dup<T: Copy>(x: T) -> T => x.copy();
 val (tx, rx) = channel<Int>(capacity: 4);
 val r = dup(rx);
 ```
 
-### 5. select { pattern = op => expr, … } waits for the first ready operation among its arms and … `4b0b5b0d`
+Shown by the tests of R0961.
+
+### R0963 `select` runs the first arm that is ready `d83ad037`
 
 ```tsootr
 fn wait(a: Receiver<Int>, b: Receiver<Str>) -> Str with Clock {
@@ -816,20 +933,36 @@ println(now(ra));
 // none
 ```
 
+### R0964 What an arm of `select` waits for `fe60d416`
+
 ```tsootr compile_fail E0904
 val x = select { v = 5 => v };
 ```
+
+```tsootr compile_fail E0904
+select { }
+```
+
+```tsootr compile_fail E0904
+val x = select { default => 1, default => 2 };
+```
+
+Shown by the tests of R0963.
+
+### R0965 A `send` in `select` deals with its error `a9fb05ec`
 
 ```tsootr compile_fail E0701
 val (tx, rx) = channel<Int>(capacity: 1);
 select { _ = tx.send(1) => {} }
 ```
 
+### R0966 `after` requires `Clock` `6a5ff943`
+
 ```tsootr compile_fail E1001
 fn f(rx: Receiver<Int>) -> Int => select { _ = rx.recv() => 1, after(1ms) => 2 };
 ```
 
-### 6. The channels, the values to send and the durations of a select are evaluated once, in … `74243515`
+### R0967 `select` evaluates each part once `633c36a3`
 
 ```tsootr
 struct D(Int);
@@ -847,9 +980,23 @@ select {
 // drop1 
 ```
 
+### R0977 The pattern in an arm of `select` always matches `6dfa4c51`
+
+```tsootr compile_fail E0208
+val (tx, rx) = channel<Int>(capacity: 1);
+val x = select { some(n) = rx.recv() => n };
+```
+
+### R0978 The arms of a `select` have one type `f5fab966`
+
+```tsootr compile_fail E0201
+val (tx, rx) = channel<Int>(capacity: 1);
+val x = select { n = rx.recv() => 1, default => "a" };
+```
+
 ## Parallel loops
 
-### 1. parallel for pattern in expr { body } runs the iterations as concurrent tasks and ends … `07223018`
+### R0968 `parallel for` runs its iterations as tasks `20bdc28b`
 
 ```tsootr
 import std/sync.{Atomic};
@@ -864,6 +1011,8 @@ println(Result.of(fn() => f()).is_err());
 // true
 ```
 
+### R0969 An iteration is like the body of a task `c675f27b`
+
 ```tsootr compile_fail E0207
 parallel for i in 0..3 { if i == 1 { break; } }
 ```
@@ -872,12 +1021,16 @@ parallel for i in 0..3 { if i == 1 { break; } }
 parallel for i in 0..3 { if i == 1 { continue; } }
 ```
 
+Shown by the tests of R0968.
+
+### R0970 What a parallel loop uses is `Send` `c13aaf7e`
+
 ```tsootr compile_fail E0902
 val r = Rc.new(1);
 parallel for i in 0..3 { _ = r.count(); }
 ```
 
-### 2. In the body, values from outside the loop are read through shared borrows. `70c0b82b`
+### R0971 An iteration changes only its own item `57fc580f`
 
 ```tsootr
 val k = 10;
@@ -899,12 +1052,14 @@ mut out = [0; 4];
 parallel for i in 0..4 { out[0] = i; }
 ```
 
+### R0972 A loop that changes `out[i]` uses `out` for nothing else `53eb90f2`
+
 ```tsootr compile_fail E0901
 mut out = [0; 4];
 parallel for i in 0..3 { out[i] = out[i + 1]; }
 ```
 
-### 3. parallel(chunk: n, workers: n) for … sets how many iterations a worker takes at a time, … `a2066b51`
+### R0973 `chunk` and `workers` don't change the result `afcf0b26`
 
 ```tsootr
 mut a = [0; 20]; mut b = [0; 20]; mut c = [0; 20];
@@ -915,9 +1070,29 @@ println("{a == b} {b == c}");
 // Output: true true
 ```
 
-## Shared state
+```tsootr compile_fail E0203
+parallel(chunk: 1, chunk: 2) for i in 0..3 { }
+```
 
-### 1. A value is shared between tasks through Arc<T>. `03fc8aec`
+```tsootr
+mut d = [0; 5];
+parallel(chunk: 0, workers: -1) for i in 0..5 { d[i] = i; }
+println(d);
+// Output: [0, 1, 2, 3, 4]
+```
+
+## Shared values
+
+### R0974 Tasks share a value through an `Arc` `de0a0d70`
+
+```tsootr compile_fail E0120
+val a = Arc.new([1]);
+a.push(2);
+```
+
+Shown by the tests of R0975.
+
+### R0975 A shared value is changed through a lock or an `Atomic` `de163973`
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
@@ -927,12 +1102,7 @@ println("{list.lock(fn(l) => l.len())} {n.load()}");
 // Output: 4 6
 ```
 
-```tsootr compile_fail E0120
-val a = Arc.new([1]);
-a.push(2);
-```
-
-### 2. The locking types take a closure: the lock is held for the call only. `b148576a`
+### R0976 A lock is held for one call `67d0476b`
 
 ```tsootr
 import std/sync.{Mutex};

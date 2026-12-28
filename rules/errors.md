@@ -336,15 +336,36 @@ fn g() -> Int { val x = { try f() } catch 2; x }
 ### R0717 An assertion about a result takes a failing call `9e3a7f5b`
 
 ```tsootr
-@derive(Error, Debug, Eq) @{ msg: "a" } struct A {}
-fn f(n: Int) -> Int fails A { if n == 0 { fail A {} } n }
+@derive(Error, Debug, Eq) @{ msg: "a" } struct First {}
+fn fails_at(n: Int) -> Int fails First { if n == 0 { fail First {} } n }
 test "captured" {
-    expect_ok(f(1));
-    expect_err(f(0), A {});
-    expect_eq(f(2), ok(2));
-    expect_ne(f(2), ok(3));
-    expect_match(f(0), err(A {}));
+    expect_ok(fails_at(1));
+    expect_err(fails_at(0), First {});
+    expect_eq(fails_at(2), ok(2));
+    expect_ne(fails_at(2), ok(3));
+    expect_match(fails_at(0), err(First {}));
 }
+```
+
+```tsootr
+@derive(Error, Debug, Eq) @{ msg: "a" } struct A {}
+@derive(Error, Debug, Eq) @{ msg: "b" } struct B {}
+fn f(n: Int) -> Int fails A { if n == 0 { fail A {}; } n }
+test "no try" {
+    expect_ok(f(1));
+    expect_err(f(0), _);
+    expect_eq(f(2), ok(2));
+    expect_ne(f(0), ok(2));
+    expect_match(f(3), ok(3));
+}
+```
+
+```tsootr compile_fail E0701
+@derive(Error, Debug, Eq) @{ msg: "a" } struct A {}
+@derive(Error, Debug, Eq) @{ msg: "b" } struct B {}
+fn f(n: Int) -> Int fails A => n;
+fn twice(n: Int) -> Int => n * 2;
+test "inside another call" for x in [1] { val y: Int = f(1); expect_eq(twice(y), 2); }
 ```
 
 ### R0718 A closure passes no error to the function around it `a2a67625`

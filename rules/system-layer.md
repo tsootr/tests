@@ -1,369 +1,301 @@
-# Tests for the rules of [system-layer.md](https://github.com/tsootr/reference/blob/main/system-layer.md)
+# Tests for the rules about [the system layer](https://github.com/tsootr/lang/blob/main/docs/rules/19-system-layer.md)
+
+The rules `R19xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
 ## Permission
 
-### 1. A package may contain system code, and import std/sys, when its tsootr.toml says so. `87d4b19e`
+### R1901 A package asks for system code `e3ee8b48`
 
 Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/packages.rs`, `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 2. The package that is built names in allow every package with system code that it depends … `8e7df0fa`
+### R1902 The built package allows the system code of others `2c795cb1`
 
 Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 3. There is no argument of tsootr build for this. `b2608a1e`
+### R1903 `allow` names only packages with system code `6dd41bc4`
 
-Not testable: it says what `tsootr build` doesn't have.
+Shown by the tests of R1902.
 
-### 4. A single .tsr file has no tsootr.toml, so it can't contain system code. `aab6f311`
+### R1904 No argument of a command allows system code `ad0ea2d0`
+
+Not testable: it says what the commands don't have.
+
+### R1905 A single file can't contain system code `676dfb6c`
 
 Tested by `permission_for_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
+
+### R1906 Only the standard library uses `std/runtime` and `@builtin` `a8000899`
+
+Tested by `builtin_misuse_in_std` in `bootstrap/crates/types/tests/signatures.rs`.
 
 ## Marks
 
-### 1. @system { … } is a block in which system code is allowed. `936f63c7`
+### R1907 `@system { … }` allows system code `3b7d6e28`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 2. @system on a function says that the *caller* has to make sure of something. `068b6754`
+### R1908 A `@system` function needs something from its caller `208e551c`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 3. The body of a @system function is ordinary code. `50b047cb`
+Shown by the tests of R1918.
+
+### R1909 The body of a `@system` function is ordinary code `0b60d669`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 4. The built-in functions of sys, and the methods that read or write at an address, are … `6374fd61`
+### R1910 A `@system` method belongs to a `@system` method of the trait `cf21ee13`
+
+Shown by the tests of R1908.
+
+### R1911 `main` can't be `@system` `489dfb46`
+
+Shown by the tests of R1908.
+
+### R1912 Each mark has a `Safety:` text `9aa08ca4`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 5. A comment that begins with Safety: stands before each block and in the documentation of … `7bcb988a`
+Shown by the tests of R1926.
+
+### R1913 A `pub` function with an address is `@system` `e2124a1b`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 6. An address can appear in the signature of a pub function only if the function is @system … `07fa22d9`
+### R1914 System code switches no check off `832a5e05`
+
+Tested by `checks_in_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
+
+### R1915 `tsootr audit --system` lists the marks `296ab4b0`
+
+Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### R1916 Code that uses `std/sys` is compiled to run `ff0f80f1`
+
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`.
+
+## Addresses
+
+### R1917 `sys.Ptr<T>` and `sys.PtrMut<T>` are addresses `687441e1`
+
+Shown by the tests of R1913.
+
+### R1918 `p.read()` and `p.write(x)` use the memory `a137c120`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
-
-## Addresses and tasks
-
-### 1. sys.Ptr<T> and sys.PtrMut<T> aren't Send, and neither is a type that contains one. `7bf2b5a2`
-
-Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
-
-### 2. @system impl Send for Type {} says that a type is Send although it contains addresses. `c6d92703`
-
-Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
-
-### 3. Whoever writes it promises two things: a value can be used and destroyed by another task … `5f132d7d`
-
-Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
-
-### 4. The promise is only about the addresses. `0b309acc`
-
-Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
-
-### 5. An address that was turned into a number with addr() is a number, and numbers are Send. `70410c2a`
-
-Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
-
-## What system code has to leave true
-
-### 1. Every value is valid for its type: a Bool is 0 or 1, a Str is UTF-8, an enum has one of … `60e50b00`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 2. Every value has one owner, and is destroyed at most once. `a2cf1ff7`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 3. While a value is being changed, nothing else reads or changes it. `cce3b375`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 4. Memory is returned once, with the size it was taken with, and isn't used afterwards. `809a3a23`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 5. An address from with_ptr isn't kept after the call. `f9b09387`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 6. Several threads or processors use the same memory only through atomics, or while one of … `2f9a4db1`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 7. A task or thread continues only after its registers are saved completely. `e926e429`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-### 8. Code that an interrupt enters doesn't allocate, and doesn't wait for a lock that the … `4a300a6f`
-
-Not testable: the author of the system code makes sure of it, and the compiler can't check it.
-
-## Memory layout
-
-### 1. @repr(C, overlay) places every field at the start, like a union in C, for memory that is … `6024972c`
-
-Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
-
-### 2. A value of such a struct is written with exactly one field (E0210): Word { whole: 5 }. `f42599a2`
-
-Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
-
-### 3. Reading a field of it is allowed only in a @system block (E1901), also by a pattern, … `aca82704`
-
-Tested by `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
-
-### 4. sys.size_of<T>() and sys.align_of<T>() give the size and the alignment of a type, in … `aef80a5e`
-
-Tested by `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
-
-### 5. sys.offset_of<T>("field") gives the byte at which a field starts. `dcabafae`
-
-Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
-
-### 6. read and write of an address work at every byte, so they can be used for a field of a … `c8d91d08`
 
 Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, which changes packed fields at every byte.
 
-### 7. There are no fields of single bits. `e4ed9110`
+### R1919 `sys.with_ptr(x, f)` gives the address of a variable `fe15690e`
 
-Not testable: it says what the language doesn't have.
+Shown by the tests of R1921.
 
-### 8. sys.static_of<T>(align: 4096) gives memory whose address is a multiple of align, a power … `1a5f9054`
-
-Tested by `aligned_memory` in `bootstrap/crates/driver/tests/bare.rs`.
-
-## Memory access
-
-### 1. sys.allocate(size) gives the address of new memory with size bytes, aligned to 16, and … `145cc19e`
-
-Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `allocate_nothing` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
-
-### 2. p.volatile_read() and p.volatile_write(x) are for the registers of a device. `7336570f`
-
-Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
-
-### 3. A volatile access says nothing to other threads. `623e0dbf`
-
-Not testable: it says what a volatile access doesn't promise.
-
-### 4. An atomic operation takes a sys.Order as its last argument, which is known during … `0547d4ce`
-
-Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
-
-### 5. atomic_load can't have .Release or .AcquireRelease, and atomic_store can't have .Acquire … `de22bb79`
-
-Tested by `refused` in `bootstrap/crates/driver/tests/memory.rs`.
-
-### 6. sys.fence(order) orders the reads and writes around it, volatile ones too, without an … `06d52235`
-
-Tested by `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
-
-### 7. Atomic<T> of std/sync has no orders. `db971dce`
-
-Not testable: it says what the type doesn't have.
-
-### 8. sys.lend_at(at, f) lends the value at the address at to f, and gives the result or the … `007a7dcd`
+### R1920 `sys.lend_at(at, f)` lends the value at an address `92821671`
 
 Tested by `lent_in_place` in `bootstrap/crates/driver/tests/memory.rs`, `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `lent_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
-## The image
+### R1921 `sys.allocate(size)` gives new memory `d0b6aca4`
 
-### 1. A binary for none-x64 is an ELF file without a table of libraries: … `36513085`
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `allocate_nothing` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
-Tested by `the_image` in `bootstrap/crates/driver/tests/bare.rs`, `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1922 `sys.static_of<T>()` gives memory that exists once `73788403`
 
-### 2. image] in tsootr.toml says where the program is in memory. `8adac561`
+Shown by the tests of R1923.
 
-Tested by `image_values` in `bootstrap/crates/resolve/tests/packages.rs`, `the_image` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1923 `static_of` can ask for an alignment `e2390754`
 
-### 3. The program starts with main, which takes nothing, returns Never and has no fails clause … `a0508f02`
+Tested by `aligned_memory` in `bootstrap/crates/driver/tests/bare.rs`.
 
-Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1924 Values can be seen as bytes `95b10ee0`
 
-### 4. Before main, the program goes to its own stack. `1bad1e8c`
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`.
 
-Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `many_boots` in `bootstrap/crates/driver/tests/boot.rs`.
+## Addresses and tasks
 
-### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `c2c4ec43`
+### R1925 An address isn't `Send` `2110446a`
 
-Tested by `nothing_below_the_stack` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `a_trap_after_every_instruction` in `bootstrap/crates/driver/tests/boot.rs`.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 6. Three UInt that begin at sys.stack_limit() belong to the running stack: the limit, how far … `4d140e7d`
+### R1926 `@system impl Send` makes a type with addresses `Send` `c361714c`
 
-Tested by `a_whole_kernel` in `bootstrap/crates/driver/tests/boot.rs`, `flows` in `bootstrap/crates/driver/tests/boot.rs`.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 7. One processor runs the program. `c5d7969d`
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-Not testable: it says what a program may expect.
+### R1927 The promise is only about the addresses `3129e1c6`
 
-## What the target has
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 1. Everything that is only computation works: numbers, texts, collections, closures, traits, … `c72e3caa`
+### R1928 An `impl` of `Send` has no other bounds `0a422098`
 
-Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
+Shown by the tests of R1927.
 
-### 2. These need a system, and using them is an error that names the place (E1906): tasks … `c4cf299e`
+### R1929 The number of an address is `Send` `fb4decb0`
 
-Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-### 3. main holds no capability, because no system provides one. `50ed0b97`
+## What system code leaves true
 
-Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1930 Every value is valid for its type `f3570411`
 
-### 4. Only code that the program can reach counts. `45c3bbf4`
+Not testable: it is a duty of the author, which the compiler can't check.
 
-Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1931 Every value has one owner and is destroyed at most once `9a8bd03b`
 
-### 5. tsootr test builds the tests of the package for this computer, where they can use … `c5a3b211`
+Not testable: it is a duty of the author, which the compiler can't check.
 
-Tested by `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1932 Nothing else uses a value that is being changed `484b45cb`
 
-## Memory
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 1. The runtime asks a function of the program for memory: the one with @supplies(pages). `d0f02cac`
+### R1933 Memory is given back once, with its size `644e50ca`
 
-Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 2. A program without such a function can't allocate. `bc1b43c5`
+### R1934 An address from `with_ptr` isn't kept `e70348c4`
 
-Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 3. The supplying function can't allocate itself, also not through other functions (E1907). `f8575f8f`
+### R1935 Threads share memory only through atomics or a lock `d62b5dc7`
 
-Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-### 4. The runtime divides the memory into blocks and uses them again. `b3475a04`
+### R1936 A task goes on only after its registers are saved `64b88b15`
 
-Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
+Not testable: it is a duty of the author, which the compiler can't check.
 
-## The end of a program
+### R1937 Code of an interrupt doesn't allocate or wait `e7e39bcc`
 
-### 1. The program has one function with @supplies(panic). `63cb1000`
+Not testable: it is a duty of the author, which the compiler can't check.
 
-Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1938 A field that a block relies on is private `00eddd1b`
 
-### 2. The runtime calls it when a panic reaches the end of main, after every defer and drop has … `83489ba6`
+Not testable: it is a duty of the author, which the compiler can't check.
 
-Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
+## Layout
 
-### 3. report.lines(f) calls f with each line of the text that other programs write to standard … `2903a990`
+### R1939 `@repr(C, overlay)` puts all fields at the start `682b703d`
 
-Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
 
-### 4. A report never allocates, and neither can the function that shows it (E1907). `6fb746d7`
+### R1940 The fields of an overlay have a fixed layout and no `Drop` `b076f966`
 
-Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`.
+Shown by the tests of R1939.
 
-### 5. After a fatal error, the function runs on a small stack of its own, 16 KB, because the … `7081e4cc`
+### R1941 An overlay has no `invariant` `1b49fff2`
 
-Tested by `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`.
+Shown by the tests of R1939.
 
-### 6. At most eight panics can wait for each other, each caught by an isolate in a drop that … `c883bc46`
+### R1942 An overlay is written with one field `23b883c5`
 
-Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
 
-## Instructions of the processor
+### R1943 Assigning to a field of an overlay changes only its bytes `334f9842`
 
-### 1. These functions exist for none-x64. `643861ed`
+Shown by the tests of R1942.
 
-Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1944 The fields of an overlay are one place `cfd83600`
 
-### 2. The number of a control register is known during compilation. `39263a98`
+Shown by the tests of R1942.
 
-Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1945 Reading a field of an overlay is system code `36d8ade6`
 
-### 3. The compiler never removes such a call, repeats it, or moves it past another one or past … `ec75e536`
+Tested by `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
 
-Tested by `instructions_of_the_processor` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1946 An overlay can derive only `Plain` and `Copy` `799bb9d2`
 
-### 4. interrupts_off, interrupts_on, wait_for_interrupt, load_segments and write_control are … `a5b43759`
+Shown by the tests of R1945.
 
-Not testable: the compiler keeps the order of all reads and writes, so nothing shows the difference yet.
+### R1947 `sys.size_of<T>()` and `sys.align_of<T>()` give bytes `5b701d5e`
 
-### 5. No interrupt can come between the two instructions of wait_for_interrupt. `735c7941`
+Tested by `programs` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
 
-Tested by `instructions_of_the_processor` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1948 `sys.offset_of<T>("field")` says where a field starts `f4717fbb`
 
-### 6. interrupts_on is a @system function and interrupts_off isn't: turning them on lets other … `f644f3ed`
+Tested by `compares_with_a_c_compiler` in `bootstrap/crates/driver/tests/layout.rs`, `wrong_uses` in `bootstrap/crates/driver/tests/layout.rs`.
 
-Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1949 There are no fields of single bits `d0768348`
 
-## Interrupts
+Not testable: it says what the language doesn't have.
 
-### 1. A function with @interrupt takes a sys.Interrupted, and a UInt as well when the processor … `93744c83`
+## Order of accesses
 
-Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1950 `volatile_read` and `volatile_write` are one access each `162112ca`
 
-### 2. sys.interrupt_entry(f) gives the address of the entry of f, the name of such a function … `36e1124f`
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1951 What a volatile access can read `8f47556d`
 
-### 3. The entry saves every register that compiled code uses, those for floats included, and … `773447e8`
+Shown by the tests of R1950.
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `interrupts` in `bootstrap/crates/driver/tests/boot.rs`.
+### R1952 A volatile access says nothing to other threads `f7fa1d43`
 
-### 4. sys.Interrupted is a @repr(C) struct with what the processor saved: address, … `d39a5931`
+Not testable: it says what a volatile access doesn't promise.
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `interrupts` in `bootstrap/crates/driver/tests/boot.rs`.
+### R1953 The atomic operations `f59d906b`
 
-### 5. The function runs on the stack that the processor chose: the interrupted one, or one that … `a890bb8c`
+Shown by the tests of R1954.
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1954 An atomic operation has an order `6a21fc69`
 
-### 6. The function can't allocate, by the rules of @no_alloc but with the error E1908, … `6762e4e2`
+Tested by `accesses` in `bootstrap/crates/driver/tests/memory.rs`, `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
-Tested by `wrong_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `unknown_functions_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `contracts_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1955 `.Acquire` sees what came before a `.Release` `500b2b7b`
 
-### 7. A panic in it never reaches the interrupted code. `3fd55e47`
+Shown by the tests of R1954.
 
-Tested by `interrupts` in `bootstrap/crates/driver/tests/bare.rs`, `interrupts` in `bootstrap/crates/driver/tests/boot.rs`.
+### R1956 A load has no `.Release`, and a store no `.Acquire` `76bc4839`
 
-### 8. Other code can call such a function like any other, with sys.Interrupted.example(), whose … `44d74ede`
+Tested by `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
-Tested by `wrong_instructions` in `bootstrap/crates/driver/tests/bare.rs`.
+### R1957 A `compare_swap` that finds another value only reads `ab9dfbf3`
 
-## Functions that the program supplies
+Shown by the tests of R1956.
 
-### 1. @supplies(pages) and @supplies(panic) stand on a function without type parameters, with … `3a0071ff`
+### R1958 `sys.fence(order)` orders the accesses around it `33f54426`
 
-Tested by `forms_of_supplied_functions` in `bootstrap/crates/driver/tests/bare.rs`.
+Tested by `one_access_each` in `bootstrap/crates/driver/tests/memory.rs`, `refused` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 2. A program has at most one function for each. `ada2ed06`
+### R1959 `sys.compiler_fence(order)` orders only for the compiler `7d1bf974`
 
-Tested by `forms_of_supplied_functions` in `bootstrap/crates/driver/tests/bare.rs`.
+Shown by the tests of R1958.
 
-### 3. On a target with a system they have no effect. `3e865af6`
+### R1960 `Atomic<T>` of `std/sync` is always `.Sequential` `0c50d0ce`
 
-Tested by `the_command_line` in `bootstrap/crates/driver/tests/bare.rs`.
+Not testable: it says what the type doesn't have.
 
-## Testing system code
+## Checks in tests
 
-### 1. tsootr test has --sys-check on when the package has code = true, and --no-sys-check turns … `2d8d7d50`
+### R1961 `--sys-check` checks each access to an address `3913acbe`
 
 Tested by `in_tests` in `bootstrap/crates/driver/tests/memory.rs`, `not_in_a_finished_program` in `bootstrap/crates/driver/tests/memory.rs`, `accesses` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 2. It checks all system code of the program, also that of dependencies and of the standard … `196303a9`
+### R1962 The check includes all system code of the program `a16490e3`
 
 Tested by `in_tests` in `bootstrap/crates/driver/tests/memory.rs`, `mistakes` in `bootstrap/crates/driver/tests/memory.rs`. The CI also runs the compiled programs of the link crate with the checks.
 
-### 3. It finds an access to memory that is not, or no longer, in use: before or behind a block, … `67195ac7`
+### R1963 What the check finds `a226033d`
 
 Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 4. It knows the blocks of sys.allocate, sys.with_ptr and sys.static_of, and those of … `a13b117e`
+### R1964 The check knows the memory of the program `8af16b72`
 
 Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 5. A package that divides such memory itself says so with sys.mark_free(p, size) and … `d634bc13`
+### R1965 `sys.mark_free` and `sys.mark_used` divide memory for the check `d1867eed`
 
 Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `no_mistakes` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 6. A mistake isn't a panic: no drop and no defer runs, because memory may already be wrong. `516b4ac3`
+### R1966 A mistake that the check finds ends the program `75412e3b`
 
 Tested by `mistakes` in `bootstrap/crates/driver/tests/memory.rs`, `in_tests` in `bootstrap/crates/driver/tests/memory.rs`.
 
-### 7. A test that passes isn't a proof. `b43275ac`
+### R1967 The check doesn't find everything `3d0bb40f`
 
 Not testable: it says what the check doesn't find.
+
+## Libraries of the system
+
+### R1968 System code can load a library while the program runs `c5dbf7d2`
+
+Planned.

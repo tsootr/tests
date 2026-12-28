@@ -1,14 +1,22 @@
-# Tests for the rules of [testing.md](https://github.com/tsootr/reference/blob/main/testing.md)
+# Tests for the rules about [tests](https://github.com/tsootr/lang/blob/main/docs/rules/24-tests.md)
 
-## Test declarations
+The rules `R24xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
-### 1. test "name" { … } declares a test. `e666e42e`
+## Declaring a test
+
+### R2401 `test "name" { … }` declares a test `8065a4a7`
 
 Tested by `modules_and_test_files` in `bootstrap/crates/testrun/tests/run.rs`, `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 2. test group "name" { … } holds tests, functions and other groups. `233efe1e`
+### R2402 A program doesn't contain its tests `653370bd`
+
+Tested by `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### R2403 `test group "name" { … }` holds tests `6377704a`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`.
+
+### R2404 The functions of a group are visible only in it `008aad7e`
 
 ```tsootr compile_fail E0124
 test group "g" { fn one() -> Int => 1; test "a" { expect(one() == 1); } }
@@ -19,11 +27,20 @@ test "b" { expect(one() == 1); }
 test group "g" { test group "h" { fn one() -> Int => 1; } test "a" { expect(one() == 1); } }
 ```
 
-### 3. The *full name* of a test is its name after the names of the groups around it, joined … `03d058f0`
+### R2405 The full name of a test has the names of its groups `dff4ee7e`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`, `errors_in_declarations` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 4. The body of a test is that of a function -> () fails Error: try and fail accept every … `acbc9f1d`
+### R2406 Two tests of a module have different full names `2c2dfef2`
+
+```tsootr compile_fail E1210
+test "one" { expect(true); }
+test "one" { expect(true); }
+```
+
+Shown by the tests of R2405.
+
+### R2407 The body of a test can fail `3518ea4d`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`.
 
@@ -34,66 +51,43 @@ fn f(n: Int) -> () fails A { if n > 0 { fail A {}; } }
 test "errors" { try f(0); if false { fail B {}; } if false { try f(1); } }
 ```
 
-### 5. A test holds no capability. `3ff0afcf`
-
-Tested by `errors_in_declarations` in `bootstrap/crates/testrun/tests/run.rs`, `attributes` in `bootstrap/crates/testrun/tests/run.rs`.
-
 ## When a test fails
 
-### 1. an assertion doesn't hold; `d166aae2`
+### R2408 A test passes when nothing went wrong `3be0a39d`
 
 Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 2. the body returns an error; the report shows it with its causes; `19fa501a`
+Tested by `reports` in `bootstrap/crates/testrun/tests/run.rs`.
 
 Tested by `reports` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 3. the body panics; the report shows the message and the functions that were active. `b4c360a7`
+### R2409 A failed test doesn't change the others `1164d07f`
 
-Tested by `reports` in `bootstrap/crates/testrun/tests/run.rs`.
+Shown by the tests of R2418.
 
 ## Assertions
 
-### 1. Assertions are visible in the body of a test and in the functions of a test group, and … `8be0e2ff`
+### R2410 Assertions are visible only in tests `147bce2b`
 
 Tested by `assertion_errors` in `bootstrap/crates/testrun/tests/run.rs`, `assertion_values` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 2. When an assertion doesn't hold, the test fails and goes on, so that one run reports every … `9e938ee3`
+### R2411 A test goes on after a failed assertion `29052258`
 
 Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 3. A failure is reported with the source of the assertion, its line, and the values that … `f14168be`
+### R2412 `require`, `expect_ok` and `expect_some` stop the test `ce779288`
+
+Shown by the tests of R2411.
+
+### R2413 A failure shows the assertion and its values `44d63513`
 
 Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`, `assertion_values` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 4. expect(cond) and require(cond) show the values inside the condition: the operands of … `52b7570a`
+### R2414 `expect` and `require` show the parts of a condition `b6869e89`
 
 Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`, `assertion_values` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 5. A call that can fail, written directly as an argument of expect_ok, expect_err, … `abe2fc2d`
-
-```tsootr
-@derive(Error, Debug, Eq) @{ msg: "a" } struct A {}
-@derive(Error, Debug, Eq) @{ msg: "b" } struct B {}
-fn f(n: Int) -> Int fails A { if n == 0 { fail A {}; } n }
-test "no try" {
-    expect_ok(f(1));
-    expect_err(f(0), _);
-    expect_eq(f(2), ok(2));
-    expect_ne(f(0), ok(2));
-    expect_match(f(3), ok(3));
-}
-```
-
-```tsootr compile_fail E0701
-@derive(Error, Debug, Eq) @{ msg: "a" } struct A {}
-@derive(Error, Debug, Eq) @{ msg: "b" } struct B {}
-fn f(n: Int) -> Int fails A => n;
-fn twice(n: Int) -> Int => n * 2;
-test "inside another call" for x in [1] { val y: Int = f(1); expect_eq(twice(y), 2); }
-```
-
-### 6. The second argument of expect_err and expect_match is a pattern, not an expression. `e391f426`
+### R2415 The second argument of `expect_err` and `expect_match` is a pattern `171eb4d7`
 
 Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 
@@ -101,38 +95,47 @@ Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 test "names" { expect_match(some(1), some(n)); expect(n == 1); }
 ```
 
-### 7. The pattern of expect_err is for the error: .Empty, .BadDigit(at: 1, ..), _. `a584dc57`
+### R2416 The pattern of `expect_err` is for the error `f2cf430f`
 
 Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`, `assertion_errors` in `bootstrap/crates/testrun/tests/run.rs`.
 
+```tsootr compile_fail E0201
+test "no failure" { expect_err(5, _); }
+```
+
 ## Table tests
 
-### 1. test "name" for pattern in table { … } runs the body once for each item of table, with … `165db1c8`
+### R2417 A test with a table runs for each row `77151ade`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`, `reports` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 2. Each row is a test of its own: it passes or fails without effect on the other rows. `0db27042`
+### R2418 Each row is a test of its own `3524d480`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 3. The full name of a row is the name of the test, and in brackets the values of the … `b2f53b1a`
+### R2419 The name of a row shows its values `e1600e15`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`, `reports` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 4. where condition after the table leaves out the rows for which the condition is false. `57d5934b`
+### R2420 `where` leaves out rows `79142996`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 5. The body borrows its row, as the body of a for loop does. `2d9cbbbb`
+### R2421 The body borrows its row `9f7d8727`
 
 ```tsootr compile_fail E0303
 fn take(own xs: List<Int>) -> Int => xs.len();
 test "moves" for xs in [[1], [2]] { expect(take(xs) == 1); }
 ```
 
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Int => xs.len();
+test "moves" for (xs: List<Int>) in any { expect(take(xs) >= 0); }
+```
+
 ## Property tests
 
-### 1. test "name" for pattern in any { … } generates the variables of the pattern. `4050dc6d`
+### R2422 A test for `any` runs with values that are made up `499a4946`
 
 ```tsootr
 test "one" for (x: Int) in any { expect(x == x); }
@@ -143,45 +146,60 @@ test "two" for (a: Int, b: Str) in any { expect(a == a && b == b); }
 test "no type" for x in any { expect(true); }
 ```
 
+### R2423 The type of such a variable has `Arbitrary` `643f3fd9`
+
 ```tsootr compile_fail E0604
 struct P {}
 test "no generator" for (p: P) in any { expect(true); }
 ```
 
-### 2. test "name" for pattern in g { … }, where g is a Gen<T>, takes the inputs from g. `d7a6f658`
+### R2424 A test can take its values from a `Gen` `9e52e36a`
 
 Tested by `properties` in `bootstrap/crates/testrun/tests/run.rs`, `smallest_inputs` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 3. The body runs for 100 inputs. `25f6cf7d`
+### R2425 A property test runs 100 times `d9f7644c`
 
 Tested by `reports` in `bootstrap/crates/testrun/tests/run.rs`, `seeds` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 4. where condition leaves out the inputs for which the condition is false. `0d7a7293`
+### R2426 The inputs begin with the simplest values `130d24f9`
+
+Shown by the tests of R2425.
+
+### R2427 `where` leaves out inputs `e8148be8`
 
 Tested by `properties` in `bootstrap/crates/testrun/tests/run.rs`, `properties_that_end` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 5. A property test is one test, and stops at the first input that fails. `064a0451`
+### R2428 An input that breaks a `requires` is left out `9b7de8f5`
+
+Shown by the tests of R2427.
+
+### R2429 A property test that leaves out too much fails `96a7a8db`
+
+Shown by the tests of R2427.
+
+### R2430 A property test reports the smallest input `039b5d5a`
 
 Tested by `smallest_inputs` in `bootstrap/crates/testrun/tests/run.rs`, `properties_that_end` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 6. The inputs depend only on the full name of the test and on the *seed*, which is 0 unless … `8547d8bc`
+### R2431 A property test has the same inputs in every run `43a83a85`
 
 Tested by `seeds` in `bootstrap/crates/testrun/tests/run.rs`, `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 7. The body borrows its input, as in a table test. `e62f061f`
+### R2432 `@timeout` counts for all inputs together `e327e2fd`
 
 Tested by `properties_that_end` in `bootstrap/crates/testrun/tests/run.rs`.
 
-```tsootr compile_fail E0303
-fn take(own xs: List<Int>) -> Int => xs.len();
-test "moves" for (xs: List<Int>) in any { expect(take(xs) >= 0); }
-```
+### R2433 A property test has no snapshots `3a88dd32`
+
+Shown by the tests of R2432.
 
 ## Attributes of tests
 
-### 1. The value of an attribute is a literal of the type shown (E1301). `fa8364b0`
+### R2434 The value of an attribute of a test is a literal `31490146`
 
 Tested by `wrong_attributes` in `bootstrap/crates/testrun/tests/run.rs`.
+
+### R2435 `@cases` is only for property tests `3a1801be`
 
 ```tsootr compile_fail E1301
 @cases(5)
@@ -193,55 +211,64 @@ test "not a property" { expect(true); }
 test "a table" for x in [1] { expect(true); }
 ```
 
-### 2. When the environment variable CI is set, a run in which a test has @only fails, so that … `37e3bfe8`
+### R2436 An attribute of a test is only for tests `eaed4815`
+
+```tsootr compile_fail E1301
+@only
+fn f() -> () {}
+```
+
+Shown by the tests of R2434.
+
+### R2437 What the attributes of tests do `5340a996`
+
+Shown by the tests of R2439.
+
+### R2438 `@only` isn't left in by mistake `9caa2187`
 
 Tested by `lints_have_levels` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 3. @timeout counts real time, not the time of the virtual clock. `0285572d`
+### R2439 `@timeout` counts real time `93c25b12`
 
 Tested by `attributes` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 4. A test that failed and then passed because of @flaky is reported as *flaky*, with its … `f784b466`
-
-Tested by `flaky` in `bootstrap/crates/testrun/tests/run.rs`.
-
-### 5. An @integration test that holds the capability Clock uses the real clock. `e95c81f3`
+### R2440 A test that passes in a later try is `flaky` `ec5bffb0`
 
 Tested by `flaky` in `bootstrap/crates/testrun/tests/run.rs`.
 
 ## Snapshots
 
-### 1. expect_snapshot(value) compares the text of value with the one stored in a file. `1de69a07`
+### R2441 `expect_snapshot(x)` compares a text with a file `148959a1`
 
 Tested by `snapshots` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 2. The file is __snapshots__/<name>.snap, in the directory of the source file. `f161bd25`
+### R2442 Where a snapshot is stored `5811301a`
 
 Tested by `snapshots` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 3. When the file doesn't exist, it is written, and the assertion holds. `dd388286`
+### R2443 A missing snapshot is written `bf47717f`
 
 Tested by `snapshots` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 4. When the text differs, the assertion doesn't hold. `b5572ac1`
+### R2444 A different text fails the test `af4ae6c9`
 
 Tested by `snapshots` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 5. Two tests whose snapshots would have the same file fail. `851d9f83`
+### R2445 Two tests don't share a snapshot `623c8adf`
 
 Tested by `snapshots` in `bootstrap/crates/testrun/tests/run.rs`.
 
 ## Running tests
 
-### 1. tsootr test checks the package of the current directory. `86d03d59`
+### R2446 `tsootr test` checks the package and runs its tests `5e28f796`
 
 Tested by `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`, `modules_and_test_files` in `bootstrap/crates/testrun/tests/run.rs`, `limits` in `bootstrap/crates/driver/tests/interop.rs`.
 
-### 2. tsootr test filter runs the tests whose full name contains filter. `6c69b70d`
+### R2447 `tsootr test <text>` chooses tests by name `58317f48`
 
 Tested by `filters` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### 3. The clock of a test is virtual: sleep takes no real time (with one exception). `7212bcc7`
+### R2448 The clock of a test is virtual `59367e0f`
 
 ```tsootr
 import std/prelude.{SystemClock};
@@ -254,6 +281,10 @@ test "a long wait" {
 }
 ```
 
-### 4. The exit code is 0 when every test passed, also when there was none to run. `3fc88125`
+### R2449 An `@integration` test with `Clock` has the real clock `7677b3ad`
+
+Tested by `flaky` in `bootstrap/crates/testrun/tests/run.rs`.
+
+### R2450 The exit status of `tsootr test` `c4cd23dd`
 
 Tested by `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
