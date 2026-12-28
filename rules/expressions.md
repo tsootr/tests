@@ -33,6 +33,25 @@ println("{f(0) catch 0} {f(1) catch -1} {f(2) catch 0}");
 // Output: 10 -1 3
 ```
 
+```tsootr
+val c = true;
+println(if c { 1 } else { panic("no") });
+println(if !c { panic("no") } else { "text" });
+println(match c { false => panic("no"), true => 2 });
+println([if c { 1.5 } else { unreachable() }]);
+// Output:
+// 1
+// text
+// 2
+// [1.5]
+```
+
+```tsootr
+test "a call that only panics" {
+    expect_panics(fn() { _ = some(panic("only")); }, "only");
+}
+```
+
 ## Order
 
 ### R0203 Parts are computed from left to right `6af77a1b`
@@ -957,7 +976,7 @@ struct Task { name: Str }
 val a = [Task { name: "a" }; 2];
 ```
 
-### R0268 The count is a length `75f1c88e`
+### R0268 The count is a length `5661a99d`
 
 ```tsootr compile_fail E0410
 val n = 3;

@@ -779,6 +779,31 @@ struct No(Int);
 val a = 1 in No(1);
 ```
 
+```tsootr
+struct Vec2(Int, Int);
+impl Add for Vec2 { type Output = Vec2; fn add(self, other: Vec2) -> Vec2 => Vec2(self.0 + other.0, self.1 + other.1); }
+impl Mul<Int> for Vec2 { type Output = Vec2; fn mul(self, k: Int) -> Vec2 => Vec2(self.0 * k, self.1 * k); }
+impl Neg for Vec2 { fn neg(self) -> Vec2 => Vec2(-self.0, -self.1); }
+val v = -(Vec2(1, 2) + Vec2(3, 4)) * 2;
+println("{v.0} {v.1}");
+// Output: -8 -12
+```
+
+```tsootr compile_fail E0604
+struct A;
+println(A == A);
+```
+
+```tsootr compile_fail E0604
+struct A;
+val b = A + A;
+```
+
+```tsootr compile_fail E0604
+@derive(Eq) struct A(Int);
+println(A(1) < A(2));
+```
+
 ### R2158 `!=` comes with `Eq` `91fc939c`
 
 ```tsootr compile_fail E0605
@@ -801,10 +826,28 @@ println("{Level(1) != Level(1)} {Level(3).max(Level(2)).0}");
 // false 3
 ```
 
+```tsootr
+struct Mod(Int);
+impl Eq for Mod { fn eq(self, other: Mod) -> Bool => self.0 % 10 == other.0 % 10; }
+struct Back(Int);
+impl Eq for Back { fn eq(self, other: Back) -> Bool => self.0 == other.0; }
+impl Ord for Back { fn cmp(self, other: Back) -> Ordering => other.0.cmp(self.0); }
+println("{Mod(1) == Mod(11)} {Mod(1) != Mod(11)}");
+println("{Back(1) < Back(2)} {Back(1) <= Back(1)} {Back(1) > Back(2)} {Back(1) >= Back(2)}");
+// Output:
+// true false
+// false true true true
+```
+
 ### R2160 No other operator can be implemented `1bc6b453`
 
 ```tsootr compile_fail E0201
 struct Flags(Int);
 val a = Flags(1);
 println((a & a).0);
+```
+
+```tsootr compile_fail E0002
+struct V(Int);
+val v = V(1) <+> V(2);
 ```

@@ -295,6 +295,12 @@ struct P {}
 impl Greet for P { fn hi(self, name: Str = "you") -> Str => "hi {name}"; }
 ```
 
+```tsootr compile_fail E0605
+trait T { fn f(self, n: Int) -> Int; }
+struct A;
+impl T for A { fn f(self, n: Int = 1) -> Int => n; }
+```
+
 Shown by the tests of R0417.
 
 ### R0420 A number or a `Bool` in a long call has a name `d5ec4a78`
