@@ -59,6 +59,18 @@ val a: UInt8 = -1;
 val a = 9223372036854775808;
 ```
 
+```tsootr compile_fail E0219
+val a = 106752d;
+```
+
+```tsootr compile_fail E0219
+val a = 1e400;
+```
+
+```tsootr compile_fail E0219
+val a: Float32 = 1e60;
+```
+
 Shown by the tests of R2106.
 
 ### R2106 A minus sign belongs to the literal after it `5be65e8d`
@@ -428,6 +440,15 @@ val x: Option<Int> = some(1);
 println(!x is none);
 ```
 
+```tsootr
+val (t, f) = (true, false);
+println("{!t} {t && f} {t || f}");
+println("{~5} {6 & 3} {6 | 3} {6 ^ 3} {1 << 4} {-16 >> 2}");
+// Output:
+// false false true
+// -6 2 7 5 16 -4
+```
+
 ### R2137 Operators without associativity don't chain `12e875e5`
 
 ```tsootr compile_fail E0002
@@ -600,6 +621,10 @@ println(a | a);
 ```tsootr compile_fail E0201
 val a = "a";
 println(a << 1);
+```
+
+```tsootr compile_fail E0204
+val a = 6.bit_and(3);
 ```
 
 ### R2148 `&`, `|` and `^` need two operands of one type `ebd4d609`

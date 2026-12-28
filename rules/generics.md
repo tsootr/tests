@@ -46,6 +46,18 @@ println("{total([1, 2].iter())} {shown(3)}");
 // Output: 3 3
 ```
 
+```tsootr
+fn sum_of<I: Iterator<Item = Int>>(own it: I) -> Int { mut n = 0; for x in it { n += x; } n }
+fn both<A: Iterator<Item = Int>, B>(own a: A, own b: B) -> Int where B: Iterator<Item = Int> => sum_of(a) + sum_of(b);
+println(both([1, 2].iter(), [3].iter()));
+// Output: 6
+```
+
+```tsootr compile_fail E0604
+fn total<I: Iterator<Item = Int>>(own it: I) -> Int { mut n = 0; for x in it { n += x; } n }
+println(total(["a"].iter()));
+```
+
 ### R2305 The trait of the bound declares this associated type `b987bda3`
 
 ```tsootr compile_fail E0124
@@ -140,6 +152,27 @@ val a: A = A(1).join(A(2));
 val s: Str = A(1).join(5);
 println("{a.0} {s}");
 // Output: 3 15
+```
+
+```tsootr
+trait Meet<R = Self> { type Out = Self; fn join(self, other: R) -> Self.Out; }
+struct M { n: Int }
+impl Meet for M { fn join(self, other: M) -> M => M { n: self.n + other.n }; }
+impl Meet<Int> for M { type Out = Int; fn join(self, other: Int) -> Int => self.n * other; }
+val m: M = M { n: 2 }.join(M { n: 3 });
+println(m.n);
+val n: Int = M { n: 2 }.join(5);
+println(n);
+// Output:
+// 5
+// 10
+```
+
+```tsootr
+struct Money { cents: Int }
+impl Add for Money { fn add(self, other: Money) -> Money => Money { cents: self.cents + other.cents }; }
+println((Money { cents: 5 } + Money { cents: 7 }).cents);
+// Output: 12
 ```
 
 Shown by the tests of R2307.

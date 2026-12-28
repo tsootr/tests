@@ -120,8 +120,6 @@ Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
 Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
 
-Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.
-
 ### R1927 The promise is only about the addresses `3129e1c6`
 
 Tested by `addresses_and_tasks` in `bootstrap/crates/driver/tests/packages.rs`.

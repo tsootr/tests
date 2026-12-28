@@ -59,8 +59,6 @@ Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 
 Tested by `reports` in `bootstrap/crates/testrun/tests/run.rs`.
 
-Tested by `reports` in `bootstrap/crates/testrun/tests/run.rs`.
-
 ### R2409 A failed test doesn't change the others `1164d07f`
 
 Shown by the tests of R2418.
@@ -93,6 +91,23 @@ Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 
 ```tsootr compile_fail E0124
 test "names" { expect_match(some(1), some(n)); expect(n == 1); }
+```
+
+```tsootr
+@derive(Error, Debug)
+enum Problem {
+    @msg("taken")
+    Taken(Int, Str),
+    @msg("gone")
+    Gone,
+}
+fn f(n: Int) -> Int fails Problem { if n == 0 { fail Problem.Taken(1, "x"); } n }
+test "patterns" {
+    expect_err(f(0), .Taken(..));
+    expect_err(f(0), .Taken(1, _) | .Gone);
+    expect_err(f(0), _);
+    expect_match(some(3), some(2..=4),);
+}
 ```
 
 ### R2416 The pattern of `expect_err` is for the error `f2cf430f`

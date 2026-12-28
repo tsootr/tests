@@ -323,9 +323,14 @@ val _ = 1;
 println(_);
 ```
 
+```tsootr compile_fail E0124
+fn other(a: Int, b: Int) -> () {}
+other(1, _);
+```
+
 Shown by the tests of R0116.
 
-### R0118 A reserved word isn't an identifier `98158c25`
+### R0118 A reserved word isn't an identifier `00019c60`
 
 ```tsootr compile_fail E0002
 struct Cmd { type: Int }
@@ -342,6 +347,18 @@ struct scope {}
 
 ```tsootr compile_fail E0002
 fn f(for: Int) -> () {}
+```
+
+```tsootr compile_fail E0002
+enum E { type, B }
+```
+
+```tsootr compile_fail E0002
+val type = 1;
+```
+
+```tsootr compile_fail E0002
+struct match { n: Int }
 ```
 
 ### R0119 A reserved word can name a function, a method or a field `1981e1e8`
@@ -367,6 +384,21 @@ fn f(c: Cmd) -> Int { val Cmd { type } = c; 1 }
 ```tsootr compile_fail E0002
 fn match() -> Int => 1;
 println(match());
+```
+
+```tsootr
+struct Token { type: Int, match: Str }
+impl Token {
+    fn spawn(self) -> Int => self.type + 1;
+    fn or(self, other: Int) -> Int => self.type + other;
+}
+val t = Token { type: 1, match: "m" };
+println("{t.type} {t.match} {t.spawn()} {t.or(4)}");
+val Token { type: kind, match: _ } = t;
+println(kind);
+// Output:
+// 1 m 2 5
+// 1
 ```
 
 ## Variables

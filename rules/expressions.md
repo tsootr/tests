@@ -852,6 +852,8 @@ println("{n} {v}");
 val v = here: { 1 };
 ```
 
+Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
+
 ### R0259 `break name` and `continue name` mean the loop with this label `2416079b`
 
 ```tsootr
@@ -1023,6 +1025,11 @@ test "indices outside" {
     expect_panics(fn() { _ = byte(2); }, "index");
 }
 // Output: 3 2 97 1 true
+```
+
+```tsootr compile_fail E0002
+val xs = [1];
+println(xs[]);
 ```
 
 ### R0271 The compiler leaves out checks that can't fail `f809bb96`

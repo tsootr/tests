@@ -8,8 +8,6 @@ The rules `R12xx`. How an entry is found, and what the word at its end is for, i
 
 Tested by `modules` in `bootstrap/crates/driver/tests/modules.rs`, `import_errors` in `bootstrap/crates/resolve/tests/scopes.rs`.
 
-Tested by `modules` in `bootstrap/crates/driver/tests/modules.rs`.
-
 ### R1202 The order of declarations doesn't matter `df97db08`
 
 ```tsootr
@@ -71,7 +69,11 @@ Shown by the tests of R1208.
 
 Tested by `imports` in `bootstrap/crates/driver/tests/modules.rs`, `import_errors` in `bootstrap/crates/resolve/tests/scopes.rs`.
 
-Tested by `imports` in `bootstrap/crates/driver/tests/modules.rs`.
+```tsootr
+import std/sync.{Atomic};
+println(Atomic.new(3).load());
+// Output: 3
+```
 
 ### R1212 An imported item exists `e5e5e195`
 

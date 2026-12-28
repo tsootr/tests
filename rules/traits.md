@@ -82,6 +82,32 @@ println("{A.LIMIT} {B.LIMIT} {C.LIMIT} {read(A)} {read(B)} {read(C)} {B.over()}"
 // Output: 10 20 99 a10 b20 c10 21
 ```
 
+```tsootr
+trait Bounded { val LIMIT: Int; val NAME: Str = "any"; }
+struct First {}
+struct Second {}
+impl Bounded for First { val LIMIT: Int = 3; }
+impl Bounded for Second { val LIMIT: Int = 4; val NAME: Str = "b"; }
+println("{First.LIMIT} {First.NAME} {Second.LIMIT} {Second.NAME}");
+// Output: 3 any 4 b
+```
+
+```tsootr compile_fail E0002
+trait Limited { val LIMIT; }
+```
+
+```tsootr compile_fail E0002
+trait Limited { val LIMIT: Int; }
+struct A {}
+impl Limited for A { val LIMIT = 3; }
+```
+
+```tsootr compile_fail E0605
+trait Limited { val LIMIT: Int; }
+struct A {}
+impl Limited for A {}
+```
+
 ### R0607 Contracts of a trait hold for every implementation `4f3a2620`
 
 ```tsootr
@@ -564,6 +590,22 @@ println("{all.map(fn(s) => s.area()).sum()} {both(Sq(3))}");
 // Output: 4 sq9
 ```
 
+```tsootr
+trait Form { fn area(self) -> Int; }
+struct Square { a: Int }
+struct Rect { a: Int, b: Int }
+impl Form for Square { fn area(self) -> Int => self.a * self.a; }
+impl Form for Rect { fn area(self) -> Int => self.a * self.b; }
+val all: List<Form> = [Square { a: 2 }, Rect { a: 2, b: 5 }];
+for s in all { println(s.area()); }
+val dyn = 1;
+println(dyn);
+// Output:
+// 4
+// 10
+// 1
+```
+
 ### R0639 `A + B` is the type of what implements both `8e0a9026`
 
 ```tsootr compile_fail E0604
@@ -573,6 +615,17 @@ struct Dot;
 impl Shape for Dot { fn area(self) -> Int => 0; }
 fn both(x: Shape + Named) -> () {}
 both(Dot);
+```
+
+```tsootr
+trait A { fn a(self) -> Int; }
+trait B { fn b(self) -> Int; }
+struct S {}
+impl A for S { fn a(self) -> Int => 1; }
+impl B for S { fn b(self) -> Int => 2; }
+fn sum(x: A + B) -> Int => x.a() + x.b();
+println(sum(S {}));
+// Output: 3
 ```
 
 Shown by the tests of R0638.
@@ -709,6 +762,21 @@ println(sum([1, 2].iter()));
 ```tsootr compile_fail E0604
 fn sum(own it: Iterator<Item = Int>) -> () {}
 sum(["a"].iter());
+```
+
+```tsootr
+fn first(mut it: Iterator<Item = Int>) -> Int => (it.next() ?? 0) + 1;
+mut it: Iterator<Item = Int> = [7, 8].iter();
+println(first(&it));
+println(first(&it));
+// Output:
+// 8
+// 9
+```
+
+```tsootr compile_fail E0201
+mut it: Iterator<Item = Str> = ["a"].iter();
+val n: Option<Int> = it.next();
 ```
 
 ### R0650 The trait itself declares this associated type `32c4ee34`

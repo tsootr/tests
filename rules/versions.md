@@ -1,55 +1,53 @@
-# Tests for the rules of [versions.md](https://github.com/tsootr/reference/blob/main/versions.md)
+# Tests for the rules about [versions](https://github.com/tsootr/lang/blob/main/docs/rules/30-versions.md)
 
-## Versions
+The rules `R30xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
-### 1. The reference, the standard library and the compiler have one version together. `6193c627`
+## Numbers
+
+### R3001 Everything has one version `f7c4e602`
 
 Tested by `version` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 2. Before 1.0.0, only the last number grows. `5e92d800`
+### R3002 Before 1.0.0, only the last number grows `f2a10d20`
 
 Not testable: it says how later versions are numbered.
 
-### 3. The change log lists each version with its date, and each change under one of four … `e3dfd34d`
+### R3003 The change log names each change `62d2ebc5`
 
 Not testable: it says how the change log is written.
 
-### 4. From 1.0.0 on, all later versions with the same first number accept each program of the … `2a3ed56d`
+### R3004 From 1.0.0 on, a program keeps working `1dd1c3e9`
 
 Not testable: it is a promise about later versions.
 
 ## The core
 
-### 1. The core is what these pages say: names and bindings, expressions, functions, types, … `95eaf382`
+### R3005 What belongs to the core `de303a08`
 
 Not testable: it is a definition.
 
-### 2. These belong to the core as well: the prelude, std/sync, the format of tsootr.toml, the … `dd778dbc`
-
-Not testable: it is a definition.
-
-### 3. These don't belong to the core, also where a page of the core mentions them: `84770ee3`
+### R3006 What doesn't belong to the core `417c43a4`
 
 Not testable: it is a definition.
 
 ## Changes of the core
 
-### 1. The core changes in three ways only: `9a08a8df`
+### R3007 The core changes in three ways `a0dd5e9e`
 
 Tested by `frozen_programs` in `bootstrap/crates/driver/tests/frozen.rs`.
 
-### 2. The core is broken only to remove a mistake of the language that can't be corrected in … `255b319f`
+### R3008 The core is broken only for a mistake in the language `7c98036c`
 
 Not testable: it says how a decision is made.
 
-### 3. A new keyword, or a new name in the prelude, isn't an addition. `1b01c3ab`
+### R3009 A new keyword or prelude name needs an edition `4e86b2c0`
 
 Not testable: it is a promise about later versions.
 
-### 4. A new method of a type or a trait in the prelude is an addition, although a program can … `7de6af61`
+### R3010 A new method in the prelude is an addition `f9c7f614`
 
 Not testable: it says how a change is named.
 
-### 5. A new lint that gives a warning is an addition. `1be9ec21`
+### R3011 A new lint that warns is an addition `5b4f7820`
 
 Not testable: it says how a change is named.

@@ -729,6 +729,10 @@ fn hidden() -> () {}
 struct Key { bytes: [Byte; 32] }
 ```
 
+### R1364 A function for a GPU has a mark `7c912a6c`
+
+Planned.
+
 ## Attributes of derives
 
 ### R1353 A derive names its attributes in `attrs` `8712ae3d`

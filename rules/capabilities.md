@@ -299,6 +299,20 @@ call(P { n: 3 });
 // Output: 3
 ```
 
+```tsootr
+struct Temp { name: Str }
+impl Drop for Temp with Stdio { fn drop(mut self) -> () { println("end {self.name}"); } }
+{ val _t = Temp { name: "a" }; println("in"); }
+// Output:
+// in
+// end a
+```
+
+```tsootr compile_fail E1001
+struct Temp { name: Str }
+impl Drop for Temp { fn drop(mut self) -> () { println("end {self.name}"); } }
+```
+
 ### R1021 A function without `self` can't use them `6ea71712`
 
 ```tsootr compile_fail E1001
