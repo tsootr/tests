@@ -36,9 +36,9 @@ Tested by `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
 
 Tested by `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 5. *Planned*: gdb works as described below, but shows more variables as <optimized out>. `31f12d38`
+### 5. gdb works as described below, but shows more variables as <optimized out>. `eb55eabe`
 
-Planned: with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Tested by `a_release_build` in `bootstrap/crates/driver/tests/debugger.rs`.
 
 ## Debugging
 
