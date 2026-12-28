@@ -67,7 +67,7 @@ using Nothing = 3 {}
 fn f() -> () with Nowhere {}
 ```
 
-### R1004 `Std` stands for every standard capability `5cab607c`
+### R1004 `Std` stands for every standard capability `ac0047e9`
 
 ```tsootr
 fn all() -> () with Std { println(fs.exists("no/such/file")); println(env.var("NO_SUCH_VARIABLE_1") is none); }
@@ -78,6 +78,22 @@ one();
 // all
 // false
 // true
+```
+
+```tsootr
+import std/os;
+import std/os.{Command, ProcessError};
+fn starts() -> Int fails ProcessError with os.Programs => try Command.new("true").status();
+fn any() -> Int fails ProcessError with Std => try starts();
+```
+
+```tsootr compile_fail E1001
+import std/os.{Command, ProcessError};
+fn starts() -> Int fails ProcessError with Process => try Command.new("true").status();
+```
+
+```tsootr compile_fail E0124
+fn f() -> () with Programs {}
 ```
 
 ### R1005 `Gpu`, `Log` and `Metrics` aren't finished `31799573`
@@ -638,12 +654,17 @@ fn main() -> () with Stdio { println(1); }
 
 Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
 
-### R1040 The implementations of the system are named only where the capability is real `d9b9d0bf`
+### R1040 The implementations of the system are named only where the capability is real `e27dcfb5`
 
 ```tsootr compile_fail E1001
 import std/fs.{SystemFs};
 fn real() -> SystemFs with Fs => SystemFs;
 fn main() -> () { _ = real(); }
+```
+
+```tsootr compile_fail E1001
+import std/os.{Programs, SystemPrograms};
+fn real() -> SystemPrograms with Programs => SystemPrograms;
 ```
 
 ```tsootr
@@ -675,6 +696,10 @@ Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli
 ### R1044 System code and C aren't checked `672e7c38`
 
 Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### R1048 A program that is started isn't limited `a3b9b72f`
+
+Tested by `no_capability_limits_a_program` in `bootstrap/crates/driver/tests/network.rs`.
 
 ### R1045 Capabilities are checked only during compilation `397d8ca5`
 
