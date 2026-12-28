@@ -1,8 +1,10 @@
-# Tests for the rules of [memory.md](https://github.com/tsootr/reference/blob/main/memory.md)
+# Tests for the rules about [memory](https://github.com/tsootr/lang/blob/main/docs/rules/README.md)
+
+The rules `R03xx` and `R20xx`. An entry is found by the number of its rule. The word at its end is made from the text of the rule, without the lines `Why:` and `See:`. When the rule changes, the word doesn't fit any more, and the tests are looked at again.
 
 ## Values
 
-### 1. Every variable owns its value. `57569477`
+### R0301 Every variable owns its value `c5d07690`
 
 ```tsootr
 val a = [1];
@@ -19,7 +21,7 @@ println("{grow(a.copy())} {a} {s} {t}");
 // [1, 9] [1] x xy
 ```
 
-### 2. A program can't take the address of a value, and there is no pointer arithmetic. `0cbdd882`
+### R0302 A value has no address `cd6b73c5`
 
 ```tsootr compile_fail E0211
 val x = 1;
@@ -31,7 +33,7 @@ val x = 1;
 println(*x);
 ```
 
-### 3. Functions return owned values. `643f0b85`
+### R0303 A function returns an owned value `1ead80bc`
 
 ```tsootr compile_fail E0303
 struct User { tags: List<Str> }
@@ -48,28 +50,17 @@ println(same([1]));
 // Output: [1]
 ```
 
-## Plain types and copies
+```tsootr compile_fail E0303
+fn f(xs: List<List<Int>>) -> List<Int> => xs[0];
+```
 
-### 1. These types are Plain: the number types, Bool, Char, Duration, Time, (), tuples and … `e425a865`
+## Copies
+
+### R0304 The plain types `6cbdae00`
 
 ```tsootr compile_fail E0604
 fn plain<T: Plain>(x: T) -> () {}
 plain("text");
-```
-
-```tsootr compile_fail E0604
-@derive(Plain) struct G<T> { v: T }
-fn plain<T: Plain>(x: T) -> () {}
-plain(G { v: "text" });
-```
-
-```tsootr compile_fail E0609
-@derive(Plain) struct P { name: Str }
-```
-
-```tsootr compile_fail E0609
-struct P { x: Int }
-impl Plain for P {}
 ```
 
 ```tsootr
@@ -83,7 +74,56 @@ plain(P { x: 1, y: 2.0 }); plain(E.B(1)); plain(E.A); plain(G { v: 1 }); plain(a
 plain(1); plain(2.5); plain(true); plain('c'); plain(()); plain((1, 'c'));
 ```
 
-### 2. A value of a Plain type is copied implicitly wherever it is used. `c8103233`
+### R0305 A plain type has only plain fields `c9a2a596`
+
+```tsootr compile_fail E0609
+@derive(Plain) struct P { name: Str }
+```
+
+### R0306 A plain type keeps no capability `cf4210ab`
+
+```tsootr compile_fail E0609
+capability trait Log { fn line(self) -> (); }
+trait Go { fn go(self) -> (); }
+@derive(Plain) struct P { x: Int }
+impl Go for P with Log { fn go(self) -> () { Log.line(); } }
+```
+
+```tsootr
+trait Go { fn go(self) -> Int; }
+@derive(Plain) struct P { x: Int }
+impl Go for P { fn go(self) -> Int => self.x; }
+val p = P { x: 1 };
+val q = p;
+println(p.go() + q.go());
+// Output: 2
+```
+
+### R0307 A generic type is plain when its fields are `63c5ec4f`
+
+```tsootr compile_fail E0604
+@derive(Plain) struct G<T> { v: T }
+fn plain<T: Plain>(x: T) -> () {}
+plain(G { v: "text" });
+```
+
+```tsootr
+@derive(Plain) struct G<T> { v: T }
+fn twice<T: Plain>(x: T) -> (T, T) => (x, x);
+println(twice(G { v: 1 }).1.v);
+// Output: 1
+```
+
+Shown by the tests of R0304.
+
+### R0308 `Plain` can't be implemented by hand `29c7fc2a`
+
+```tsootr compile_fail E0609
+struct P { x: Int }
+impl Plain for P {}
+```
+
+### R0309 A plain value is copied wherever it is used `5bc1fc6e`
 
 ```tsootr
 @derive(Plain, Debug) struct P { x: Int }
@@ -97,6 +137,8 @@ q.x = 2;
 println("{p.x} {q.x} {dup(p).x}");
 // Output: 1 2 1
 ```
+
+### R0310 What is copied implicitly is copied before a call changes its origin `a57d8457`
 
 ```tsootr
 struct Grid { cells: List<Int>, best: [Int; 2], last: Int }
@@ -122,58 +164,12 @@ println(n);
 // 70
 ```
 
-Another value is lent, so it can't come from the variable that the call changes.
-
 ```tsootr compile_fail E0310
 struct Log { name: List<Int>, lines: List<List<Int>> }
 impl Log {
     fn add(mut self, line: List<Int>) -> () { self.lines.push(line.copy()); }
     fn begin(mut self) -> () { self.add(self.name); }
 }
-```
-
-### 3. @derive(Plain) on a type larger than 64 bytes is rejected (lint large-plain). `5a20a037`
-
-Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
-
-### 4. Any other value is duplicated only by calling .copy(), which exists when the type … `6c1d460f`
-
-```tsootr compile_fail E0302
-@derive(Copy) struct Names { all: List<Str> }
-val a = Names { all: ["x"] };
-val b = a;
-println(a.all.len() + b.all.len());
-```
-
-```tsootr
-@derive(Copy) struct Names { all: List<Str> }
-val a = Names { all: ["x"] };
-val b = a.copy();
-println(a.all.len() + b.all.len());
-// Output: 2
-```
-
-```tsootr compile_fail E0604
-import std/sync.{Mutex};
-fn dup<T: Copy>(x: T) -> T => x.copy();
-_ = dup(Mutex.new(1));
-```
-
-### 5. A Str, a Bytes, an Rc or an Arc is copied implicitly too, wherever a use needs ownership … `5f897bad`
-
-```tsootr
-fn take<T>(own x: T) -> () {}
-val s = "text";
-val r = Rc.new([1]);
-val a = Arc.new([1]);
-val o = some("text");
-val t = ("text", 1);
-val b = "text".to_bytes();
-take(s); take(r); take(a); take(o); take(t); take(b);
-mut u = s;
-u.push_str("!");
-println("{s} {u} {r.count()} {a.count()} {o ?? ""} {t.0} {b.len()}");
-// Output: text text! 1 1 text text 4
 ```
 
 ```tsootr
@@ -193,17 +189,106 @@ impl Log {
         self.show(self[4]);
     }
 }
-fn both(mut a: Str, b: Str) -> () { a = "<"; a += b; }
+fn joined(mut a: Str, b: Str) -> () { a = "<"; a += b; }
 mut log = Log { name: "a", last: "z", lines: [] };
 log.all();
 println("{log.lines} {log.name}");
 mut s = "text";
-both(&s, s);
+joined(&s, s);
 println(s);
 // Output:
 // [a, a!, z, new, a, a] gone
 // <text
 ```
+
+### R0311 A plain type implements `Copy` `323bbc24`
+
+Shown by the tests of R0309.
+
+### R0312 A plain type has at most 64 bytes `143e4eee`
+
+Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### R0313 Other values are copied only by `.copy()` `868dd620`
+
+```tsootr compile_fail E0302
+@derive(Copy) struct Names { all: List<Str> }
+val a = Names { all: ["x"] };
+val b = a;
+println(a.all.len() + b.all.len());
+```
+
+```tsootr
+@derive(Copy) struct Names { all: List<Str> }
+val a = Names { all: ["x"] };
+val b = a.copy();
+println(a.all.len() + b.all.len());
+// Output: 2
+```
+
+### R0314 A unique resource can't be copied `1f7acd99`
+
+```tsootr compile_fail E0604
+import std/sync.{Mutex};
+fn dup<T: Copy>(x: T) -> T => x.copy();
+_ = dup(Mutex.new(1));
+```
+
+```tsootr compile_fail E0604
+import std/fs.{File};
+fn dup<T: Copy>(x: T) -> T => x.copy();
+fn f(own x: File) -> File => dup(x);
+```
+
+```tsootr compile_fail E0604
+import std/net.{TcpStream};
+fn dup<T: Copy>(x: T) -> T => x.copy();
+fn f(own x: TcpStream) -> TcpStream => dup(x);
+```
+
+```tsootr compile_fail E0604
+fn dup<T: Copy>(x: T) -> T => x.copy();
+scope { val t = spawn { 1 }; _ = dup(t); }
+```
+
+### R0315 Texts and shared values are copied implicitly `e9d2cc2e`
+
+```tsootr
+fn take<T>(own x: T) -> () {}
+val s = "text";
+val r = Rc.new([1]);
+val a = Arc.new([1]);
+val o = some("text");
+val t = ("text", 1);
+val b = "text".to_bytes();
+take(s); take(r); take(a); take(o); take(t); take(b);
+mut u = s;
+u.push_str("!");
+println("{s} {u} {r.count()} {a.count()} {o ?? ""} {t.0} {b.len()}");
+// Output: text text! 1 1 text text 4
+```
+
+```tsootr
+fn eat(own s: Str) -> () {}
+val s = "a";
+eat(s);
+println(s);
+// Output: a
+```
+
+### R0316 An `Option` or a tuple is copied implicitly like its parts `da911fdd`
+
+Shown by the tests of R0315.
+
+### R0317 An implicit copy shares what is on the heap `a01cc870`
+
+Not testable: a program sees no difference, except in the time that it takes.
+
+### R0318 A shared text is copied when an owner changes it `cfd34fb1`
+
+Shown by the tests of R0315.
+
+### R0319 No other type is copied implicitly `8d2436a1`
 
 ```tsootr compile_fail E0302
 @derive(Copy) struct User { name: Str }
@@ -213,9 +298,11 @@ take(u);
 take(u);
 ```
 
+Shown by the tests of R0304.
+
 ## Moves
 
-### 1. Where ownership is needed (a binding, an own parameter, a struct field, a return value, … `062c44ac`
+### R0320 The last use of a variable moves its value `653ac453`
 
 ```tsootr
 struct D(Str);
@@ -233,6 +320,8 @@ println(take(D("b")));
 // a
 // b
 ```
+
+### R0321 A borrow that lasts counts as a use until it ends `b02ac5aa`
 
 ```tsootr
 fn length(own s: Str) -> Int => s.len();
@@ -255,7 +344,24 @@ scope {
 }
 ```
 
-### 2. A use that needs ownership and is not the last use of the variable is an error, unless … `3303e4b7`
+```tsootr
+fn shout(own s: Str) -> Str => s + "!";
+val s = "a";
+val xs = ["b"];
+for x in xs { println(shout(s) + x); }
+println(s);
+// Output:
+// a!b
+// a
+```
+
+```tsootr compile_fail E0310
+fn eat(own xs: List<Int>) -> () {}
+val xs = [1];
+for x in xs { eat(xs); break; }
+```
+
+### R0322 An earlier use can't take a value that can be copied `1dde0aa6`
 
 ```tsootr compile_fail E0302
 fn take(own xs: List<Int>) -> () {}
@@ -263,6 +369,10 @@ val xs = [1];
 take(xs);
 println(xs.len());
 ```
+
+Shown by the tests of R0313.
+
+### R0323 A value that can't be copied is moved by its first owner `2241f26a`
 
 ```tsootr compile_fail E0301
 struct D(Str);
@@ -272,15 +382,7 @@ take(d);
 println(d.0);
 ```
 
-```tsootr
-fn take(own s: Str) -> () {}
-val s = "a";
-take(s);
-println(s);
-// Output: a
-```
-
-### 3. In a loop, the uses of the next pass come after those of this one. `b651cf24`
+### R0324 In a loop, the next pass comes later `7f66a716`
 
 ```tsootr compile_fail E0301
 struct D(Str);
@@ -300,7 +402,13 @@ println("");
 // Output: abc
 ```
 
-### 4. A value moved in one branch of an if or match counts as moved after it. `08141908`
+```tsootr compile_fail E0302
+fn take(own xs: List<Int>) -> () {}
+val xs = [1];
+for _ in 0..2 { take(xs); }
+```
+
+### R0325 A value moved in one branch is moved after it `7f91a7ac`
 
 ```tsootr compile_fail E0301
 struct D(Str);
@@ -327,7 +435,7 @@ fn f(own d: D, c: Bool) -> () { if c { take(d); } else { take(d); } }
 f(D("a"), true);
 ```
 
-### 5. Only an owner can give a value away. `4c023e59`
+### R0326 Only an owner can give a value away `77b8535e`
 
 ```tsootr compile_fail E0303
 struct D(Str);
@@ -370,15 +478,7 @@ fn run(f: fn() -> ()) -> () { f(); }
 fn f(own d: D) -> () { run(fn() => take(d)); }
 ```
 
-```tsootr compile_fail E0303
-struct D(Str);
-fn make() -> D => D("new");
-fn f(mut d: D) -> D {
-    val old = d;
-    d = make();
-    old
-}
-```
+### R0327 A `mut` parameter can be moved out when it gets a new value `435a8ab4`
 
 ```tsootr
 struct D(Str);
@@ -390,7 +490,24 @@ println("{old.0} {d.0} {text(["a"])}");
 // Output: old new a
 ```
 
-### 6. A field of an owned struct or tuple can be moved on its own. `fc336876`
+```tsootr compile_fail E0303
+struct D(Str);
+fn f(mut d: D, c: Bool) -> D { val old = d; if c { d = D("new"); } old }
+```
+
+### R0328 The new value comes before anything that can panic `37c526e6`
+
+```tsootr compile_fail E0303
+struct D(Str);
+fn make() -> D => D("new");
+fn f(mut d: D) -> D {
+    val old = d;
+    d = make();
+    old
+}
+```
+
+### R0329 A field can be moved on its own `15e80bcb`
 
 ```tsootr
 struct D(Str);
@@ -410,6 +527,8 @@ println(t.1.0);
 // y
 ```
 
+### R0330 A value with a moved field isn't usable as a whole `4c121eee`
+
 ```tsootr compile_fail E0301
 struct D(Str);
 struct Pair { a: D, b: D }
@@ -420,15 +539,17 @@ take(p.a);
 whole(p);
 ```
 
+Shown by the tests of R0329.
+
+### R0331 A field can't be moved out of a type with `Drop` `414c703e`
+
 ```tsootr compile_fail E0303
 struct D(List<Int>);
 impl Drop for D { fn drop(mut self) -> () {} }
 fn f(own d: D) -> List<Int> => d.0;
 ```
 
-## Moves out of patterns
-
-### 1. A match, an is test or a destructuring binding borrows the value it looks at, and its … `e2cdb828`
+### R0332 A pattern borrows the value it looks at `ee0928cc`
 
 ```tsootr
 struct D(Str);
@@ -446,7 +567,7 @@ println("{o is some(_)} {t.0.0}");
 // true b
 ```
 
-### 2. When that value is a temporary, or a variable that is owned and not used later, the parts … `379a57b3`
+### R0333 A pattern moves the parts that are needed `ad70c333`
 
 ```tsootr
 struct D(Str);
@@ -478,7 +599,27 @@ match o { some(d) => take(d), none => {} }
 println(o is none);
 ```
 
-### 3. A guard only borrows the variables of its pattern: moving one is an error (E0303). `9acd3987`
+### R0334 The parts that a pattern doesn't move are destroyed later `fc103c3b`
+
+```tsootr
+struct D(Str);
+impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
+fn take(own d: D) -> () with Stdio { println("take {d.0}"); }
+fn main() -> () {
+    val p = (D("a"), D("b"));
+    match p { (a, b) => take(a) }
+    println("end");
+}
+// Output:
+// take a
+// drop a
+// end
+// drop b
+```
+
+Shown by the tests of R0333.
+
+### R0335 A guard only borrows the variables of its pattern `8ce91d5c`
 
 ```tsootr compile_fail E0303
 struct D(Str);
@@ -496,9 +637,42 @@ println(f(some(D("a"))) + " " + f(some(D("b"))));
 // Output: a other b
 ```
 
-## Parameter conventions
+## Parameters
 
-### 1. A mut argument is a place the caller may mutate: a mut variable, a mut or own parameter, … `a64fe707`
+### R0336 A parameter borrows by default `2ccf1a95`
+
+```tsootr compile_fail E0120
+fn f(n: Int) -> () { n = 2; }
+```
+
+### R0337 A `mut` parameter changes the caller's variable `2116eea1`
+
+```tsootr
+fn set(mut n: Int) -> () { n = 5; }
+mut n = 1;
+set(&n);
+println(n);
+// Output: 5
+```
+
+### R0338 An `own` parameter takes the value `d8ab391d`
+
+```tsootr
+fn count(own xs: List<Int>) -> Int => xs.len();
+val xs = [1, 2];
+println(count(xs.copy()) + count(xs));
+// Output: 4
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+val d = D("a");
+take(d);
+take(d);
+```
+
+### R0339 The argument of a `mut` parameter is a place that can change `9c5c795c`
 
 ```tsootr
 struct P { n: Int }
@@ -514,6 +688,26 @@ println("{on(&k, 1)} {k} {p.n} {xs}");
 
 ```tsootr compile_fail E0211
 fn add(mut n: Int) -> () { n += 1; }
+add(&(1 + 2));
+```
+
+```tsootr compile_fail E0120
+fn add(mut n: Int) -> () { n += 1; }
+val n = 1;
+add(&n);
+```
+
+```tsootr
+fn up(mut n: Int) -> () { n += 1; }
+fn f(own n: Int) -> Int { up(&n); n }
+println(f(1));
+// Output: 2
+```
+
+### R0340 `&` stands before the argument of a `mut` parameter, and only there `99b51ea0`
+
+```tsootr compile_fail E0211
+fn add(mut n: Int) -> () { n += 1; }
 mut n = 1;
 add(n);
 ```
@@ -524,16 +718,7 @@ mut n = 1;
 see(&n);
 ```
 
-```tsootr compile_fail E0211
-fn add(mut n: Int) -> () { n += 1; }
-add(&(1 + 2));
-```
-
-```tsootr compile_fail E0120
-fn add(mut n: Int) -> () { n += 1; }
-val n = 1;
-add(&n);
-```
+### R0341 A `mut` argument is never converted `8688c72c`
 
 ```tsootr compile_fail E0201
 fn clear(mut o: Option<Int>) -> () { o = none; }
@@ -541,7 +726,7 @@ mut n = 1;
 clear(&n);
 ```
 
-### 2. An own parameter is a variable the callee owns. `71c0961c`
+### R0342 An `own` parameter is a variable of the function `52efb8ac`
 
 ```tsootr
 struct D(Str);
@@ -563,7 +748,7 @@ fn main() -> () {
 // drop d
 ```
 
-### 3. & is written only before such an argument, in match &place and in &place is pattern. `c575400b`
+### R0343 `&` has no other meaning `58ccc81b`
 
 ```tsootr compile_fail E0211
 val x = 1;
@@ -578,7 +763,7 @@ println(o ?? 0);
 // Output: 3
 ```
 
-### 4. A method receiver takes the convention of its self parameter; the & is implied. `e1f4056a`
+### R0344 A receiver has the convention of `self` `25a80147`
 
 ```tsootr
 struct C { n: Int }
@@ -589,6 +774,8 @@ println("{c.get()} {c.end()}");
 // Output: 2 2
 ```
 
+### R0345 A `mut self` method needs a receiver that can change `f454c8e3`
+
 ```tsootr compile_fail E0120
 val xs = [1];
 xs.push(2);
@@ -598,7 +785,7 @@ xs.push(2);
 fn f(xs: List<Int>) -> () { xs.push(1); }
 ```
 
-### 5. An argument of a default parameter is borrowed also when it converts to a trait type, to … `36ab56ae`
+### R0346 A default argument is borrowed also when it is converted `45ae3e13`
 
 ```tsootr
 trait Named { fn name(self) -> Str; }
@@ -621,7 +808,11 @@ println(f());
 
 ## Borrows
 
-### 1. A borrow is the access a parameter, a for loop, a closure or a projection has to a value … `d1b8f347`
+### R0347 What borrows a value `03e7ace6`
+
+Not testable: a definition.
+
+### R0348 A borrow ends with the code that made it `5f084219`
 
 ```tsootr
 struct D { n: Int }
@@ -634,7 +825,7 @@ println("{sum} {run(fn() => ds.len())} {see(ds[0])} {ds.len()}");
 // Output: 3 2 1 2
 ```
 
-### 2. A borrow lasts at most for the call, the loop or the block that created it. `16af0cb0`
+### R0349 A borrow can't be stored `33b4ef8e`
 
 ```tsootr compile_fail E0303
 struct D(Str);
@@ -657,9 +848,31 @@ struct D(List<Int>);
 fn f(d: D) -> fn() -> Int => fn() => d.0.len();
 ```
 
+```tsootr
+fn run(f: fn() -> Int) -> Int => f();
+fn f(xs: List<Int>) -> Int => run(fn() => xs.len());
+println(f([1, 2]));
+// Output: 2
+```
+
+### R0379 A call that borrows a value can't also take it `89668506`
+
+```tsootr compile_fail E0302
+fn both(a: List<Int>, own b: List<Int>) -> () {}
+val xs = [1];
+both(xs, xs);
+```
+
+```tsootr
+fn both(a: Str, own b: Str) -> Str => a + b;
+val s = "a";
+println(both(s, s));
+// Output: aa
+```
+
 ## Projections
 
-### 1. A field access v.f and an index vi] or vkey] produce a projection: a borrow of part of v. `f45c17a6`
+### R0350 A field or an element is a borrow of a part `b2718b39`
 
 ```tsootr
 struct P { xs: List<Int> }
@@ -672,7 +885,7 @@ println("{p.xs} {p.xs[0]} {m["a"] is some(_)}");
 // Output: [2, 9] 2 true
 ```
 
-### 2. A projection is used like a borrow: read, passed with & as a mut argument, iterated with … `ad4848a6`
+### R0351 A projection is used like a borrow `a46da7da`
 
 ```tsootr
 struct P { n: Int, xs: List<Int> }
@@ -687,7 +900,7 @@ println("{p.n} {p.xs}");
 // Output: 7 [20, 7]
 ```
 
-### 3. The entry mk] of a map may be missing, so it is a borrow only where it is looked at: in … `5210e1e4`
+### R0352 The entry of a map is borrowed where it is only looked at `a052777c`
 
 ```tsootr
 struct D { name: Str, tags: List<Int> }
@@ -706,16 +919,11 @@ println("{copy ?? []} {n.len()}");
 // [1] 1
 ```
 
-```tsootr compile_fail E0604
-struct D { name: Str }
-val m = ["a": D { name: "x" }];
-val d = m["a"];
-```
+### R0353 The entry of a map can be changed in place `2dcb511c`
 
-```tsootr compile_fail E0120
-mut m = ["a": 1];
-match m["a"] { o => { o = none; } }
-```
+Shown by the tests of R0352.
+
+### R0354 A map is borrowed as long as its entry is used `f1eb282f`
 
 ```tsootr compile_fail E0310
 struct D { name: Str }
@@ -726,7 +934,35 @@ if m["a"] is some(d) {
 }
 ```
 
-### 4. A subscript declaration in an impl block defines a projection for a type, with yield in … `71027ce7`
+```tsootr compile_fail E0310
+mut m = ["a": [1]];
+if &m["a"] is some(mut v) { m.clear(); v.push(1); }
+```
+
+### R0355 Everywhere else the entry of a map is a copy `e284e034`
+
+```tsootr compile_fail E0604
+struct D { name: Str }
+val m = ["a": D { name: "x" }];
+val d = m["a"];
+```
+
+Shown by the tests of R0352.
+
+### R0356 A name for the whole entry gets a copy `b53e18aa`
+
+```tsootr compile_fail E0120
+mut m = ["a": 1];
+match m["a"] { o => { o = none; } }
+```
+
+```tsootr
+mut m = ["a": 1];
+match m["a"] { o => { m.clear(); println(o); } }
+// Output: some(1)
+```
+
+### R0357 A `subscript` defines a projection `2b9c7cae`
 
 ```tsootr
 struct Grid { cells: List<Int>, w: Int }
@@ -737,6 +973,32 @@ g[0, 0] += 1;
 println("{g[1, 1]} {g.cells}");
 // Output: 9 [2, 2, 3, 9]
 ```
+
+### R0358 A `subscript` has a parameter besides `self` `eafe4d65`
+
+```tsootr compile_fail E0212
+struct A { n: Int }
+impl A { subscript(self) -> Int { yield self.n; } }
+```
+
+### R0359 The number of values chooses the `subscript` `e9c53b88`
+
+```tsootr
+struct Plane { cells: List<Int>, width: Int }
+impl Plane { subscript (self, i: Int) -> Int { yield self.cells[i]; } }
+impl Plane { subscript (self, x: Int, y: Int) -> Int { yield self.cells[y * self.width + x]; } }
+mut p = Plane { cells: [1, 2, 3, 4], width: 2 };
+p[1, 1] = 9;
+println("{p[2]} {p[1, 1]} {p[3]}");
+// Output: 3 9 9
+```
+
+```tsootr compile_fail E1210
+struct A { n: Int }
+impl A { subscript (self, i: Int) -> Int { yield self.n; } subscript (self, s: Str) -> Int { yield self.n; } }
+```
+
+### R0360 A `subscript` lends a part of a parameter `287cdb74`
 
 ```tsootr compile_fail E0212
 struct A { n: Int }
@@ -753,12 +1015,12 @@ struct A { n: Int }
 impl A { subscript(self, i: Int) -> Int { val x = self.n; yield x; } }
 ```
 
-```tsootr compile_fail E0120
-struct A { n: Int }
-impl A { subscript(self, i: Int) -> Int { yield self.n; } }
-val a = A { n: 1 };
-a[0] = 2;
+```tsootr compile_fail E0212
+struct A { m: Map<Int, Int> }
+impl A { subscript(self, i: Int) -> Option<Int> { yield self.m[i]; } }
 ```
+
+### R0361 A name of a pattern stands for the part that it names `ccdf3e6c`
 
 ```tsootr
 struct A { slots: List<Option<Int>>, names: Map<Str, Str> }
@@ -778,15 +1040,25 @@ struct A { n: Option<Int> }
 impl A { subscript(self, i: Int) -> Int { if self.n is some(mut v) { yield v; } else { panic(""); } } }
 ```
 
-```tsootr compile_fail E0212
-struct A { m: Map<Int, Int> }
-impl A { subscript(self, i: Int) -> Option<Int> { yield self.m[i]; } }
+```tsootr
+struct Maybe { o: Option<List<Int>> }
+impl Maybe { subscript(self, i: Int) -> Int { match self.o { some(xs) => { yield xs[i]; } none => panic("") } } }
+mut a = Maybe { o: some([1, 2]) };
+a[0] = 9;
+println(a.o);
+// Output: some([9, 2])
 ```
 
-```tsootr compile_fail E0212
+### R0362 What a `subscript` lends can change when its base can `e4d3e622`
+
+```tsootr compile_fail E0120
 struct A { n: Int }
-impl A { subscript(self) -> Int { yield self.n; } }
+impl A { subscript(self, i: Int) -> Int { yield self.n; } }
+val a = A { n: 1 };
+a[0] = 2;
 ```
+
+### R0363 A `subscript` lends no right that it doesn't have `4eb736b2`
 
 ```tsootr compile_fail E0120
 struct A { n: Int }
@@ -803,54 +1075,7 @@ mut a = A { xs: Rc.new([1]) };
 a[0] = 2;
 ```
 
-```tsootr
-struct Plane { cells: List<Int>, width: Int }
-impl Plane { subscript (self, i: Int) -> Int { yield self.cells[i]; } }
-impl Plane { subscript (self, x: Int, y: Int) -> Int { yield self.cells[y * self.width + x]; } }
-mut p = Plane { cells: [1, 2, 3, 4], width: 2 };
-p[1, 1] = 9;
-println("{p[2]} {p[1, 1]} {p[3]}");
-// Output: 3 9 9
-```
-
-```tsootr compile_fail E1210
-struct A { n: Int }
-impl A { subscript (self, i: Int) -> Int { yield self.n; } subscript (self, s: Str) -> Int { yield self.n; } }
-```
-
-### 5. A subscript runs exactly one yield on every path to its end; a path that panics needs … `c73c9d9b`
-
-```tsootr
-struct Key(Int);
-impl Drop for Key with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
-struct Shelf { items: List<Str> }
-impl Shelf { subscript (self, key: Key) -> Str { yield self.items[key.0]; } }
-val s = Shelf { items: ["zero", "one"] };
-println(s[Key(1)]);
-// Output:
-// one
-// drop 1
-```
-
-```tsootr
-struct Tells { n: Int, after: Cell<Int> }
-impl Tells { subscript (self, i: Int) -> Int { yield self.n; if i == 0 { return; } _ = self.after.replace(i); } }
-val t = Tells { n: 3, after: Cell.new(7) };
-println(t[0]);
-println(t.after.replace(7));
-println(t[1]);
-println(t.after.replace(7));
-// Output:
-// 3
-// 7
-// 3
-// 1
-```
-
-```tsootr compile_fail E0201
-struct A { n: Int }
-impl A { subscript(self, i: Int) -> Int { yield self.n; return 5; } }
-```
+### R0364 A `subscript` yields exactly once `1ac08006`
 
 ```tsootr compile_fail E0212
 struct A { n: Int }
@@ -867,15 +1092,23 @@ struct A { n: Int }
 impl A { subscript(self, i: Int) -> Int { yield self.n; yield self.n; } }
 ```
 
-```tsootr compile_fail E0212
-struct A { n: Int }
-impl A { subscript(self, i: Int) -> Int { val f = fn() { yield self.n; }; } }
+Shown by the tests of R0367.
+
+### R0365 What a `subscript` borrows exists until the access ends `29664901`
+
+```tsootr
+struct Key(Int);
+impl Drop for Key with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
+struct Shelf { items: List<Str> }
+impl Shelf { subscript (self, key: Key) -> Str { yield self.items[key.0]; } }
+val s = Shelf { items: ["zero", "one"] };
+println(s[Key(1)]);
+// Output:
+// one
+// drop 1
 ```
 
-```tsootr compile_fail E0212
-struct A { n: Int }
-impl A { subscript(self, i: Int) -> Int { defer { yield self.n; } } }
-```
+### R0366 An access that only gives copies ends early `a10c80c0`
 
 ```tsootr
 struct A { slots: List<Option<Int>> }
@@ -889,6 +1122,8 @@ first(&a);
 println(a.slots);
 // Output: [some(1), some(2)]
 ```
+
+### R0367 The code after `yield` runs when the access ends `49e0ee6b`
 
 ```tsootr
 type Log = Rc<Cell<List<Str>>>;
@@ -917,9 +1152,53 @@ fn main() -> () {
 // [before, use, after, before, use, after]
 ```
 
+### R0368 `return` in a `subscript` gives no value `b3a97eb4`
+
+```tsootr
+struct Tells { n: Int, after: Cell<Int> }
+impl Tells { subscript (self, i: Int) -> Int { yield self.n; if i == 0 { return; } _ = self.after.replace(i); } }
+val t = Tells { n: 3, after: Cell.new(7) };
+println(t[0]);
+println(t.after.replace(7));
+println(t[1]);
+println(t.after.replace(7));
+// Output:
+// 3
+// 7
+// 3
+// 1
+```
+
+```tsootr compile_fail E0201
+struct A { n: Int }
+impl A { subscript(self, i: Int) -> Int { yield self.n; return 5; } }
+```
+
+### R0369 `yield` stands in the `subscript` itself `e018167b`
+
+```tsootr compile_fail E0212
+struct A { n: Int }
+impl A { subscript(self, i: Int) -> Int { val f = fn() { yield self.n; }; } }
+```
+
+```tsootr compile_fail E0212
+struct A { n: Int }
+impl A { subscript(self, i: Int) -> Int { defer { yield self.n; } } }
+```
+
+```tsootr compile_fail E0212
+struct A { n: Int }
+impl A { subscript(self, i: Int) -> Int { fn g() -> () { yield 1; } yield self.n; } }
+```
+
+```tsootr compile_fail E0212
+struct A { n: Int }
+impl A { subscript(self, i: Int) -> Int { scope { spawn { yield self.n; }; } } }
+```
+
 ## Exclusivity
 
-### 1. While a value is borrowed mut, no other access to it, reading or writing, overlaps that … `9ff280a4`
+### R0370 What is borrowed to change has no other access `9218df54`
 
 ```tsootr compile_fail E0310
 fn both(mut a: List<Int>, b: List<Int>) -> () {}
@@ -932,7 +1211,9 @@ mut xs = [1];
 for mut x in xs { x += xs.len(); }
 ```
 
-### 2. While a value is borrowed read-only, it isn't mutated (E0310). `cd91ae63`
+Shown by the tests of R0310.
+
+### R0371 What is borrowed to read doesn't change `b47a3a98`
 
 ```tsootr compile_fail E0310
 mut xs = [1];
@@ -949,7 +1230,7 @@ println(xs);
 // [1, 2]
 ```
 
-### 3. Passing the same variable to two mut parameters of one call is an error (E0311). `ce9f6143`
+### R0372 A call can't get the same variable twice to change it `f4968e43`
 
 ```tsootr compile_fail E0311
 fn both(mut a: Int, mut b: Int) -> () {}
@@ -957,7 +1238,7 @@ mut n = 1;
 both(&n, &n);
 ```
 
-### 4. Different fields of a struct are separate values: they may be borrowed independently. `2ae157d1`
+### R0373 Different fields are different values `6db91318`
 
 ```tsootr
 struct P { a: Int, b: Int }
@@ -968,13 +1249,15 @@ println("{p.a} {p.b}");
 // Output: 2 1
 ```
 
+### R0374 Two elements of a collection count as the same value `6a9334b7`
+
 ```tsootr compile_fail E0311
 fn both(mut a: Int, mut b: Int) -> () {}
 mut xs = [1, 2];
 both(&xs[0], &xs[1]);
 ```
 
-### 5. These checks are made during compilation, within one function. `10ac668f`
+### R0375 Exclusivity is checked within one function `4960fc0a`
 
 ```tsootr
 fn grow(mut xs: List<Int>, own n: Int) -> () { xs.push(n); }
@@ -991,9 +1274,58 @@ fn never_called() -> () {
 }
 ```
 
+```tsootr
+fn longer(mut xs: List<Int>) -> () { xs.push(1); }
+mut xs = [1];
+mut ys = [2];
+for x in xs { longer(&ys); }
+println(ys);
+// Output: [2, 1]
+```
+
+## Initialisation
+
+### R0376 A variable has a value before every use `3d251ba4`
+
+```tsootr compile_fail E0304
+val x: Int;
+println(x);
+```
+
+```tsootr compile_fail E0304
+fn f(c: Bool) -> Int { val x: Int; if c { x = 1; } x }
+```
+
+### R0377 A declaration without a value is assigned once `995d639a`
+
+```tsootr compile_fail E0304
+val x: Int;
+x = 1;
+x = 2;
+println(x);
+```
+
+```tsootr
+fn f(c: Bool) -> Int { val x: Int; if c { x = 1; } else { x = 2; } x }
+println(f(true) + f(false));
+// Output: 3
+```
+
+### R0378 No type has an implicit zero value `0bf4631a`
+
+```tsootr compile_fail E0210
+struct P { x: Int, y: Int }
+val p = P { x: 1 };
+```
+
+```tsootr compile_fail E0304
+mut n: Int;
+n += 1;
+```
+
 ## Destruction
 
-### 1. When a variable goes out of scope and still owns its value, the value is destroyed. `7a027313`
+### R2001 A value is destroyed when its owner goes out of scope `8bf67dfd`
 
 ```tsootr
 struct D(Str);
@@ -1013,7 +1345,26 @@ fn main() -> () {
 // end
 ```
 
-### 2. Local variables are destroyed in reverse order of declaration. `c24f3a5c`
+### R2002 A moved value is destroyed by its new owner `8cda0a59`
+
+```tsootr
+struct D(Str);
+impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
+struct Holder { d: D }
+fn main() -> () {
+    mut all = List<Holder>.new();
+    { val d = D("a"); all.push(Holder { d }); println("block"); }
+    println("end");
+}
+// Output:
+// block
+// end
+// drop a
+```
+
+Shown by the tests of R2001.
+
+### R2003 Variables are destroyed in reverse order `462968e8`
 
 ```tsootr
 struct D(Str);
@@ -1033,7 +1384,11 @@ fn main() -> () {
 // drop a
 ```
 
-### 3. Destroying a struct runs its drop method, if it has one, and then destroys its fields in … `946ed6bc`
+### R2004 `defer` takes part in the order `bd85b6bc`
+
+Shown by the tests of R2003.
+
+### R2005 A struct is destroyed before its fields `4fa94baa`
 
 ```tsootr
 struct D(Str);
@@ -1053,7 +1408,11 @@ fn main() -> () {
 // drop 3
 ```
 
-### 4. A value that isn't stored in a variable is destroyed after the call or operator that uses … `c13c3c3d`
+### R2006 A list is destroyed from front to back `e5f9a332`
+
+Shown by the tests of R2005.
+
+### R2007 A temporary value is destroyed after the call that uses it `cc9a529c`
 
 ```tsootr
 struct D(Str);
@@ -1081,7 +1440,11 @@ fn main() -> () {
 // end
 ```
 
-### 5. A panic unwinds the current task and destroys every value in scope (runtime). `a4d41e5d`
+### R2008 What a pattern or a loop looks at stays until its code is done `0b33594d`
+
+Shown by the tests of R2007.
+
+### R2009 A panic destroys what is in scope `a2891f77`
 
 ```tsootr
 struct D(Str);
@@ -1097,7 +1460,7 @@ fn main() -> () {
 // oops
 ```
 
-### 6. Everything that exists when a panic starts is destroyed exactly once: also the finished … `dea8a0a2`
+### R2010 A panic destroys everything exactly once `d779d76b`
 
 ```tsootr
 struct D { name: Str, breaks: Bool }
@@ -1134,11 +1497,32 @@ fn main() -> () {
 // in 2
 ```
 
-### 7. A second panic while values are destroyed because of the first one ends the program at … `395572bf`
+### R2011 A panic in `drop` doesn't stop the destruction `655ce6ee`
+
+Shown by the tests of R2010.
+
+### R2012 A second panic ends the program `80b59a77`
 
 Tested by `files` in `bootstrap/crates/link/tests/programs.rs`: the program `second_panic.tsr`, compiled and in the interpreter.
 
-### 8. Destroying a value never uses up the stack, however deep the value is: a chain of a … `789137bc`
+### R2013 A panic that is stopped inside `drop` isn't a second one `ab92a915`
+
+```tsootr
+struct D(Str);
+impl Drop for D with Stdio {
+    fn drop(mut self) -> () {
+        match isolate(fn() -> () { panic("inner"); }) { ok(_) => {}, err(p) => println(p.message) }
+    }
+}
+fn main() -> () {
+    match isolate(fn() -> () { val _d = D("a"); panic("outer"); }) { ok(_) => {}, err(p) => println(p.message) }
+}
+// Output:
+// inner
+// outer
+```
+
+### R2014 Destroying a value never uses up the stack `6d3d0e74`
 
 ```tsootr
 struct Node { next: Option<Box<Node>> }
@@ -1159,18 +1543,31 @@ Tested by `files` in `bootstrap/crates/link/tests/programs.rs`: compiled program
 
 ## `drop`
 
-### 1. A type gets a drop method only through impl Drop for T, whose drop(mut self) -> () can't … `160bd337`
+### R2015 Only `impl Drop for T` gives a type a `drop` method `c52b5285`
 
 ```tsootr compile_fail E0602
 struct D(Str);
 impl D { fn drop(mut self) -> () {} }
 ```
 
+```tsootr compile_fail E0602
+trait T { fn drop(self) -> (); }
+```
+
+### R2016 `drop` can't fail `e06cf418`
+
 ```tsootr compile_fail E0605
 @derive(Error, Debug) @{ msg: "no" } struct No {}
 struct D(Str);
 impl Drop for D { fn drop(mut self) -> () fails No { fail No {} } }
 ```
+
+```tsootr compile_fail E0605
+struct D(Str);
+impl Drop for D { fn drop(self) -> () {} }
+```
+
+### R2017 A `drop` that needs a capability names it on the block `dc348ecc`
 
 ```tsootr
 capability trait Log { fn line(self, s: Str) -> (); }
@@ -1190,7 +1587,11 @@ fn main() -> () {
 // one: d
 ```
 
-### 2. drop runs exactly once per value. `da01244e`
+### R2018 `drop` runs exactly once for each value `56100c72`
+
+Shown by the tests of R2020.
+
+### R2019 `drop` can't be called `e5f2cd01`
 
 ```tsootr compile_fail E0602
 struct D(Str);
@@ -1206,6 +1607,8 @@ mut d = D("a");
 Drop.drop(&d);
 ```
 
+### R2020 `discard` destroys a value early `75b1fe14`
+
 ```tsootr
 struct D(Str);
 impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
@@ -1219,28 +1622,9 @@ fn main() -> () {
 // end
 ```
 
-## `defer` and `errdefer`
+## `defer`
 
-### 1. defer statement; or defer { … } runs when the enclosing scope exits: by reaching its end, … `3a5603b3`
-
-```tsootr compile_fail E0207
-fn f(n: Int) -> () { defer { if n == 0 { return; } } }
-```
-
-```tsootr compile_fail E0207
-@derive(Error, Debug) @{ msg: "no" } struct No {}
-fn g() -> () fails No { fail No {}; }
-fn f() -> () fails No { defer try g(); }
-```
-
-```tsootr compile_fail E0207
-@derive(Error, Debug) enum Bad { @{ msg: "no" } No }
-fn f(b: Bool) -> () fails Bad { defer { if b { fail .No; } }; }
-```
-
-```tsootr compile_fail E0207
-fn f(o: Option<Int>) -> Option<Int> { defer { _ = try o; } some(1) }
-```
+### R2021 `defer` runs when its scope is left `34225295`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "no" } struct No {}
@@ -1271,7 +1655,36 @@ fn main() -> () {
 // 60 61 
 ```
 
-### 2. errdefer runs only when the scope exits through an error: fail, or propagation by try. `ccb22223`
+```tsootr
+fn main() -> () { { defer println("inner"); println("a"); } println("b"); }
+// Output:
+// a
+// inner
+// b
+```
+
+### R2022 Nothing leaves a `defer` `2a283b20`
+
+```tsootr compile_fail E0207
+fn f(n: Int) -> () { defer { if n == 0 { return; } } }
+```
+
+```tsootr compile_fail E0207
+@derive(Error, Debug) @{ msg: "no" } struct No {}
+fn g() -> () fails No { fail No {}; }
+fn f() -> () fails No { defer try g(); }
+```
+
+```tsootr compile_fail E0207
+@derive(Error, Debug) enum Bad { @{ msg: "no" } No }
+fn f(b: Bool) -> () fails Bad { defer { if b { fail .No; } }; }
+```
+
+```tsootr compile_fail E0207
+fn f(o: Option<Int>) -> Option<Int> { defer { _ = try o; } some(1) }
+```
+
+### R2023 `errdefer` runs only after an error `a06bf2bd`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "no" } struct No {}
@@ -1300,7 +1713,7 @@ fn main() -> () {
 // end 4
 ```
 
-### 3. Deferred actions run in reverse order of their defer statements. `1ee91f92`
+### R2024 Deferred actions run in reverse order `baa0f58a`
 
 ```tsootr
 struct D(Str);
@@ -1328,47 +1741,13 @@ fn main() -> () {
 // oops
 ```
 
-## Initialisation
+### R2025 A deferred action sees the variables before it `e685b533`
 
-### 1. A variable is assigned before every use (E0304). `23bb5bc3`
+Shown by the tests of R2024.
 
-```tsootr compile_fail E0304
-val x: Int;
-println(x);
-```
+## Shared values
 
-```tsootr compile_fail E0304
-fn f(c: Bool) -> Int { val x: Int; if c { x = 1; } x }
-```
-
-```tsootr compile_fail E0304
-val x: Int;
-x = 1;
-x = 2;
-println(x);
-```
-
-```tsootr
-fn f(c: Bool) -> Int { val x: Int; if c { x = 1; } else { x = 2; } x }
-println(f(true) + f(false));
-// Output: 3
-```
-
-### 2. No type has an implicit zero value. `9e42eeeb`
-
-```tsootr compile_fail E0210
-struct P { x: Int, y: Int }
-val p = P { x: 1 };
-```
-
-```tsootr compile_fail E0304
-mut n: Int;
-n += 1;
-```
-
-## Shared ownership
-
-### 1. Rc<T> and Arc<T> give shared access to a value on the heap. `d8074e35`
+### R2026 `Rc` and `Arc` share a value `d2cb0a57`
 
 ```tsootr
 val a = Rc.new([1, 2]);
@@ -1382,6 +1761,8 @@ println("{c.count()} {d.len()}");
 // 2 1
 ```
 
+### R2027 A shared value can't change `3dbf12de`
+
 ```tsootr compile_fail E0120
 mut a = Rc.new([1]);
 a.push(2);
@@ -1392,7 +1773,13 @@ mut a = Arc.new([1]);
 a.push(2);
 ```
 
-### 2. Shared mutation goes through a type that enforces exclusivity while the program runs: … `279cb84e`
+```tsootr compile_fail E0120
+struct P { n: Int }
+mut r = Rc.new(P { n: 1 });
+r.n = 2;
+```
+
+### R2028 A shared value changes only through a type that guards it `72aacc81`
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
@@ -1409,12 +1796,39 @@ println("{m.lock(fn(mut xs) => xs.len())} {a.load()}");
 // Output: 5 2 3
 ```
 
-### 3. Rc<T> isn't Send; Arc<T> is Send when T is (concurrency). `60c7b293`
+### R2058 `make_mut` changes the value of one owner `dae09f08`
+
+```tsootr
+mut a = Rc.new([1]);
+a.make_mut(fn(mut xs) => xs.push(2));
+val b = a;
+a.make_mut(fn(mut xs) => xs.push(3));
+mut c = Arc.new([1]);
+val d = c;
+c.make_mut(fn(mut xs) => xs.push(2));
+println("{a.len()} {b.len()} {c.len()} {d.len()}");
+// Output: 3 2 2 1
+```
+
+```tsootr compile_fail E0120
+val a = Rc.new([1]);
+a.make_mut(fn(mut xs) => xs.push(2));
+```
+
+```tsootr compile_fail E0604
+struct D(Str);
+mut a = Rc.new(D("a"));
+a.make_mut(fn(mut d) => { d.0 = "b"; });
+```
+
+### R2029 `Rc` isn't `Send` `f63578b3`
 
 ```tsootr compile_fail E0604
 fn send<T: Send>(x: T) -> () {}
 send(Rc.new(1));
 ```
+
+### R2030 `Arc<T>` is `Send` when `T` is `a2277533`
 
 ```tsootr compile_fail E0604
 fn send<T: Send>(x: T) -> () {}
@@ -1428,7 +1842,7 @@ send(Arc.new(1));
 
 ## Reading through `Box`, `Rc` and `Arc`
 
-### 1. Where a value of type T is only read, a Box<T>, Rc<T> or Arc<T> is accepted, and the … `dd83a19a`
+### R2031 A wrapper is read like the value inside `2a43e447`
 
 ```tsootr
 trait Shape { fn area(self) -> Int; }
@@ -1450,7 +1864,17 @@ match b { Sq { side } => println(side) }
 // 1 2 2
 ```
 
-### 2. A pattern that only names the value (x, _) matches the Box, Rc or Arc itself. `812d3799`
+### R2032 The value inside may also be converted `71200975`
+
+```tsootr compile_fail E0201
+fn set(mut o: Option<Str>) -> () { o = none; }
+mut r = Rc.new("x");
+set(&r);
+```
+
+Shown by the tests of R2031.
+
+### R2033 A pattern that is only a name matches the wrapper `8b23983c`
 
 ```tsootr
 enum E { Num(Int), Add(Box<E>, Box<E>) }
@@ -1467,7 +1891,11 @@ match r { x => println(x.count()) }
 // 1
 ```
 
-### 3. A method that Box, Rc or Arc has itself, such as copy, is chosen before one of the value … `20fa6dbd`
+### R2034 Each part of a pattern is read through `fb79f41d`
+
+Shown by the tests of R2033.
+
+### R2035 A method of the wrapper comes first `9a8e32c8`
 
 ```tsootr
 val r = Rc.new([1]);
@@ -1476,7 +1904,7 @@ println(r.count());
 // Output: 2
 ```
 
-### 4. The value in a Box can be changed in place, when the Box can: b.field = v, f(&b), or a … `dff4a432`
+### R2036 The value in a `Box` can be changed in place `a87b708b`
 
 ```tsootr
 struct P { n: Int }
@@ -1496,13 +1924,15 @@ val b = Box.new(P { n: 1 });
 b.n = 2;
 ```
 
-```tsootr compile_fail E0120
-struct P { n: Int }
-mut r = Rc.new(P { n: 1 });
-r.n = 2;
+```tsootr
+struct Lists { xs: List<Int> }
+mut b = Box.new(Lists { xs: [1] });
+b.xs.push(2);
+println(b.xs);
+// Output: [1, 2]
 ```
 
-### 5. The value can't be moved out this way (E0303), so an own parameter of type T doesn't … `e2af60b6`
+### R2037 A value can't be moved out through a wrapper `eda35ef3`
 
 ```tsootr compile_fail E0303
 struct P { xs: List<Int> }
@@ -1510,10 +1940,14 @@ fn take(own xs: List<Int>) -> () {}
 fn f(own b: Box<P>) -> () { take(b.xs); }
 ```
 
+### R2038 An `own` parameter doesn't accept a wrapper `e5595fb6`
+
 ```tsootr compile_fail E0201
 fn take(own xs: List<Int>) -> () {}
 take(Box.new([1]));
 ```
+
+### R2039 `into_inner` takes the value out of a `Box` `087bab09`
 
 ```tsootr
 fn take(own xs: List<Int>) -> Int => xs.len();
@@ -1521,7 +1955,7 @@ println(take(Box.new([1]).into_inner()));
 // Output: 1
 ```
 
-### 6. When the type that a place expects isn't known yet, as for a parameter x: T of a generic … `2c5a64a4`
+### R2040 A type that isn't known yet gets the wrapper `518703d7`
 
 ```tsootr
 fn same<T>(own x: T) -> T => x;
@@ -1537,34 +1971,70 @@ println(xs.len());
 
 ## Functions that don't allocate
 
-### 1. A function with @no_alloc can't allocate, also not through the functions that it calls … `2e869dd1`
+### R2041 A function with `@no_alloc` can't ask for memory `8bec5604`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
 
-### 2. Every request for memory counts, also one that happens only sometimes, such as push on a … `1b0ac994`
+### R2042 The functions that it calls need no mark `1aa599a6`
+
+Shown by the tests of R2041.
+
+### R2043 The error shows the way to the allocation `f083b247`
+
+Shown by the tests of R2041.
+
+### R2044 Every request for memory counts `fa838410`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
 
-### 3. A panic doesn't count from the moment it begins: its report, the values in the report of … `7e420390`
+### R2045 Giving memory back doesn't count `0ec95ef4`
+
+Shown by the tests of R2044.
+
+### R2046 An implicit copy doesn't count `9e361264`
+
+Shown by the tests of R2044.
+
+### R2047 A panic doesn't count from the moment it begins `3d059782`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`, `contracts_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 4. A closure that the function makes, or a function whose value it uses, counts as if it was … `b09e7857`
+### R2048 The text for a panic counts `765bfc36`
+
+Shown by the tests of R2047.
+
+### R2049 A closure counts as called `055b8413`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
 
-### 5. A method on a value of a trait type or of a capability can be called only if its declaration in the … `f292f8bc`
+### R2050 A function value from elsewhere doesn't count `b9f99a3b`
+
+Shown by the tests of R2049.
+
+### R2051 A method that isn't known needs the mark in its trait `4e07b440`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`, `unknown_functions_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 6. The attribute stands on a function or a method with a body, or on a method of a trait. `59cb43a5`
+### R2052 The mark in a trait holds for every implementation `12c5821a`
+
+Shown by the tests of R2051.
+
+### R2053 A C function can't be called `0388b658`
+
+Shown by the tests of R2051.
+
+### R2054 Where `@no_alloc` stands `5ab23ff8`
 
 Tested by `wrong_places` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
 
-### 7. Each copy of a generic function is checked by itself. `701b565b`
+### R2055 Each copy of a generic function is checked by itself `970991c1`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
 
-### 8. The answer doesn't depend on an optimisation: a call that would never happen counts, … `51d1b103`
+### R2056 Only functions that the program can reach are checked `61f694a1`
+
+Shown by the tests of R2055.
+
+### R2057 The answer doesn't depend on an optimisation `9d44867d`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
