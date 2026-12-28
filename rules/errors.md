@@ -859,10 +859,12 @@ val app = TestClient.new(Router.new().get("/", show));
 println(app.with_header("X-Request-Id", "7f3a").get("/").text());
 // Without a usable id in the request, there is a new one each time.
 val (a, b) = (app.get("/").text(), app.with_header("X-Request-Id", "no good").get("/").text());
-println("{a.len()} {b.len()} {a == b} {b.contains("no good")}");
+println(a);
+println(b);
 // Output:
 // {"type":"about:blank","title":"internal error","status":503,"code":"disk","request_id":"7f3a"}
-// 122 122 false false
+// {"type":"about:blank","title":"internal error","status":503,"code":"disk","request_id":"00000000000000000000000000000001"}
+// {"type":"about:blank","title":"internal error","status":503,"code":"disk","request_id":"00000000000000000000000000000002"}
 ```
 
 ## Panics
