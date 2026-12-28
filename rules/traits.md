@@ -95,6 +95,26 @@ test "clauses of a trait" {
 }
 ```
 
+```tsootr
+trait Store {
+    fn size(self) -> Int;
+    fn put(mut self, n: Int) -> () requires n > 0 ensures self.size() > 0;
+}
+struct First { n: Int }
+impl Store for First { fn size(self) -> Int => self.n; fn put(mut self, n: Int) -> () { if n < 9 { self.n = n; } } }
+struct B { xs: List<Int> }
+impl Store for B { fn size(self) -> Int => self.xs.len(); fn put(mut self, n: Int) -> () { if n < 9 { self.xs.push(n); } } }
+
+test "contracts" {
+    mut a = First { n: 0 };
+    a.put(1);
+    expect_panics(fn() { mut z = First { n: 0 }; z.put(0); }, "requires `n > 0`");
+    expect_panics(fn() { mut b = B { xs: [] }; b.put(0); }, "requires `n > 0`");
+    expect_panics(fn() { mut z = First { n: 0 }; z.put(9); }, "ensures `self.size() > 0`");
+    expect_panics(fn() { mut b = B { xs: [] }; b.put(9); }, "ensures `self.size() > 0`");
+}
+```
+
 ## Implementing a trait
 
 ### R0608 A type implements a trait only when it says so `d49959bb`
@@ -224,6 +244,23 @@ impl J for M { type A = Self.B; type B = List<Self.A>; }
 trait Half { fn half(self, n: Int) -> Int; }
 struct A;
 impl Half for A { fn half(self, n: Int) -> Int requires n > 1 => n / 2; }
+```
+
+```tsootr compile_fail E1704
+trait Half { fn half(self, n: Int) -> Int; }
+struct A {}
+impl Half for A { fn half(self, n: Int) -> Int requires n > 0 => n / 2; }
+```
+
+```tsootr
+trait Half { fn half(self, n: Int) -> Int; }
+struct A {}
+impl Half for A { fn half(self, n: Int) -> Int ensures result * 2 == n => n / 2; }
+
+test "contracts" {
+    expect(A {}.half(4) == 2);
+    expect_panics(fn() { _ = A {}.half(3); }, "result * 2 == n");
+}
 ```
 
 Shown by the tests of R0607.

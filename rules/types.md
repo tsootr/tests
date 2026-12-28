@@ -55,6 +55,8 @@ mut u = user();
 u.age = 2;
 ```
 
+Tested by `visibility` in `bootstrap/crates/driver/tests/modules.rs`.
+
 ### R0505 A struct literal gives every field once `a9a47329`
 
 ```tsootr compile_fail E0210

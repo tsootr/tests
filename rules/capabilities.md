@@ -1,8 +1,10 @@
-# Tests for the rules of [capabilities.md](https://github.com/tsootr/reference/blob/main/capabilities.md)
+# Tests for the rules about [capabilities](https://github.com/tsootr/lang/blob/main/docs/rules/10-capabilities.md)
 
-## Declaring a capability
+The rules `R10xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
-### 1. A capability is a trait declared with capability trait Name { … }. `930f5609`
+## Declaring
+
+### R1001 A capability is a trait with `capability` before it `30cf7844`
 
 ```tsootr
 capability trait Greeter { fn name(self) -> Str; fn greet(self) -> Str => "hello {self.name()}"; }
@@ -12,6 +14,32 @@ fn hello() -> Str with Greeter => Greeter.greet();
 println(using Greeter = Ada {} { hello() });
 // Output: hello Ada
 ```
+
+```tsootr compile_fail E0605
+capability trait Greeter { fn name(self) -> Str; }
+struct Ada {}
+impl Greeter for Ada {}
+```
+
+### R1002 The name of a capability stands for its implementation `2e063ada`
+
+```tsootr
+capability trait Num { fn get(self) -> Int; }
+struct N { n: Int }
+impl Num for N { fn get(self) -> Int => self.n; }
+fn get() -> Int with Num => Num.get();
+using Num = N { n: 1 } { println(Num.get()); using Num = N { n: 2 } { println(get()); } }
+// Output:
+// 1
+// 2
+```
+
+```tsootr compile_fail E1001
+capability trait Num { fn get(self) -> Int; }
+fn get() -> Int => Num.get();
+```
+
+### R1003 Only a capability can be required or provided `9533a627`
 
 ```tsootr compile_fail E0124
 trait Plain2 { fn name(self) -> Str; }
@@ -31,31 +59,15 @@ struct N {}
 impl Drop for N with Plain2 { fn drop(mut self) -> () {} }
 ```
 
-```tsootr compile_fail E0605
-capability trait Greeter { fn name(self) -> Str; }
-struct Ada {}
-impl Greeter for Ada {}
+```tsootr compile_fail E0124
+using Nothing = 3 {}
 ```
 
-### 2. Inside code that holds capability C, the name C denotes the implementation currently … `67281381`
-
-```tsootr
-capability trait Num { fn get(self) -> Int; }
-struct N { n: Int }
-impl Num for N { fn get(self) -> Int => self.n; }
-fn get() -> Int with Num => Num.get();
-using Num = N { n: 1 } { println(Num.get()); using Num = N { n: 2 } { println(get()); } }
-// Output:
-// 1
-// 2
+```tsootr compile_fail E0124
+fn f() -> () with Nowhere {}
 ```
 
-```tsootr compile_fail E1001
-capability trait Num { fn get(self) -> Int; }
-fn get() -> Int => Num.get();
-```
-
-### 3. Std stands for every standard capability: Clock, Net, Fs, Env, Rand, Log, Stdio, Process, … `c80c38ac`
+### R1004 `Std` stands for every standard capability `5cab607c`
 
 ```tsootr
 fn all() -> () with Std { println(fs.exists("no/such/file")); println(env.var("NO_SUCH_VARIABLE_1") is none); }
@@ -68,9 +80,13 @@ one();
 // true
 ```
 
-## Requiring capabilities
+### R1005 `Gpu`, `Log` and `Metrics` aren't finished `31799573`
 
-### 1. A function or method that calls code requiring capability C declares with C in its … `ce840778`
+Planned.
+
+## Requiring
+
+### R1006 A function names the capabilities that it requires `5174d6ab`
 
 ```tsootr
 capability trait Num { fn get(self) -> Int; }
@@ -92,17 +108,15 @@ struct P {}
 impl P { fn a(self) -> () { println("a"); } }
 ```
 
-### 2. The check is transitive: a function requires every capability required by the functions … `1191aa09`
-
 ```tsootr
-capability trait Num { fn get(self) -> Int; }
+capability trait First { fn get(self) -> Int; }
 capability trait Other { fn get(self) -> Int; }
-struct N { n: Int }
-impl Num for N { fn get(self) -> Int => self.n; }
-impl Other for N { fn get(self) -> Int => self.n * 10; }
-fn a() -> Int with Num, Other => Num.get() + Other.get();
-fn b() -> Int with Other { using Num = N { n: 1 } { a() } }
-println(using Other = N { n: 2 } { b() });
+struct Two { n: Int }
+impl First for Two { fn get(self) -> Int => self.n; }
+impl Other for Two { fn get(self) -> Int => self.n * 10; }
+fn a() -> Int with First, Other => First.get() + Other.get();
+fn b() -> Int with Other { using First = Two { n: 1 } { a() } }
+println(using Other = Two { n: 2 } { b() });
 // Output: 21
 ```
 
@@ -113,7 +127,7 @@ fn b() -> Int with Num => a();
 fn c() -> Int => b();
 ```
 
-### 3. A function without a with clause requires no capability. `304d68d7`
+### R1007 A function without `with` requires nothing `05f050da`
 
 ```tsootr
 fn show(f: fn() -> ()) -> () { f(); }
@@ -133,7 +147,7 @@ fn f() -> Bool => env.var("A") is none;
 fn f() -> () { sleep(1ms); }
 ```
 
-### 4. The lowercase module aliases fs, net, env, rand and log are part of the prelude: every … `76760dd5`
+### R1008 `fs`, `net`, `env`, `rand` and `log` use their capability `8aeaa5b9`
 
 ```tsootr
 fn f() -> Bool with Fs => fs.exists("no/such/file") || Fs.exists("no/such/file");
@@ -141,9 +155,9 @@ println(f());
 // Output: false
 ```
 
-## Providing capabilities
+## Providing
 
-### 1. using C = expr { block } runs block with expr as the implementation of C. `8002cf34`
+### R1009 `using` provides an implementation for a block `f8894f35`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -155,20 +169,22 @@ println(using A = N { n: 1 }, B = N { n: 2 } { A.a() * 10 + B.b() });
 // Output: 12
 ```
 
+Shown by the tests of R1006.
+
+### R1010 What `using` provides implements the capability `2b50bca6`
+
 ```tsootr compile_fail E0604
 capability trait A { fn a(self) -> Int; }
 using A = 3 {}
 ```
 
-```tsootr compile_fail E0124
-using Nothing = 3 {}
-```
+### R1011 `Std` can't be provided `5adb1810`
 
 ```tsootr compile_fail E0124
 using Std = 3 {}
 ```
 
-### 2. Inside the block, every call made, directly or indirectly, sees the new implementation, … `30e03b30`
+### R1012 The innermost `using` counts `369b5f9a`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -180,7 +196,7 @@ using A = N { n: 1 } { println("{deep(3)} {inner()} {deep(0)}"); }
 // Output: 1 7 1
 ```
 
-### 3. expr may use the implementation that was current before the block, which lets a using … `1569e20f`
+### R1013 The new implementation can use the old one `cdaebde3`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -195,7 +211,7 @@ using A = N { n: 4 } { println(wrapped()); using A = N { n: A.a() + 1 } { printl
 // 5
 ```
 
-### 4. When expr names a variable, the block uses the variable itself, which stays usable after … `35c1834d`
+### R1014 `using` with a variable uses the variable itself `17e7a6aa`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -214,6 +230,14 @@ fn main() -> () {
 // 6 7
 ```
 
+### R1015 What keeps an implementation keeps its value alive `c093de82`
+
+Tested by `files` in `bootstrap/crates/link/tests/programs.rs`: the variable, with `using_and_moves.tsr`.
+
+Shown by the tests of R1014.
+
+### R1016 A variable that is kept can't be moved out `a401f17b`
+
 ```tsootr
 capability trait A { fn a(self) -> Int; }
 struct N { n: List<Int> }
@@ -228,9 +252,11 @@ test "moved" {
 }
 ```
 
-Tested by `files` in `bootstrap/crates/link/tests/programs.rs`: the variable, with `using_and_moves.tsr`.
+### R1017 A value with nothing to clean up is copied for the block `abbb1a9f`
 
-### 5. When expr names a value that the function only borrows, such as a parameter that isn't … `6b1416c2`
+Shown by the tests of R1016.
+
+### R1018 A borrowed implementation can't be kept `912cd757`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -246,11 +272,23 @@ test "borrowed" {
 }
 ```
 
+```tsootr
+capability trait Length { fn a(self) -> Int; }
+struct Items { n: List<Int> }
+impl Length for Items { fn a(self) -> Int => self.n.len(); }
+struct Part { n: Items }
+fn part(own p: Part) -> fn() -> Int { using Length = p.n { fn() => Length.a() } }
+println(isolate(fn() { _ = part(Part { n: Items { n: [1] } }); }).is_err());
+// Output: true
+```
+
+### R1019 With other tasks, this panic ends the program `51e26c8d`
+
 Tested by `borrowed_implementation_with_tasks` in `bootstrap/crates/link/tests/programs.rs`: while other tasks run.
 
-## Implementations that need capabilities
+## Implementations with capabilities
 
-### 1. impl Trait for T with C, D { … } lets the methods of the block that take self use C and D. `64821149`
+### R1020 An `impl` can name the capabilities of its methods `0804bf7c`
 
 ```tsootr
 trait Say { fn say(self) -> (); }
@@ -261,13 +299,15 @@ call(P { n: 3 });
 // Output: 3
 ```
 
+### R1021 A function without `self` can't use them `6ea71712`
+
 ```tsootr compile_fail E1001
 trait Say { fn say(self) -> (); fn make() -> (); }
 struct P { n: Int }
 impl Say for P with Stdio { fn say(self) -> () {} fn make() -> () { println(1); } }
 ```
 
-### 2. Creating a value of T requires every capability named by the impl blocks of T (E1001). `779fd41f`
+### R1022 Making such a value requires the capabilities `8d5da335`
 
 ```tsootr compile_fail E1001
 trait Say { fn say(self) -> (); }
@@ -311,7 +351,7 @@ impl Say for P with Stdio { fn say(self) -> () { println(1); } }
 fn f() -> List<P> => [1].map(P);
 ```
 
-### 3. The value keeps the implementations that are current where it is created. `9452ecf5`
+### R1023 The value uses the implementations from where it was made `aeba6693`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -325,7 +365,11 @@ using A = N { n: [] } { println("{p.get()} {p.end()}"); }
 // Output: 2 4
 ```
 
-### 4. .copy() gives the copy the same implementations. `7eed46e4`
+### R1024 The value keeps the implementations alive `055114ea`
+
+Shown by the tests of R1023.
+
+### R1025 A copy keeps the same implementations `39ab7620`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -344,7 +388,7 @@ using A = N { n: 9 } { println("{p.get()} {o} {shown(p)}"); }
 // Output: 3 3 3
 ```
 
-### 5. The clause is allowed only on an impl of a trait, for a struct or an enum declared in the … `02228a90`
+### R1026 Only the `impl` of a trait for a type of the module has `with` `b6255778`
 
 ```tsootr compile_fail E1002
 struct P {}
@@ -363,13 +407,15 @@ P {}.f();
 // Output: own
 ```
 
-### 6. A method in a trait's impl can't have a capability in its own with clause that the … `d5135473`
+### R1027 A method requires no more than its trait says `1139b92e`
 
 ```tsootr compile_fail E0605
 trait Say { fn say(self) -> (); }
 struct P {}
 impl Say for P { fn say(self) -> () with Stdio { println(1); } }
 ```
+
+### R1028 A capability in the method comes from the caller `920266e0`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -383,7 +429,7 @@ using A = N { n: 2 } { println("{p.get()} {p.kept()}"); }
 // Output: 2 1
 ```
 
-### 7. A value that keeps an implementation can be taken apart: val Job { n, items } = job; moves … `60f8e66f`
+### R1029 A value that keeps an implementation can be taken apart `f09e9494`
 
 ```tsootr
 capability trait Note { fn put(self, n: Int) -> (); }
@@ -414,17 +460,16 @@ impl Drop for Job with Stdio { fn drop(mut self) -> () { println(self.n); } }
 fn parts(own job: Job) -> List<Int> { val Job { n, items } = job; items }
 ```
 
-### 8. A type whose values keep an implementation isn't Plain (E0609). `b1abc052`
-
-```tsootr compile_fail E0609
-trait Say { fn say(self) -> (); }
-@derive(Plain) struct P { n: Int }
-impl Say for P with Stdio { fn say(self) -> () { println(1); } }
+```tsootr compile_fail E0303
+struct Job2 { n: Int, items: List<Int> }
+trait Run2 { fn run(self) -> (); }
+impl Run2 for Job2 with Stdio { fn run(self) -> () { println(self.n); } }
+fn parts(job: Job2) -> List<Int> { val Job2 { n, items } = job; items }
 ```
 
 ## Where capabilities come from
 
-### 1. main holds capabilities with the system implementations: those that its with clause … `0c5ea813`
+### R1030 `main` starts with the implementations of the system `ef483fa2`
 
 ```tsootr
 fn main() -> () {
@@ -437,32 +482,26 @@ fn main() -> () {
 // true
 ```
 
-### 2. A test holds no capability. `c2a28192`
+### R1031 A test holds no capability `0d2bc1c8`
 
 ```tsootr compile_fail E1001
 test "a" { println("a"); }
 ```
 
+### R1032 Only an `@integration` test names capabilities `0e5b8608`
+
 ```tsootr compile_fail E1003
 test "a" with Stdio { println("a"); }
 ```
+
+### R1033 An `@integration` test holds the real implementations `b1c65c1c`
 
 ```tsootr
 @integration
 test "real files" with Fs { expect(!fs.exists("no/such/file")); }
 ```
 
-### 3. A doc test holds the capabilities listed in doc tests. `367cbeb9`
-
-```tsootr
-println("printed");
-println(env.var("NO_SUCH_VARIABLE_1") is none);
-// Output:
-// printed
-// true
-```
-
-### 4. A closure keeps the capabilities available where it is created. `09d13d91`
+### R1034 A closure keeps the implementations that it needs `f1822d6f`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -495,9 +534,7 @@ fn with_it() -> Later with Stdio { using Kept = Loud { n: 2 } { Later(fn() => Ke
 fn f() -> fn() -> () => fn() { println("a"); };
 ```
 
-```tsootr compile_fail E0002
-val f = fn() with Stdio => println("a");
-```
+### R1035 A function as a value works like a closure `154ba3c8`
 
 ```tsootr compile_fail E1001
 fn log_it(n: Int) -> Int with Stdio { println(n); n }
@@ -511,13 +548,16 @@ fn first() -> Int => TABLE[0](1);
 ```
 
 ```tsootr
+capability trait A { fn a(self) -> Int; }
+struct N { n: Int }
+impl A for N { fn a(self) -> Int => self.n; }
 fn plus(n: Int) -> Int with A => n + A.a();
 val f = using A = N { n: 1 } { plus };
 using A = N { n: 5 } { println("{f(1)} {[1, 2].map(plus)}"); }
 // Output: 2 [6, 7]
 ```
 
-### 5. spawn passes the current capabilities to the new task. `a7cf039e`
+### R1036 A task holds the capabilities of its `spawn` `27ad7250`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -532,9 +572,19 @@ println(x);
 fn f() -> () { scope { spawn println("a"); } }
 ```
 
+### R1037 An example in the documentation holds capabilities `d7b5bf32`
+
+```tsootr
+println("printed");
+println(env.var("NO_SUCH_VARIABLE_1") is none);
+// Output:
+// printed
+// true
+```
+
 ## The rights of a program
 
-### 1. fn main() -> () with Stdio, Fs holds Stdio and Fs, and no others. `f5a897c9`
+### R1038 The `with` of `main` limits the program `372e00f9`
 
 ```tsootr
 fn main() -> () with Stdio, Fs { println(fs.exists("no/such/file")); }
@@ -558,14 +608,7 @@ fn main() -> () with Std { println(env.var("NO_SUCH_VARIABLE_1") is none); }
 // Output: true
 ```
 
-### 2. The clause names standard capabilities only (E0125). `78f27f90`
-
-```tsootr compile_fail E0125
-capability trait Db { fn n(self) -> Int; }
-fn main() -> () with Db { _ = Db.n(); }
-```
-
-### 3. A call of main requires the capabilities that main holds (E1001), and so does using it as … `3342a906`
+### R1039 Using `main` requires its capabilities `98949eaf`
 
 ```tsootr compile_fail E1001
 fn again() -> () { main(); }
@@ -579,7 +622,7 @@ fn main() -> () with Stdio { println(1); }
 
 Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
 
-### 4. The system implementations are SystemClock, SystemNet, SystemFs, SystemEnv, SystemRand, … `25342c89`
+### R1040 The implementations of the system are named only where the capability is real `d9b9d0bf`
 
 ```tsootr compile_fail E1001
 import std/fs.{SystemFs};
@@ -596,15 +639,15 @@ fn main() -> () with Stdio { say(SystemStdio); }
 
 Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
 
-### 5. Every test can name SystemClock, and so can every function in a file named *_test.tsr or … `0434f787`
+### R1041 Code for tests can name `SystemClock` `f238a348`
 
 Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
 
-### 6. A target can lack a capability. `6fdc7d28`
+### R1042 A target can lack capabilities `9c16d9f8`
 
 Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 7. The arguments of main, the report of a panic and the error of a main that fails need no … `2f153ae4`
+### R1043 What `main` does without a capability `9d0aba44`
 
 ```tsootr
 fn main(args: List<Str>) -> () with Stdio { println(args.len()); }
@@ -613,17 +656,15 @@ fn main(args: List<Str>) -> () with Stdio { println(args.len()); }
 
 Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 8. System code and functions of C can reach the system without a capability. `4e6a5d3a`
+### R1044 System code and C aren't checked `672e7c38`
 
 Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
 
-### 9. The capabilities are checked during compilation only. `4bf1a1b8`
+### R1045 Capabilities are checked only during compilation `397d8ca5`
 
 Not testable: it says what the system doesn't do.
 
-## Performance
-
-### 1. A capability is passed implicitly, without a visible parameter. `b42c1909`
+### R1046 A function without `with` receives nothing `47c6b65a`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -635,6 +676,6 @@ println(using A = N { n: 5 } { plain(fn() => needs()) });
 // Output: 5
 ```
 
-### 2. When a single implementation is known for a call tree, release builds call it directly. `ca042cba`
+### R1047 A capability with one implementation costs no indirect call `4fb483f2`
 
-Planned: release builds come with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
+Planned.

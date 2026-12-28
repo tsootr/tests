@@ -821,6 +821,11 @@ fn main() -> () {
 ### R0151 `main` names only standard capabilities `54d838a7`
 
 ```tsootr compile_fail E0125
+capability trait Db { fn n(self) -> Int; }
+fn main() -> () with Db { _ = Db.n(); }
+```
+
+```tsootr compile_fail E0125
 capability trait Paper { fn put(self) -> (); }
 fn main() -> () with Paper {}
 ```

@@ -1079,19 +1079,3 @@ xs[0..2].sort();
 mut xs = [3, 2, 1];
 xs[0..2] = [1, 2];
 ```
-
-## Without a number yet
-
-`fail e` ends a function with an error. The rule gets its number together with the other rules about errors.
-
-```tsootr
-@derive(Error, Debug) @{ msg: "no {n}" } struct No { n: Int }
-fn f(n: Int) -> Int fails No { if n > 1 { fail No { n }; } n }
-println("{f(1) catch 0} {f(2) catch { e => e.n * 100 }}");
-// Output: 1 200
-```
-
-```tsootr compile_fail E0702
-@derive(Error, Debug) @{ msg: "no" } struct No {}
-fn f() -> Int fails No { fail 1; }
-```

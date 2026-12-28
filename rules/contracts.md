@@ -1,8 +1,10 @@
-# Tests for the rules of [contracts.md](https://github.com/tsootr/reference/blob/main/contracts.md)
+# Tests for the rules about [contracts](https://github.com/tsootr/lang/blob/main/docs/rules/17-contracts.md)
 
-## Declarations
+The rules `R17xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
-### 1. contract name(params) = expr else "message"; declares a contract whose body is one Bool … `1aec00c1`
+## Declaring a contract
+
+### R1701 A contract is a condition with a name `c7f75ef3`
 
 ```tsootr
 contract positive(n: Int) = n > 0 else "not {n}";
@@ -20,7 +22,7 @@ test "contracts" {
 contract wrong(n: Int) = n + 1;
 ```
 
-### 2. contract name(params) { clause; clause; … } declares a contract whose body is a list of … `0192bbfe`
+### R1702 A contract can have several clauses `0539597c`
 
 ```tsootr
 contract small(n: Int) {
@@ -45,7 +47,7 @@ contract wrong(n: Int) {
 }
 ```
 
-### 3. A contract's result type is Bool and is never written. `e29a26fb`
+### R1703 The result type of a contract isn't written `ce921a10`
 
 ```tsootr
 contract positive(n: Int) = n > 0;
@@ -59,7 +61,7 @@ println(b);
 contract positive(n: Int) -> Bool = n > 0;
 ```
 
-### 4. A contract may have type parameters and bounds, and may be pub, like a function. `6e627d79`
+### R1704 A contract can be generic and `pub` `7f189ccf`
 
 ```tsootr
 pub contract sorted<T: Ord + Copy>(xs: List<T>) = xs.windows(2).all(fn(w) => w[0] <= w[1]);
@@ -76,7 +78,7 @@ contract top<T: Ord>(a: T) = a <= a;
 println(top(A {}));
 ```
 
-### 5. A contract declared in an impl block or a trait takes self and may be called as x.name(…) … `6b1b9c0c`
+### R1705 A contract can belong to a type or a trait `b176b03b`
 
 ```tsootr
 struct Tank { level: Int }
@@ -94,7 +96,7 @@ test "contracts" {
 }
 ```
 
-### 6. The message of else is an interpolated string that may use the parameters. `ee55164a`
+### R1706 `else` gives a message `92b9a634`
 
 ```tsootr
 contract below(n: Int, max: Int) = n < max else "{n} reaches {max}";
@@ -105,9 +107,27 @@ test "contracts" {
 }
 ```
 
-## Restrictions on contract bodies
+Shown by the tests of R1717.
 
-### 1. A contract has no with clause, and calls only other contracts and functions without a … `1102e058`
+### R1707 A contract is also a function `ee710d68`
+
+```tsootr
+contract positive(n: Int) = n > 0;
+val b: Bool = positive(2) && !positive(-2);
+println(b);
+println([1, -1].filter(fn(n) => positive(n)));
+// Output:
+// true
+// [1]
+```
+
+### R1708 Such a call always runs `d3386fac`
+
+Tested by `modes` in `bootstrap/crates/comptime/tests/contracts.rs`.
+
+## What a condition can do
+
+### R1709 A condition uses no capability `09c1f53c`
 
 ```tsootr compile_fail E1701
 contract late(t: Time) = Time.now() > t;
@@ -126,17 +146,15 @@ println(fine(3));
 // true
 ```
 
-### 2. Its parameters use the default convention: mut and own are errors (E1702). `431e6971`
-
-```tsootr compile_fail E1702
-contract a(mut n: Int) = n > 0;
+```tsootr compile_fail E1701
+fn f(t: Time) -> () with Clock requires Time.now() > t {}
 ```
 
-```tsootr compile_fail E1702
-contract a(own n: Str) = n == "";
+```tsootr compile_fail E1701
+struct A { t: Time, invariant Time.now() > t, }
 ```
 
-### 3. A contract has no fails clause and uses neither try nor fail, and calls no function that … `5a8524c8`
+### R1710 A condition can't fail `2fa7c93a`
 
 ```tsootr compile_fail E1701
 @derive(Error, Debug)
@@ -154,16 +172,58 @@ fn f(n: Int) -> Int fails No { fail No {} }
 contract a(n: Int) = try f(n) == 1;
 ```
 
-```tsootr
-contract first(xs: List<Int>) = xs[0] == 1;
-fn f(xs: List<Int>) -> () requires first(xs) {}
-
-test "contracts" {
-    expect_panics(fn() => f([]), "contract violated: requires `first(xs)`");
-}
+```tsootr compile_fail E1701
+@derive(Error, Debug)
+@{ msg: "no" }
+struct No {}
+fn g() -> Bool fails No { fail No {} }
+fn f() -> () fails No requires try g() {}
 ```
 
-### 4. A contract doesn't call itself, directly or through other contracts (E1703). `5bcc755a`
+### R1711 A condition changes nothing `9524bc5a`
+
+```tsootr compile_fail E1701
+fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
+contract a(xs: List<Int>) = add(&xs);
+```
+
+```tsootr compile_fail E1701
+fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
+fn f(mut xs: List<Int>) -> () ensures add(&xs) {}
+```
+
+```tsootr compile_fail E1701
+fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
+fn f() -> List<Int> ensures add(&result) => [];
+```
+
+```tsootr compile_fail E1701
+fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
+struct A { xs: List<Int>, invariant add(&xs), }
+```
+
+```tsootr compile_fail E1701
+contract a(n: Int) = { n = 2; true };
+```
+
+### R1712 The parameters of a contract are borrowed `ba16f430`
+
+```tsootr compile_fail E1702
+contract a(mut n: Int) = n > 0;
+```
+
+```tsootr compile_fail E1702
+contract a(own n: Str) = n == "";
+```
+
+### R1713 A contract can't give its parameters away `4b384b7a`
+
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Bool => true;
+contract a(xs: List<Int>) = take(xs);
+```
+
+### R1714 A contract doesn't call itself `1176995a`
 
 ```tsootr compile_fail E1703
 contract a(n: Int) = n == 0 || a(n - 1);
@@ -179,21 +239,31 @@ struct S {}
 impl S { contract a(self) = self.a(); }
 ```
 
-### 5. A contract changes nothing: it doesn't assign to a parameter and doesn't pass one to a … `ef4a5589`
+### R1715 `return` can't leave a clause `9878ab7c`
+
+```tsootr compile_fail E0207
+fn f(n: Int) -> Int requires n > 0 && return 5 { n }
+```
 
 ```tsootr compile_fail E1701
-fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
-contract a(xs: List<Int>) = add(&xs);
+@derive(Error, Debug) @{ msg: "no" } struct No {}
+fn f() -> () fails No requires fail No {} {}
 ```
 
-```tsootr compile_fail E0303
-fn take(own xs: List<Int>) -> Bool => true;
-contract a(xs: List<Int>) = take(xs);
+### R1716 A panic in a condition breaks the contract `142d155f`
+
+```tsootr
+contract first(xs: List<Int>) = xs[0] == 1;
+fn f(xs: List<Int>) -> () requires first(xs) {}
+
+test "contracts" {
+    expect_panics(fn() => f([]), "contract violated: requires `first(xs)`");
+}
 ```
 
-## Clause lists
+## Clauses of a function
 
-### 1. requires, ensures and invariant each take a clause list: clauses separated by commas or … `8ce58a3d`
+### R1717 `requires` says what is true before a call `23a8d419`
 
 ```tsootr
 contract positive(n: Int) = n > 0;
@@ -214,7 +284,7 @@ test "contracts" {
 }
 ```
 
-### 2. A function may have several requires and several ensures clauses; they combine as one … `815a3f00`
+### R1718 Several clauses of a kind work as one `0e782632`
 
 ```tsootr
 fn f(n: Int) -> Int
@@ -233,15 +303,15 @@ test "contracts" {
 }
 ```
 
-### 3. In ensures, result denotes the success value of the function, and old(expr) denotes the … `1c1fb6a8`
+### R1719 `result` is the value that the function returned `3fac8fca`
 
 ```tsootr compile_fail E0124
-fn f(n: Int) -> Int ensures comptime old(1) == 1 { n }
+fn f(n: Int) -> Int requires result > 0 => n;
 ```
 
-```tsootr compile_fail E0124
-fn f(n: Int) -> Int ensures [1].iter().all(fn[n](x) => old(n) == n && x > 0) { n }
-```
+Shown by the tests of R1720.
+
+### R1720 `old(e)` is the value from the start of the function `beb08c62`
 
 ```tsootr
 struct Bag { items: List<Int> }
@@ -262,6 +332,12 @@ test "contracts" {
 ```
 
 ```tsootr compile_fail E0124
+fn f(n: Int) -> Int requires old(n) > 0 => n;
+```
+
+### R1721 `old(e)` uses only parameters `e3651a74`
+
+```tsootr compile_fail E0124
 fn f(n: Int) -> Int ensures old(result) == 1 => n;
 ```
 
@@ -269,12 +345,24 @@ fn f(n: Int) -> Int ensures old(result) == 1 => n;
 fn f(xs: List<Int>) -> Int ensures xs.all(fn(x) => old(x) == 1) => 1;
 ```
 
+### R1722 `old` can't be in `comptime` or in a closure with a capture list `299c9f73`
+
+```tsootr compile_fail E0124
+fn f(n: Int) -> Int ensures comptime old(1) == 1 { n }
+```
+
+```tsootr compile_fail E0124
+fn f(n: Int) -> Int ensures [1].iter().all(fn[n](x) => old(n) == n && x > 0) { n }
+```
+
+### R1723 `old` copies nothing by itself `4be99db1`
+
 ```tsootr compile_fail E0303
 struct Bag { items: List<Int> }
 impl Bag { fn f(mut self) -> () ensures old(self.items) == self.items {} }
 ```
 
-### 4. In a function with a fails clause, ensures is checked only when the function succeeds. `899a119a`
+### R1724 `ensures` is checked only after a success `48f658d5`
 
 ```tsootr
 @derive(Error, Debug)
@@ -292,39 +380,13 @@ test "contracts" {
 }
 ```
 
-### 5. A clause follows the restrictions on contract bodies: it calls no function that requires … `35f1538f`
-
-```tsootr compile_fail E0207
-fn f(n: Int) -> Int requires n > 0 && return 5 { n }
-```
-
-```tsootr compile_fail E1701
-fn f(t: Time) -> () with Clock requires Time.now() > t {}
-```
-
-```tsootr compile_fail E1701
-@derive(Error, Debug)
-@{ msg: "no" }
-struct No {}
-fn g() -> Bool fails No { fail No {} }
-fn f() -> () fails No requires try g() {}
-```
-
-```tsootr compile_fail E1701
-fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
-fn f(mut xs: List<Int>) -> () ensures add(&xs) {}
-```
-
-```tsootr compile_fail E1701
-fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
-fn f() -> List<Int> ensures add(&result) => [];
-```
-
-### 6. The function has taken the values of its own parameters. `c21a3045`
+### R1725 `ensures` can't use an `own` parameter `3169309c`
 
 ```tsootr compile_fail E0301
 fn f(own xs: List<Int>) -> List<Int> ensures result == xs => xs;
 ```
+
+### R1726 An `own` parameter that is copied implicitly can be used in `ensures` `ff022b1a`
 
 ```tsootr
 fn f(own xs: List<Int>, own s: Str, own n: Int) -> List<Int>
@@ -338,7 +400,7 @@ test "contracts" {
 }
 ```
 
-### 7. The order is: the requires clauses in the order of the source, the old(…) expressions, … `75ce2ff2`
+### R1727 The order of the checks `aff9b8b6`
 
 ```tsootr
 struct Step { log: List<Str>, invariant log.len() != 4 else "after {log}", }
@@ -366,9 +428,9 @@ test "contracts" {
 }
 ```
 
-## Type invariants
+## Invariants
 
-### 1. invariant clauses, in a struct declaration states clauses about its values. `7b4299b4`
+### R1728 `invariant` says what is true for every value of a struct `fc3a8dc1`
 
 ```tsootr
 struct Range2 { lo: Int, hi: Int, invariant lo <= hi, invariant self.lo > 0, }
@@ -381,7 +443,11 @@ test "contracts" {
 }
 ```
 
-### 2. An invariant is checked after a value is built (by a literal or a constructor function) … `daff59d0`
+### R1729 An invariant is checked when a value is made `f2510d52`
+
+Shown by the tests of R1730.
+
+### R1730 An invariant is checked after each `mut self` method `5a29c832`
 
 ```tsootr
 @derive(Error, Debug)
@@ -406,7 +472,7 @@ test "contracts" {
 }
 ```
 
-### 3. An invariant isn't checked after drop, after a panic, or after a field was changed … `966c1d43`
+### R1731 An invariant isn't checked elsewhere `7bc22bbc`
 
 ```tsootr
 struct Tank { level: Int, invariant level < 5, }
@@ -429,61 +495,9 @@ fn main() -> () {
 // dropped
 ```
 
-### 4. An invariant follows the restrictions on contract bodies. `f278c7c1`
+## Contracts of traits
 
-```tsootr compile_fail E1701
-struct A { t: Time, invariant Time.now() > t, }
-```
-
-```tsootr compile_fail E1701
-fn add(mut xs: List<Int>) -> Bool { xs.push(1); true }
-struct A { xs: List<Int>, invariant add(&xs), }
-```
-
-## Contracts on trait methods
-
-### 1. requires and ensures on a trait method apply to every implementation. `dc08b3e8`
-
-```tsootr
-trait Store {
-    fn size(self) -> Int;
-    fn put(mut self, n: Int) -> () requires n > 0 ensures self.size() > 0;
-}
-struct A { n: Int }
-impl Store for A { fn size(self) -> Int => self.n; fn put(mut self, n: Int) -> () { if n < 9 { self.n = n; } } }
-struct B { xs: List<Int> }
-impl Store for B { fn size(self) -> Int => self.xs.len(); fn put(mut self, n: Int) -> () { if n < 9 { self.xs.push(n); } } }
-
-test "contracts" {
-    mut a = A { n: 0 };
-    a.put(1);
-    expect_panics(fn() { mut z = A { n: 0 }; z.put(0); }, "requires `n > 0`");
-    expect_panics(fn() { mut b = B { xs: [] }; b.put(0); }, "requires `n > 0`");
-    expect_panics(fn() { mut z = A { n: 0 }; z.put(9); }, "ensures `self.size() > 0`");
-    expect_panics(fn() { mut b = B { xs: [] }; b.put(9); }, "ensures `self.size() > 0`");
-}
-```
-
-### 2. An implementation may add ensures clauses but not requires clauses (E1704). `37c0c7cf`
-
-```tsootr compile_fail E1704
-trait Half { fn half(self, n: Int) -> Int; }
-struct A {}
-impl Half for A { fn half(self, n: Int) -> Int requires n > 0 => n / 2; }
-```
-
-```tsootr
-trait Half { fn half(self, n: Int) -> Int; }
-struct A {}
-impl Half for A { fn half(self, n: Int) -> Int ensures result * 2 == n => n / 2; }
-
-test "contracts" {
-    expect(A {}.half(4) == 2);
-    expect_panics(fn() { _ = A {}.half(3); }, "result * 2 == n");
-}
-```
-
-### 3. The clauses of the trait apply however the implementation is called: on a value of its … `01f9427b`
+### R1732 The clauses of a trait hold for every call `dbbc6477`
 
 ```tsootr
 capability trait Users { fn find(self, id: Int) -> Int requires id > 0 ensures result < 9; }
@@ -511,27 +525,13 @@ test "contracts" {
 }
 ```
 
-## Contracts as functions
+### R1733 The clauses of the trait are around those of the implementation `94548ca6`
 
-### 1. Outside clause positions, a contract is called like a function and returns a Bool. `c033c868`
-
-```tsootr
-contract positive(n: Int) = n > 0;
-val b: Bool = positive(2) && !positive(-2);
-println(b);
-println([1, -1].filter(fn(n) => positive(n)));
-// Output:
-// true
-// [1]
-```
-
-### 2. Such a call always runs, whatever the checking mode. `fe834f56`
-
-Tested by `modes` in `bootstrap/crates/comptime/tests/contracts.rs`.
+Shown by the tests of R1732.
 
 ## Checking
 
-### 1. A violation is a panic (errors) with a report that names the failing clause, its message, … `7525d526`
+### R1734 A contract that is broken panics `fe684d12`
 
 ```tsootr
 contract positive(n: Int) = n > 0;
@@ -545,7 +545,7 @@ test "contracts" {
 }
 ```
 
-### 2. A violation can't be caught with catch and is never part of a fails clause. `2c71dce0`
+### R1735 `catch` doesn't see a broken contract `e30fedea`
 
 ```tsootr
 @derive(Error, Debug)
@@ -560,19 +560,25 @@ test "contracts" {
 }
 ```
 
-### 3. The checking mode is set with tsootr build --contracts=all|pub|none, and with the same … `8c45d9b5`
+### R1736 Who is blamed `79452227`
+
+Shown by the tests of R1746.
+
+### R1737 The mode says which clauses are checked `07a203a0`
 
 Tested by `run_checks_the_contracts_that_the_mode_says` in `bootstrap/crates/driver/tests/cli.rs`, `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 4. Removing the checks doesn't change the behaviour of a program in which no contract is … `10ab11a1`
+Tested by `modes` in `bootstrap/crates/comptime/tests/contracts.rs`.
+
+### R1738 A release build checks no contract `2c6082dd`
+
+Shown by the tests of R1737.
+
+### R1739 Leaving out the checks changes no correct program `c7beb9d5`
 
 Tested by `modes` in `bootstrap/crates/comptime/tests/contracts.rs`.
 
-### 5. A method of a trait counts as pub when the trait is. `4e5ff1a5`
-
-Tested by `modes` in `bootstrap/crates/comptime/tests/contracts.rs`.
-
-### 6. Code that runs during compilation checks every clause. `b7c9acc9`
+### R1740 During compilation every clause is checked `86be06c1`
 
 ```tsootr compile_fail E1302
 fn half(n: Int) -> Int requires n > 1 => n / 2;
@@ -586,9 +592,13 @@ val A = Even { n: 3 };
 fn main() -> () { println(A.n); }
 ```
 
+### R1741 Contracts can be proved `f518952b`
+
+Planned.
+
 ## The report
 
-### 1. The first line gives the clause as written in the function, the trait or the type. `b7d20e38`
+### R1742 The first line names the clause `8367b736`
 
 ```tsootr
 fn f(n: Int) -> () requires n + 1 > 0 {}
@@ -603,7 +613,7 @@ test "contracts" {
 }
 ```
 
-### 2. clause is there when that clause is a call of a contract. `27c069b9`
+### R1743 `clause` shows the part of a contract that failed `4d0fba36`
 
 ```tsootr
 contract low(n: Int) = n < 5;
@@ -621,7 +631,7 @@ test "contracts" {
 }
 ```
 
-### 3. message gives the text of else. `8768c3c9`
+### R1744 `message` shows the texts of `else` `ff762e76`
 
 ```tsootr
 contract low(n: Int) = n < 5 else "inner";
@@ -639,7 +649,7 @@ test "contracts" {
 }
 ```
 
-### 4. values gives the parameters that the clause on the first line uses, and result, as Debug … `b3af6317`
+### R1745 `values` shows what the clause used `39bf106f`
 
 ```tsootr
 struct Hidden(Int);
@@ -660,21 +670,7 @@ test "contracts" {
 }
 ```
 
-### 5. When the evaluation of a clause panics, panic gives the message of that panic, in place … `b67c2453`
-
-```tsootr
-fn f(xs: List<Int>) -> () requires xs[2] == 1 else "message" {}
-
-test "contracts" {
-    expect_panics(fn() => f([1]), "panic:    index");
-    match isolate(fn() => f([1])) {
-        ok(_) => expect(false),
-        err(p) => expect(!p.message.contains("values:") && !p.message.contains("message:")),
-    }
-}
-```
-
-### 6. For requires, caller is the place of the call. `d08a712b`
+### R1746 The last lines show the place `cd0183bc`
 
 ```tsootr
 fn f(n: Int) -> Int requires n > 0 ensures result < 5 => n;
@@ -685,5 +681,19 @@ test "contracts" {
     expect_panics(fn() { _ = [1, 0].map(f); }, "caller:");
     expect_panics(fn() { _ = f(5); }, "function:");
     expect_panics(fn() { _ = S { n: 0 }; }, "type:");
+}
+```
+
+### R1747 `panic` replaces the lines about the clause `b0ccc9a7`
+
+```tsootr
+fn f(xs: List<Int>) -> () requires xs[2] == 1 else "message" {}
+
+test "contracts" {
+    expect_panics(fn() => f([1]), "panic:    index");
+    match isolate(fn() => f([1])) {
+        ok(_) => expect(false),
+        err(p) => expect(!p.message.contains("values:") && !p.message.contains("message:")),
+    }
 }
 ```

@@ -59,7 +59,9 @@ println(r is ok(1));
 
 ### R2206 The prelude needs no import `f1774a1e`
 
-Not testable by itself: every other test uses the prelude without an import.
+```tsootr
+test "without an import" { val p: Path = "a/b"; expect_eq([1, 2].map(fn(n) => max(n, 2)), [2, 2]); expect_eq("{p}", "a/b"); }
+```
 
 ### R2207 Only the standard library declares built-in items `e3c2c593`
 

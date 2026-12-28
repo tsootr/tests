@@ -1,8 +1,10 @@
-# Tests for the rules of [errors.md](https://github.com/tsootr/reference/blob/main/errors.md)
+# Tests for the rules about [errors](https://github.com/tsootr/lang/blob/main/docs/rules/07-errors.md)
+
+The rules `R07xx`. How an entry is found, and what the word at its end is for, is explained in [memory](memory.md).
 
 ## Optional values
 
-### 1. Option<T> is an enum with the variants some(T) and none. `ed776dfb`
+### R0701 An `Option` has a value or none `eccacd64`
 
 ```tsootr
 fn f(o: Option<Int>) -> Int => match o { some(n) => n, none => 0 };
@@ -14,7 +16,7 @@ println("{f(some(2))} {f(none)}");
 fn f(o: Option<Int>) -> Int => match o { some(n) => n };
 ```
 
-### 2. A value of type T converts to Option<T> where an Option<T> is expected, except as the … `47509816`
+### R0702 A value becomes an `Option` where one is expected `af4afe12`
 
 ```tsootr
 struct P { a: Option<Int> }
@@ -54,7 +56,7 @@ println("{shared.count()} {text_or(Rc.new("c"))}");
 // 1 c
 ```
 
-### 3. a ?? b has the value of a when a is some, and evaluates b otherwise. `2a7245c9`
+### R0703 `a ?? b` gives a value for `none` `59c975f1`
 
 ```tsootr
 fn f(o: Option<Int>) -> Int { val n = o ?? return -1; n * 2 }
@@ -67,7 +69,7 @@ val o = some(1);
 val n = o ?? "a";
 ```
 
-### 4. a?.f and a?.m() are none when a is none, and some of the field or result otherwise. `513e1a7a`
+### R0704 `a?.f` reads through an `Option` `6845c36e`
 
 ```tsootr
 @derive(Copy) struct In { n: Int, o: Option<Int> }
@@ -115,7 +117,16 @@ fn main() -> () with Stdio {
 // end6 true
 ```
 
-### 5. In a function returning Option<U>, try a on an Option<T> yields the value, or returns … `127406fb`
+### R0705 `?.` never nests an `Option` `cdd25e28`
+
+```tsootr compile_fail E0201
+struct In { n: Option<Int> }
+fn f(i: Option<In>) -> Bool => i?.n is some(some(_));
+```
+
+Shown by the tests of R0704.
+
+### R0706 `try` on an `Option` returns `none` `f408ad88`
 
 ```tsootr
 fn f(o: Option<Int>) -> Option<Str> { val n = try o; "n{n}" }
@@ -129,7 +140,7 @@ fn f(o: Option<Int>) -> Int { val n = try o; n }
 
 ## Failing functions
 
-### 1. A function that can fail lists its error types in a fails clause. `7bc2a59e`
+### R0707 A function lists its errors in `fails` `3cfbc035`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -144,7 +155,7 @@ for i in 0..3 { val a = g(i) catch { A => -1, B => -2 }; val b = h(i) catch 0; p
 // 4
 ```
 
-### 2. The return type describes success only. `2265bf8b`
+### R0708 The return type describes success only `20723a8d`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -154,7 +165,23 @@ println("{Result.of(fn() => f(1)).is_ok()} {Result.of(fn() => f(0)).is_ok()} {Re
 // Output: true false true
 ```
 
-### 3. fail e ends the function with the error e. `4648b066`
+### R0709 `fail e` ends the function with an error `2410c6e4`
+
+Shown by the tests of R0710.
+
+### R0710 An error is in the error set, or converts to one type of it `106b6be3`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "no {n}" } struct No { n: Int }
+fn small(n: Int) -> Int fails No { if n > 1 { fail No { n }; } n }
+println("{small(1) catch 0} {small(2) catch { e => e.n * 100 }}");
+// Output: 1 200
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "no" } struct No {}
+fn f() -> Int fails No { fail 1; }
+```
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a{n}" } struct A { n: Int }
@@ -183,6 +210,25 @@ impl From<A> for C { fn from(own a: A) -> C => C {}; }
 fn f() -> () fails B, C { fail A {}; }
 ```
 
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+@derive(Error, Debug) @{ msg: "b" } struct B {}
+fn g() -> Int fails A, B => 1;
+fn f() -> Int fails A => try g();
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+@derive(Error, Debug) @{ msg: "b" } struct B {}
+@derive(Error, Debug) @{ msg: "c" } struct C {}
+impl From<A> for B { fn from(own a: A) -> B => B {}; }
+impl From<A> for C { fn from(own a: A) -> C => C {}; }
+fn g() -> Int fails A => 1;
+fn f() -> Int fails B, C => try g();
+```
+
+### R0711 The error set decides the open type arguments of an error `ec0e94c3`
+
 ```tsootr
 @derive(Error, Debug) @{ msg: "bad {value}" } struct Bad<T> { value: T }
 fn small() -> () fails Bad<UInt8>, Bad<Str> { fail Bad { value: 3 }; }
@@ -204,7 +250,7 @@ fn f() -> () fails Bad<Int>, Bad<UInt8> { fail Bad { value: 3 }; }
 fn f() -> () fails Bad<Str> { fail Bad { value: 3 }; }
 ```
 
-### 4. fail .Variant(…) resolves the variant against the error set. `a8eabab0`
+### R0712 `fail .Variant` finds the enum in the error set `9b580b6b`
 
 ```tsootr
 @derive(Error, Debug) enum A { @{ msg: "x" } X, @{ msg: "y{n}" } Y(n: Int), @{ msg: "z" } Z }
@@ -226,7 +272,7 @@ fn f() -> () fails A { fail .Q; }
 fn f() -> () fails A, B { fail .X; }
 ```
 
-### 5. A function without a fails clause can't fail. `bf3142e6`
+### R0713 A function without `fails` can't fail `627d7e1f`
 
 ```tsootr
 fn f() -> Int => 1;
@@ -247,13 +293,13 @@ fn g() -> Int fails A => 1;
 fn f() -> Int => try g();
 ```
 
-### 6. Adding a type to the fails clause of a pub function is a breaking change (cli: tsootr … `2284d763`
+### R0714 A new type in `fails` of a `pub` function breaks its users `120f928f`
 
-Planned: `tsootr semver` isn't built yet.
+Planned.
 
 ## Calling a failing function
 
-### 1. A call whose error set isn't Never is marked with try or handled with catch. `f7bfa7a7`
+### R0715 A call that can fail is marked `6c2a7bdf`
 
 ```tsootr compile_fail E0701
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -267,7 +313,7 @@ fn g() -> () fails A {}
 g();
 ```
 
-### 2. try expr yields the value of expr on success. `de1a5c2e`
+### R0716 `try` passes the error on `6ad3d1c9`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a{n}" } struct A { n: Int }
@@ -281,26 +327,13 @@ println("{f(2) catch 0} {f(0) catch { e => e.n }}");
 // 4 8
 ```
 
-### 3. Every error type of expr is in the caller's error set, or converts to exactly one of its … `7431b6d5`
-
 ```tsootr compile_fail E0702
 @derive(Error, Debug) @{ msg: "a" } struct A {}
-@derive(Error, Debug) @{ msg: "b" } struct B {}
-fn g() -> Int fails A, B => 1;
-fn f() -> Int fails A => try g();
+fn f() -> Int fails A => 1;
+fn g() -> Int { val x = { try f() } catch 2; x }
 ```
 
-```tsootr compile_fail E0702
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-@derive(Error, Debug) @{ msg: "b" } struct B {}
-@derive(Error, Debug) @{ msg: "c" } struct C {}
-impl From<A> for B { fn from(own a: A) -> B => B {}; }
-impl From<A> for C { fn from(own a: A) -> C => C {}; }
-fn g() -> Int fails A => 1;
-fn f() -> Int fails B, C => try g();
-```
-
-### 4. A failing call passed directly as an argument to expect_ok, expect_err, expect_eq, … `7d729a7a`
+### R0717 An assertion about a result takes a failing call `9e3a7f5b`
 
 ```tsootr
 @derive(Error, Debug, Eq) @{ msg: "a" } struct A {}
@@ -314,9 +347,58 @@ test "captured" {
 }
 ```
 
+### R0718 A closure passes no error to the function around it `a2a67625`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn bad(n: Int) -> Int fails A { if n > 1 { fail A {} } n }
+fn f() -> Int fails A with Stdio {
+    val g = fn(n: Int) => try bad(n);
+    val x = g(2) catch 7;
+    println("made {x}");
+    try g(3)
+}
+println(f() catch -1);
+// Output:
+// made 7
+// -1
+```
+
+### R0719 A function that takes a failing function passes its errors on `aacfa71c`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn twice<T, E>(f: fn(Int) -> T fails E) -> T fails E { _ = try f(1); try f(2) }
+fn g(n: Int) -> Int fails A { if n == 2 { fail A {} } n }
+println("{twice(g) catch -1}");
+// Output: -1
+```
+
+```tsootr compile_fail E0702
+fn once<T, E>(f: fn(Int) -> T fails E) -> T => try f(1);
+```
+
+### R0720 The argument decides whether such a call can fail `822d9ebe`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn call<T, E>(f: fn() -> T fails E) -> T fails E => try f();
+fn bad() -> Int fails A => 5;
+val n = call(fn() => 3);
+println("{n} {call(bad) catch 0}");
+// Output: 3 5
+```
+
+```tsootr compile_fail E0701
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn call<T, E>(f: fn() -> T fails E) -> T fails E => try f();
+fn bad() -> Int fails A => 5;
+val n = call(bad);
+```
+
 ## `catch`
 
-### 1. expr catch default yields default when expr fails. `b1c811cb`
+### R0721 `e catch default` gives a value for an error `e7a30c58`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -338,7 +420,7 @@ fn f() -> Int fails A => 1;
 val x = f() catch "s";
 ```
 
-### 2. expr catch e { block } binds the error to e. `b238840f`
+### R0722 `e catch name { … }` names the error `bc9eab49`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a{n}" } struct A { n: Int }
@@ -354,7 +436,11 @@ fn f() -> Int fails A => 1;
 val x: Int = f() catch e { println("{e}"); };
 ```
 
-### 3. expr catch { arms } matches the error against arms, like match. `3226e4f9`
+### R0723 `e catch { … }` matches the error `0f5e038d`
+
+Shown by the tests of R0724.
+
+### R0724 What an arm of `catch` can name `e840c697`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "low {missing}" } struct Low { missing: Int }
@@ -393,12 +479,6 @@ fn f() -> Int fails A => 1;
 val x = f() catch { .Nope => 1, _ => 2 };
 ```
 
-```tsootr compile_fail E0201
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn f() -> Int fails Error => 1;
-val x = f() catch { A {} => 1, _ => 2 };
-```
-
 ```tsootr
 @derive(Error, Debug) @{ msg: "bad {value}" } struct Bad<T> { value: T }
 fn two(n: Int) -> () fails Bad<Int>, Bad<Str> { if n == 0 { fail Bad { value: 3 } } fail Bad { value: "ab" }; }
@@ -417,20 +497,21 @@ fn two(n: Int) -> () fails Bad<Int>, Bad<Str> { if n == 0 { fail Bad { value: 3 
 two(0) catch { Bad<Bool> { .. } => {}, _ => {} };
 ```
 
+### R0725 `Error` hides which error it holds `dc6d144d`
+
+```tsootr compile_fail E0201
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn f() -> Int fails Error => 1;
+val x = f() catch { A {} => 1, _ => 2 };
+```
+
+### R0726 The arms of `catch` cover every error `55f26b87`
+
 ```tsootr compile_fail E0202
 @derive(Error, Debug) @{ msg: "bad {value}" } struct Bad<T> { value: T }
 fn two(n: Int) -> () fails Bad<Int>, Bad<Str> { if n == 0 { fail Bad { value: 3 } } fail Bad { value: "ab" }; }
 two(0) catch { Bad<Str> { value } => println(value) };
 ```
-
-```tsootr compile_fail E0003
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-@derive(Error, Debug) @{ msg: "b" } struct B {}
-fn f() -> Int fails A, B => 1;
-val x = f() catch { e if "{e}" == "a" => 1, _ => 2 };
-```
-
-### 4. The arms are exhaustive over the error set, and an arm that can never run is an error … `5e5402b2`
 
 ```tsootr compile_fail E0202
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -445,13 +526,24 @@ fn f() -> Int fails A => 1;
 val x = f() catch { .X => 1 };
 ```
 
+### R0727 An arm of `catch` that can never run is an error `9e87c92d`
+
 ```tsootr compile_fail E0220
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 fn f() -> Int fails A => 1;
 val x = f() catch { A => 1, _ => 2 };
 ```
 
-### 5. An arm may fail again, with an error of the enclosing function's error set. `720f749a`
+### R0728 No guard on a name for errors of several types `8569f085`
+
+```tsootr compile_fail E0003
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+@derive(Error, Debug) @{ msg: "b" } struct B {}
+fn f() -> Int fails A, B => 1;
+val x = f() catch { e if "{e}" == "a" => 1, _ => 2 };
+```
+
+### R0729 An arm of `catch` can fail again `0a156e83`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -469,7 +561,7 @@ fn f() -> Int fails A => 1;
 fn g() -> Int fails A => f() catch { A => fail B {} };
 ```
 
-### 6. expr catch {} ignores every error. `15c086d5`
+### R0730 `e catch {}` ignores every error `cf2a1f88`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -489,80 +581,13 @@ fn f() -> Int fails A => 1;
 val x: Int = f() catch {};
 ```
 
-### 7. A catch after an expression that can't fail never runs. `7e70e448`
+### R0731 A `catch` that nothing needs is reported `9e56e864`
 
 Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`: the lint.
 
-## Error polymorphism
-
-### 1. A function type may carry a generic error set: f: fn(T) -> U fails E. `30e40d21`
-
-```tsootr
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn twice<T, E>(f: fn(Int) -> T fails E) -> T fails E { _ = try f(1); try f(2) }
-fn g(n: Int) -> Int fails A { if n == 2 { fail A {} } n }
-println("{twice(g) catch -1}");
-// Output: -1
-```
-
-```tsootr compile_fail E0702
-fn once<T, E>(f: fn(Int) -> T fails E) -> T => try f(1);
-```
-
-```tsootr
-@derive(Error, Debug) @{ msg: "low" } struct Low {}
-@derive(Error, Debug) @{ msg: "high" } struct High {}
-fn either(n: Int) -> Int fails Low, High { if n == 0 { fail Low {} } if n == 1 { fail High {} } n }
-fn high(n: Int) -> Int fails High { if n == 1 { fail High {} } n }
-val wide: fn(Int) -> Int fails Error, Low = either;
-val wider: fn(Int) -> Int fails Error, Low = high;
-for i in 0..3 {
-    println("{wide(i) catch { Low => -1, e => if "{e}" == "high" { -2 } else { -3 } }} {wider(i) catch { Low => -1, _ => -2 }}");
-}
-// Output:
-// -1 0
-// -2 -2
-// 2 2
-```
-
-### 2. E is fixed by the argument at each call. `0a26d314`
-
-```tsootr
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn call<T, E>(f: fn() -> T fails E) -> T fails E => try f();
-fn bad() -> Int fails A => 5;
-val n = call(fn() => 3);
-println("{n} {call(bad) catch 0}");
-// Output: 3 5
-```
-
-```tsootr compile_fail E0701
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn call<T, E>(f: fn() -> T fails E) -> T fails E => try f();
-fn bad() -> Int fails A => 5;
-val n = call(bad);
-```
-
-### 3. A closure doesn't capture errors: its failures go to the code that calls it. `04faa1e5`
-
-```tsootr
-@derive(Error, Debug) @{ msg: "a" } struct A {}
-fn bad(n: Int) -> Int fails A { if n > 1 { fail A {} } n }
-fn f() -> Int fails A with Stdio {
-    val g = fn(n: Int) => try bad(n);
-    val x = g(2) catch 7;
-    println("made {x}");
-    try g(3)
-}
-println(f() catch -1);
-// Output:
-// made 7
-// -1
-```
-
 ## `Result`
 
-### 1. Result<T, E> is an enum with the variants ok(T) and err(E), for storing an outcome as a … `b8c3146d`
+### R0732 A `Result` stores a success or a failure `1f2e8387`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -573,7 +598,18 @@ for r in rs { println(match r { ok(n) => "ok{n}", err(e) => "err {e}" }); }
 // err a
 ```
 
-### 2. Result.of(fn() => f()) turns a failing call into a Result. `ee5a751e`
+### R0733 `Result.of(f)` calls `f` and stores what happened `38b730e9`
+
+```tsootr
+fn double(n: Int) -> Int => n * 2;
+val r = Result.of(fn() => double(4));
+println(r.is_ok());
+// Output: true
+```
+
+Shown by the tests of R0734.
+
+### R0734 `r.get()` is a failing call again `75569928`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -590,7 +626,7 @@ val r: Result<Int, A> = ok(1);
 val n = r.get();
 ```
 
-### 3. When f can fail with several types of errors, E is their error set: Result<Int, … `46c6a9f9`
+### R0735 A `Result` can have several types of errors `6e22a7c4`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -608,7 +644,7 @@ println(made.is_err());
 fn f(r: Result<Int, A, Str>) -> () {}
 ```
 
-### 4. An error set implements a trait when each of its types does, and when every method of the … `8fb11245`
+### R0736 An error set has the traits that all its types have `df11f0ca`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -645,7 +681,7 @@ fn f() -> Int fails A, B => 1;
 if Result.of(fn() => f()) is err(e) { println(of(e)); }
 ```
 
-### 5. An error set also implements Eq when each of its types does. `be8aada0`
+### R0737 An error set can be compared when its types can `3f9b26af`
 
 ```tsootr
 @derive(Error, Debug, Eq) @{ msg: "a" } struct A { n: Int }
@@ -658,7 +694,7 @@ println("{r(1) == r(1)} {r(1) == r(2)} {r(1) == r(6)} {r(6) == r(6)}");
 
 ## Error types
 
-### 1. A type can be used in a fails clause when it implements Error (E0604). `56d36047`
+### R0738 A type in `fails` implements `Error` `11b39c4c`
 
 ```tsootr
 struct A { n: Int }
@@ -679,6 +715,8 @@ struct A {}
 fn f() -> () fails A {}
 ```
 
+### R0739 `fail` and `try` give only errors `3e753a1e`
+
 ```tsootr compile_fail E0604
 fn f() -> () fails Error { fail 5; }
 ```
@@ -691,7 +729,19 @@ fail "text";
 val f = fn() => fail "text";
 ```
 
-### 2. @derive(Error) implements Error, and Show with the message, from the attributes below. `56a9a4b1`
+### R0740 What an error can say `795172be`
+
+```tsootr
+@derive(Debug) enum Db { NoRow, Closed }
+impl Show for Db { fn show(self) -> Str => "database"; }
+impl Error for Db {}
+println("{Db.NoRow.code()} {Db.Closed.code()}");
+// Output: no_row closed
+```
+
+Shown by the tests of R0738, R0741.
+
+### R0741 `@derive(Error)` writes `Error` and `Show` from attributes `c0d5784c`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "io {n}" } struct Io { n: Int }
@@ -709,17 +759,19 @@ for i in 0..2 {
 // can't read | read | io 5 io
 ```
 
+### R0742 `@derive(Error)` doesn't write `Debug` `561250d7`
+
 ```tsootr compile_fail E0604
 @derive(Error) @{ msg: "a" } struct A {}
 ```
+
+### R0743 `msg` shows only fields `ad5619b2`
 
 ```tsootr compile_fail E1301
 @derive(Error, Debug) @{ msg: "a {n + 1}" } struct A { n: Int }
 ```
 
-```tsootr compile_fail E1301
-@derive(Error, Debug) @{ msg: "a", code: "c{n}" } struct A { n: Int }
-```
+### R0744 A field in `msg` can be shown `8e1287d2`
 
 ```tsootr compile_fail E0604
 struct N {}
@@ -727,19 +779,33 @@ struct N {}
 impl Debug for A { fn debug(self) -> Str => "A"; }
 ```
 
+Shown by the tests of R0741.
+
+### R0745 `code` is a text without values `643dcbf7`
+
+```tsootr compile_fail E1301
+@derive(Error, Debug) @{ msg: "a", code: "c{n}" } struct A { n: Int }
+```
+
+Shown by the tests of R0741.
+
+### R0746 The field of `source` is an error itself `0682a258`
+
 ```tsootr compile_fail E0604
 @derive(Error, Debug) @{ msg: "a", source: n } struct A { n: Int }
 ```
 
-### 3. An unknown attribute, a missing required attribute or a value of the wrong type is an … `e6b7afc7`
-
-```tsootr compile_fail E1301
-@derive(Error, Debug) @{ msg: "a", colour: "red" } struct A {}
-```
+### R0747 The attributes of an error stand on the struct or the variant `58351585`
 
 ```tsootr compile_fail E1301
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 @derive(Error, Debug) @{ msg: "b" } struct B { @source cause: A }
+```
+
+### R0748 The attributes of an error are checked `3bd3595d`
+
+```tsootr compile_fail E1301
+@derive(Error, Debug) @{ msg: "a", colour: "red" } struct A {}
 ```
 
 ```tsootr compile_fail E1301
@@ -750,7 +816,11 @@ impl Debug for A { fn debug(self) -> Str => "A"; }
 @derive(Error, Debug) @{ msg: 5 } struct A {}
 ```
 
-### 4. Error is also a type: fails Error accepts every error type, with a context chain and a … `43264eea`
+### R0749 `fails Error` accepts every error `92245980`
+
+Shown by the tests of R0750.
+
+### R0750 `context` says what the program was doing `6252d33e`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -771,23 +841,27 @@ for i in 0..3 { println(match Result.of(fn() => h(i)) { ok(n) => "{n}", err(e) =
 // 2
 ```
 
+### R0751 `context` needs `Error` as the only error `1ce26a4a`
+
 ```tsootr compile_fail E0702
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 fn f() -> Int fails A => 1;
 fn g() -> Int fails A => try f() context "more";
 ```
 
+### R0752 `context` isn't for an `Option` `3f2125d9`
+
 ```tsootr compile_fail E0201
 fn g(o: Option<Int>) -> Option<Int> => some(try o context "more");
 ```
 
-### 5. The lint pub-error-type warns about a pub function of a library that fails Error. `e887b847`
+### R0753 A library names its errors `f75a3817`
 
 Tested by `a_library_names_its_errors` in `bootstrap/crates/driver/tests/cli.rs`.
 
-## HTTP responses
+## Errors as HTTP responses
 
-### 1. @derive(Problem) implements IntoResponse for an error type, as an … `a438b491`
+### R0754 `@derive(Problem)` makes a response of an error `4a8f0d11`
 
 ```tsootr
 import std/http.{Problem, Request, Response, Router, TestClient};
@@ -818,7 +892,7 @@ for path in ["/orders/7", "/orders/0", "/orders/1"] {
 // {"type":"about:blank","title":"internal error","status":500,"code":"disk","request_id":"7f3a"}
 ```
 
-### 2. The response's title is the message, code is code(), and type is the code appended to the … `0ea0d8a4`
+### R0755 What a problem contains `8f23f1ab`
 
 ```tsootr
 import std/http.{Problem, Request, Response, Router, TestClient};
@@ -833,7 +907,9 @@ println(TestClient.new(based).get("/").text());
 // {"type":"https://e.com/errors/low","title":"stock is low","status":409,"code":"low"}
 ```
 
-### 3. The other fields of the error become members of the JSON object, encoded as with … `44763a97`
+Shown by the tests of R0754.
+
+### R0756 A problem leaves out what is private `af890133`
 
 ```tsootr
 import std/http.{Problem, Request, Response, Router, TestClient};
@@ -849,7 +925,7 @@ println(app.get("/").text());
 // Output: {"type":"about:blank","title":"rejected","status":422,"code":"rejected","field":"name","limit":5}
 ```
 
-### 4. For a status of 500 or above, the response holds only the title "internal error", the … `1920cc77`
+### R0757 A problem of the server says nothing about it `952f2d59`
 
 ```tsootr
 import std/http.{Problem, Request, Response, Router, TestClient};
@@ -867,9 +943,11 @@ println(b);
 // {"type":"about:blank","title":"internal error","status":503,"code":"disk","request_id":"00000000000000000000000000000002"}
 ```
 
+Shown by the tests of R0754.
+
 ## Panics
 
-### 1. A panic ends the current task by unwinding: each active function is left in turn, running … `fac5cdcc`
+### R0758 A panic leaves every function of its task `2ef46324`
 
 ```tsootr
 struct D(Str);
@@ -886,7 +964,7 @@ println(r.is_err());
 // true
 ```
 
-### 2. These panic: an index out of bounds, integer overflow, integer division by zero, … `d2e4a1a9`
+### R0759 What panics `ce0881d5`
 
 ```tsootr
 val at = 2;
@@ -913,7 +991,7 @@ test "what panics" {
 }
 ```
 
-### 3. A panic propagates to the enclosing scope, which cancels the other tasks and re-raises it … `3cf6909c`
+### R0760 A panic in a task leaves its `scope` `5fbfbe11`
 
 ```tsootr
 val r = isolate(fn() {
@@ -927,6 +1005,15 @@ println(match r { ok(_) => "ok", err(p) => p.message });
 // Output: task
 ```
 
-### 4. A panic in main's task ends the process with exit status 101 (runtime). `f740bd4e`
+### R0761 `isolate` stops a panic `edf772ec`
+
+```tsootr
+val fine = isolate(fn() => 5);
+val stopped = isolate(fn() -> Int { panic("no") });
+println("{fine is ok(5)} {match stopped { ok(_) => "", err(p) => p.message }}");
+// Output: true no
+```
+
+### R0762 A panic in `main` ends the process `89c449ec`
 
 Tested by `build_writes_a_program` in `bootstrap/crates/driver/tests/cli.rs`.

@@ -334,6 +334,15 @@ enum E { One(Int), Two }
 val x = E.Two(1);
 ```
 
+```tsootr
+fn make(n: Int) -> fn() -> Int => fn() => n;
+println("{make(1)()} {[make(2)(), 3]}");
+println(make(4)());
+// Output:
+// 1 [2, 3]
+// 4
+```
+
 ## `comptime` parameters
 
 ### R0422 A `comptime` parameter takes a value known during compilation `eba60cf4`
@@ -560,6 +569,10 @@ fn quiet() -> () { run(fn() { println("printed"); }); }
 
 ```tsootr compile_fail E0002
 val f = fn() -> () with Stdio { println("a"); };
+```
+
+```tsootr compile_fail E0002
+val f = fn() with Stdio => println("a");
 ```
 
 ### R0436 `fn(` and `fn[` start a closure `ace5f424`
@@ -896,6 +909,22 @@ Shown by the tests of R0460.
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 fn bad(s: Str) -> Int fails A => 1;
 val f: fn(Str) -> Int = bad;
+```
+
+```tsootr
+@derive(Error, Debug) @{ msg: "low" } struct Low {}
+@derive(Error, Debug) @{ msg: "high" } struct High {}
+fn either(n: Int) -> Int fails Low, High { if n == 0 { fail Low {} } if n == 1 { fail High {} } n }
+fn high(n: Int) -> Int fails High { if n == 1 { fail High {} } n }
+val wide: fn(Int) -> Int fails Error, Low = either;
+val wider: fn(Int) -> Int fails Error, Low = high;
+for i in 0..3 {
+    println("{wide(i) catch { Low => -1, e => if "{e}" == "high" { -2 } else { -3 } }} {wider(i) catch { Low => -1, _ => -2 }}");
+}
+// Output:
+// -1 0
+// -2 -2
+// 2 2
 ```
 
 Shown by the tests of R0460.
