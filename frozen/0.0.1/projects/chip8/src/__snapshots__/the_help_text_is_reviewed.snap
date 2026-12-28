@@ -1,0 +1,14 @@
+Runs a program and draws its pictures in the terminal.
+
+Usage: chip8 run [options] <file>
+
+Arguments:
+  <file>  The program: a .ch8 file, or a .hex file with commented code.
+
+Options:
+      --keys <keys>      A file with the keys to press.
+      --frames <frames>  How many pictures to run, 60 for each second. [default: 1200]
+      --speed <speed>    The most instructions between two pictures. [default: 11]
+      --seed <seed>      Another number gives other random numbers. [default: 1]
+      --last             Show only the last picture, without waiting.
+  -h, --help             Print help

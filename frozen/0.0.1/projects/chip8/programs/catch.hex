@@ -1,0 +1,123 @@
+; Catch: a small game for CHIP-8.
+;
+; A ball bounces between the walls. Move the board at the bottom with the keys
+; 4 (left) and 6 (right). Each catch counts, and the game ends when the ball
+; gets past the board. Press a key to play again.
+;
+; The addresses after `;` are where each instruction is in the memory.
+;
+; V5 the count             VA the column of the board
+; V6 the row of the board  VB, VC the column and row of the ball
+;                          VD, VE its steps, 1 or -1 (FF)
+
+; start
+00E0            ; 200  clear the screen
+6500            ; 202  V5 = 0
+661F            ; 204  V6 = 31
+6A1C            ; 206  VA = 28
+CB1F            ; 208  VB = a random number up to 31
+6C06            ; 20A  VC = 6
+6D01            ; 20C  VD = 1
+6E01            ; 20E  VE = 1
+2284            ; 210  draw the count
+229A            ; 212  draw the board
+22A0            ; 214  draw the ball
+
+; loop: one step of the game
+6304            ; 216  V3 = 4
+F315            ; 218  delay = V3
+22A0            ; 21A  remove the ball
+8BD4            ; 21C  VB += VD
+8CE4            ; 21E  VC += VE
+4B00            ; 220  if the ball is at the left wall:
+6D01            ; 222  VD = 1
+4B3F            ; 224  if it is at the right wall:
+6DFF            ; 226  VD = -1
+4C06            ; 228  if it is at the top, below the count:
+6E01            ; 22A  VE = 1
+4C1E            ; 22C  if it is above the board:
+2266            ; 22E  look whether the board is there
+22A0            ; 230  draw the ball
+4C1F            ; 232  if it got past the board:
+12A6            ; 234  the game is over
+2240            ; 236  move the board
+; wait
+F307            ; 238  V3 = delay
+3300            ; 23A  until it is 0:
+1238            ; 23C  wait
+1216            ; 23E
+
+; keys
+6404            ; 240  V4 = 4
+E4A1            ; 242  if the key 4 is down:
+224E            ; 244
+6406            ; 246  V4 = 6
+E4A1            ; 248  if the key 6 is down:
+225A            ; 24A
+00EE            ; 24C
+; left
+4A00            ; 24E  if VA == 0:
+00EE            ; 250  stay
+229A            ; 252  remove the board
+7AFC            ; 254  VA -= 4
+229A            ; 256  draw the board
+00EE            ; 258
+; right
+4A38            ; 25A  if VA == 56:
+00EE            ; 25C  stay
+229A            ; 25E  remove the board
+7A04            ; 260  VA += 4
+229A            ; 262  draw the board
+00EE            ; 264
+
+; catch
+83B0            ; 266  V3 = VB
+83A5            ; 268  V3 -= VA, and VF = 0 when it is less than 0
+3F01            ; 26A  if VF != 1:
+00EE            ; 26C  the ball is left of the board
+64F8            ; 26E  V4 = 11111000
+8342            ; 270  V3 &= V4
+3300            ; 272  if V3 != 0:
+00EE            ; 274  the ball is right of the board
+6EFF            ; 276  VE = -1
+6304            ; 278  V3 = 4
+F318            ; 27A  sound = V3
+2284            ; 27C  remove the count
+7501            ; 27E  V5 += 1
+2284            ; 280  draw the count
+00EE            ; 282
+
+; count: draws V5 in the middle, or removes it
+A2B0            ; 284
+F533            ; 286  store the three digits of V5
+F265            ; 288  V0, V1, V2 = the digits
+631B            ; 28A  V3 = 27
+6400            ; 28C  V4 = 0
+F129            ; 28E  point to the picture of V1
+D345            ; 290  draw it
+7305            ; 292  V3 += 5
+F229            ; 294  the same for V2
+D345            ; 296
+00EE            ; 298
+; board: draws the board, or removes it
+A2AE            ; 29A
+DA61            ; 29C
+00EE            ; 29E
+; ball: draws the ball, or removes it
+A2AF            ; 2A0
+DBC1            ; 2A2
+00EE            ; 2A4
+
+; over
+6328            ; 2A6  V3 = 40
+F318            ; 2A8  sound = V3
+F30A            ; 2AA  wait for a key
+1200            ; 2AC
+
+; Pictures, and room for the digits
+; boardpic
+FF              ; 2AE  ########
+; ballpic
+80              ; 2AF  #
+; digits
+00 00 00        ; 2B0

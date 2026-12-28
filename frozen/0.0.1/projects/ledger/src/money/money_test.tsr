@@ -1,0 +1,28 @@
+import std/testing/gen;
+
+test "amounts are read and shown" for (text, cents, shown) in [
+    ("12", 1200, "12.00"),
+    ("12.5", 1250, "12.50"),
+    ("-0.05", -5, "-0.05"),
+    ("1000.00", 100000, "1000.00"),
+] {
+    val m = expect_some(Money.parse(text));
+    expect_eq(m, Money.from_cents(cents));
+    expect_eq("{m}", shown);
+}
+
+test "other texts aren't amounts" for text in ["", "-", ".5", "1.234", "1,5", "--1", "1.-2", "x"] {
+    expect_none(Money.parse(text));
+}
+
+test "any amount is read as it is shown" for (cents: Int) in any {
+    val m = Money.from_cents(cents);
+    expect_eq(Money.parse("{m}"), some(m));
+}
+
+test "a number of any length is an amount or isn't one" for digits in gen.str(
+    1..24,
+    chars: "0123456789",
+) {
+    if Money.parse("-{digits}") is some(m) { expect_eq(Money.parse("{m}"), some(m)); }
+}

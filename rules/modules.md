@@ -118,11 +118,11 @@ Tested by `packages` in `bootstrap/crates/driver/tests/modules.rs`.
 
 Tested by `packages` in `bootstrap/crates/driver/tests/modules.rs`, `path_errors` in `bootstrap/crates/resolve/tests/packages.rs`.
 
-### 3. The version of each dependency is the lowest version that satisfies every requirement in … `bc7f4c25`
+### 3. The version of each dependency is the lowest version that satisfies every requirement in … `70286223`
 
 Planned: packages are not downloaded yet.
 
-### 4. Two major versions of one package are two packages (stripe and stripe/v2). `f894bb7b`
+### 4. Two major versions of one package are two packages (stripe and stripe/v2). `4b86e6f1`
 
 Planned: packages are not downloaded yet.
 
@@ -130,7 +130,7 @@ Planned: packages are not downloaded yet.
 
 Not testable: it says what a package can't have.
 
-### 6. The packages of a workspace share one lock file and one build cache. `43ffcb0b`
+### 6. The packages of a workspace share one lock file and one build cache. `9b6b98a1`
 
 Planned: packages are not downloaded yet, and there is no build cache.
 
@@ -148,7 +148,7 @@ Tested by `a_package_uses_others` in `bootstrap/crates/driver/tests/packages.rs`
 
 ## Editions
 
-### 1. The edition field of tsootr.toml fixes the syntax and the lints a package is compiled … `96c05eb9`
+### 1. The edition field of tsootr.toml fixes the syntax and the lints a package is compiled … `1ca280cf`
 
 Tested by `packages` in `bootstrap/crates/driver/tests/modules.rs`.
 

@@ -1,0 +1,26 @@
+import std/http.{Status, TestClient};
+import ~/store.{MemNotes, NoteStore};
+
+test "a note is added, found and deleted" {
+    using NoteStore = MemNotes.new() {
+        val app = TestClient.new(routes());
+        val made = app.post("/notes", json: NewNote { text: " Buy milk " });
+        expect_eq(made.status, Status.Created);
+        expect_eq(made.headers.get("Location"), some("/notes/1"));
+        _ = app.post("/notes", json: NewNote { text: "Call Ada" });
+        expect_eq(app.get("/notes?q=milk").text(), r"""[{"id":1,"text":"Buy milk"}]""");
+        expect_eq(app.delete("/notes/1").status, Status.NoContent);
+        expect_eq(app.get("/notes/1").status, Status.NotFound);
+        expect_eq(app.get("/notes").text(), r"""[{"id":2,"text":"Call Ada"}]""");
+    }
+}
+
+test "wrong requests say what is wrong" {
+    using NoteStore = MemNotes.new() {
+        val app = TestClient.new(routes());
+        expect_eq(app.post("/notes", json: ["note": "x"]).status, Status.BadRequest);
+        expect_eq(app.post("/notes", json: NewNote { text: "" }).status, Status.UnprocessableEntity);
+        expect_eq(app.get("/notes/one").status, Status.BadRequest);
+        expect_eq(app.put("/notes", json: 1).status, Status.MethodNotAllowed);
+    }
+}

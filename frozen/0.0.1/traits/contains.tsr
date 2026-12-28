@@ -1,0 +1,59 @@
+// Contains: the membership test `x in value`.
+//
+// Outside a `for` head, `x in value` is a `Bool` expression that calls
+// `value.contains(x)`. Lists, sets, maps (by key), ranges and strings already
+// implement it. Implement it on your own types when "is this inside?" is a
+// natural question, such as an IP range or a time window.
+//
+// Derivable: no.   Required method: fn contains(self, x: T) -> Bool
+// Reference: https://github.com/tsootr/reference/blob/main/operators.md
+
+// An IPv4 address range written as a prefix, such as 10.0.0.0/8.
+@derive(Plain, Eq, Debug)
+struct Ipv4(Int);      // the address as a 32-bit number
+
+@derive(Plain, Debug)
+struct IpRange {
+    base: Ipv4,
+    prefix_bits: Int,  // 0..=32
+}
+
+impl Contains<Ipv4> for IpRange {
+    fn contains(self, ip: Ipv4) -> Bool {
+        val host_bits = 32 - self.prefix_bits;
+        ip.0 >> host_bits == self.base.0 >> host_bits
+    }
+}
+
+fn ip(a: Int, b: Int, c: Int, d: Int) -> Ipv4 => Ipv4((a << 24) | (b << 16) | (c << 8) | d);
+
+// A list of ranges: an address is allowed when any range contains it.
+struct AllowList {
+    ranges: List<IpRange>,
+}
+
+impl Contains<Ipv4> for AllowList {
+    fn contains(self, address: Ipv4) -> Bool => self.ranges.any(fn(r) => address in r);
+}
+
+fn main() -> () {
+    val office = IpRange { base: ip(10, 20, 0, 0), prefix_bits: 16 };
+    println("{ip(10, 20, 3, 4) in office} {ip(10, 21, 0, 1) in office}");
+    // Output: true false
+
+    val allowed = AllowList { ranges: [office, IpRange { base: ip(192, 168, 1, 0), prefix_bits: 24 }] };
+    for address in [ip(192, 168, 1, 77), ip(8, 8, 8, 8)] {
+        val verdict = if address in allowed { "allow" } else { "deny" };
+        println("{address.0} {verdict}");
+    }
+    // Output:
+    // 3232235853 allow
+    // 134744072 deny
+}
+
+test "a /24 range contains exactly its 256 addresses" {
+    val r = IpRange { base: ip(192, 168, 1, 0), prefix_bits: 24 };
+    expect(ip(192, 168, 1, 0) in r);
+    expect(ip(192, 168, 1, 255) in r);
+    expect(!(ip(192, 168, 2, 0) in r));
+}

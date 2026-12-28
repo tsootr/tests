@@ -1,0 +1,40 @@
+import ~/money.{Money};
+
+/// One line of a transaction: an amount that goes to an account.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Posting { account: Str, amount: Money }
+
+/// Amounts that move between accounts. Their sum is zero.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Transaction { line: Int, date: Str, payee: Str, postings: List<Posting> }
+
+@derive(Copy, Eq, Debug)
+pub enum Problem {
+    BadDate(text: Str),
+    MissingPayee,
+    BadAmount(text: Str),
+    NoTransaction,
+    TooFewPostings,
+    TwoWithoutAmount,
+    NotBalanced(rest: Money),
+}
+
+impl Show for Problem {
+    fn show(self) -> Str => match self {
+        .BadDate(text) => "`{text}` isn't a date, such as 2026-01-31",
+        .MissingPayee => "a transaction needs a payee after the date",
+        .BadAmount(text) => "`{text}` isn't an amount, such as 12.50",
+        .NoTransaction => "a posting needs a transaction above it",
+        .TooFewPostings => "a transaction needs at least two postings",
+        .TwoWithoutAmount => "only one posting can leave its amount out",
+        .NotBalanced(rest) => "the postings don't add up to zero: {rest} is left",
+    };
+}
+
+/// A mistake in a file, and the line where it is.
+@derive(Copy, Error, Eq, Debug)
+@{ msg: "line {line}: {problem}" }
+@open
+pub struct SyntaxError { line: Int, problem: Problem }

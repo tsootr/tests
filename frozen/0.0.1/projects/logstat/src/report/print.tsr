@@ -1,0 +1,23 @@
+import std/term;
+import std/term.{Table};
+
+pub fn print_summary(s: Summary, skipped: Int) -> () with Stdio {
+    val errors = "{s.errors} ({s.error_rate():.1} %)";
+    term.println(term"requests  {s.requests}");
+    term.println(term"errors    {if s.errors == 0 { errors.green() } else { errors.red() }}");
+    term.println(term"statuses  2xx {s.by_class["2xx"] ?? 0} · 3xx {s.by_class["3xx"] ?? 0} · 4xx {s.by_class["4xx"] ?? 0} · 5xx {s.by_class["5xx"] ?? 0}");
+    term.println(term"time      p50 {s.p50_ms:.1} ms · p95 {s.p95_ms:.1} ms · p99 {s.p99_ms:.1} ms");
+    if skipped > 0 {
+        term.eprintln(term"{"warning:".yellow()} {skipped} lines were not request records");
+    }
+}
+
+pub fn print_top(rows: List<PathStats>) -> () with Stdio {
+    mut t = Table.new(["Path", "Requests", "Errors", "p95 ms"])
+        .align(1, .Right).align(2, .Right).align(3, .Right)
+        .max_width(0, 60);
+    for r in rows {
+        t.row([r.path, r.requests.to_str(), r.errors.to_str(), "{r.p95_ms:.1}"]);
+    }
+    term.print_table(t);
+}

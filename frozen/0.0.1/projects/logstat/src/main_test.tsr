@@ -1,0 +1,82 @@
+import std/cli;
+import std/json;
+import std/testing.{MemFs, CaptureStdio};
+import std/term.{TermSize};
+import ~/logs;
+import ~/logs.{Requests};
+
+/// One access-log line, as `http.middleware.access_log()` writes it.
+fn line(path: Str, status: Int, ms: Float) -> Str =>
+    """{{"level":"info","msg":"request","method":"GET","path":"{path}","status":{status},"duration_ms":{ms}}}""";
+
+/// 100 requests: 90 redirects from /docs, and 10 calls to /api/links, 2 of which failed.
+fn sample_log() -> Str {
+    mut text = "";
+    for i in 0..90 { text += line("/docs", status: 302, ms: Float(i % 10) + 0.5) + "\n"; }
+    for _ in 0..8 { text += line("/api/links", status: 201, ms: 20.0) + "\n"; }
+    for _ in 0..2 { text += line("/api/links", status: 500, ms: 900.0) + "\n"; }
+    text
+}
+
+/// Runs logstat with `args` on a file `access.log` holding `sample_log()`,
+/// and returns what it printed. `terminal` makes it believe it writes to a terminal.
+fn logstat(args: List<Str>, terminal: Bool = false) -> Str fails Error {
+    val io = CaptureStdio.new(terminal: if terminal { some(TermSize(80, 24)) } else { none });
+    using Fs = MemFs.with_files(["access.log": sample_log()]), Stdio = io {
+        try run(try cli.parse_from<Command>(args));
+    }
+    io.stdout()
+}
+
+test "the command line maps to the command enum" {
+    expect_eq(cli.parse_from<Command>(["top", "-n", "3", "access.log"]),
+        ok(Command.Top(TopArgs { input: Input { files: ["access.log"], prefix: none, format: .Table }, limit: 3 })));
+    expect_eq(cli.parse_from<Command>(["summary", "--format", "json", "a.log", "b.log"]),
+        ok(Command.Summary(Input { files: ["a.log", "b.log"], prefix: none, format: .Json })));
+    expect_err(cli.parse_from<Command>(["top", "--limit", "many"]), .Invalid(..));
+    expect_err(cli.parse_from<Command>(["sumary"]), .UnknownCommand(..));
+}
+
+test "the help text is reviewed" {
+    expect_snapshot(cli.help<Command>(["top"]));
+}
+
+test "summary" {
+    expect_eq(try logstat(["summary", "access.log"]), """
+        requests  100
+        errors    2 (2.0 %)
+        statuses  2xx 8 · 3xx 90 · 4xx 0 · 5xx 2
+        time      p50 5.5 ms · p95 20.0 ms · p99 900.0 ms
+        """);
+}
+
+test "piped, top prints tab-separated columns" {
+    expect_eq(try logstat(["top", "access.log"]), "Path\tRequests\tErrors\tp95 ms\n/docs\t90\t0\t9.5\n/api/links\t10\t2\t900.0\n");
+}
+
+test "in a terminal, top prints an aligned table" {
+    expect_eq(try logstat(["top", "access.log"], terminal: true), """
+        Path        Requests  Errors  p95 ms
+        /docs             90       0     9.5
+        /api/links        10       2   900.0
+        """);
+}
+
+test "--prefix keeps only some paths" {
+    val out = try logstat(["top", "--prefix", "/api", "--format", "json", "access.log"]);
+    val rows = try json.parse(out);
+    expect_eq(rows.as_array()?.len(), some(1));
+    expect_eq(rows[0]["path"].as_str(), some("/api/links"));
+}
+
+test "check fails above the allowed error rate" {
+    using Fs = MemFs.with_files(["access.log": sample_log()]), Stdio = CaptureStdio.new() {
+        val reqs = try logs.read(["access.log"]);
+        expect_eq((try check(reqs, max_errors: 5.0)).errors, 2);
+        expect_err(check(reqs, max_errors: 1.0), .TooManyErrors(..));
+    }
+}
+
+test "an empty log is an error, not a division by zero" {
+    expect_err(check(Requests { items: [], skipped: 0 }, max_errors: 1.0), .NoRequests);
+}

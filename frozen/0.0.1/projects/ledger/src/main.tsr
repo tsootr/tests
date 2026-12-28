@@ -1,0 +1,96 @@
+import ~/accounts.{Account};
+import ~/journal;
+import ~/journal.{SyntaxError};
+import ~/report;
+
+@derive(Copy, Eq, Debug)
+pub enum Command {
+    /// The total of every account.
+    Balance(file: Str),
+    /// The postings to one account.
+    Register(file: Str, account: Str),
+    /// Every mistake in a file.
+    Check(file: Str),
+}
+
+@derive(Error, Eq, Debug)
+pub enum UsageError {
+    @{ msg: "usage: ledger balance|register|check <file> [account]" }
+    Usage,
+    @{ msg: "no command `{name}`" }
+    UnknownCommand(name: Str),
+    @{ msg: "no account `{name}`" }
+    UnknownAccount(name: Str),
+    @{ msg: "`{file}` has mistakes:\n{found}" }
+    Mistakes(file: Str, found: Str),
+}
+
+fn parse_args(args: List<Str>) -> Command fails UsageError {
+    match args {
+        ["balance", file] => .Balance(file: file),
+        ["register", file, account] => .Register(file: file, account: account),
+        ["check", file] => .Check(file: file),
+        ["balance" | "register" | "check", ..] | [] => fail .Usage,
+        [name, ..] => fail .UnknownCommand(name: name),
+    }
+}
+
+/// Runs one command and gives what it prints.
+pub fn run(args: List<Str>) -> Str fails UsageError, FileError, SyntaxError with Files {
+    match try parse_args(args) {
+        .Balance(file) => {
+            mut tree = Account.from_transactions(try load(file));
+            tree.prune();
+            report.balance(tree)
+        }
+        .Register(file, account) => {
+            val all = try load(file);
+            if Account.from_transactions(all).total_of(account).is_none() {
+                fail .UnknownAccount(name: account);
+            }
+            report.register(all, account)
+        }
+        .Check(file) => {
+            val found = journal.mistakes(try Files.read(file));
+            if found.is_empty() { return "ok\n"; }
+            fail .Mistakes(file: file, found: found.join("\n"));
+        }
+    }
+}
+
+fn load(file: Str) -> List<journal.Transaction>
+    fails FileError, SyntaxError
+    with  Files => try journal.parse(try Files.read(file));
+
+val SAMPLE = """
+    # Two weeks of January.
+    2026-01-01 Opening balance
+      assets:bank        1000.00
+      equity
+
+    2026-01-03 Market
+      expenses:food        42.50
+      assets:bank
+
+    2026-01-08 Employer
+      assets:bank        2100
+      income:salary     -2100
+
+    2026-01-09 Dinner with Grace
+      expenses:food        31.20
+      assets:owed by grace  15.60
+      assets:bank         -46.80
+    """;
+
+fn main() -> () fails Error {
+    using Files = MemFiles.of(["january.txt": SAMPLE]) {
+        for command in [
+            "balance january.txt",
+            "register january.txt assets:bank",
+            "check january.txt",
+        ] {
+            println("$ ledger {command}");
+            print(try run(command.split(" ")));
+        }
+    }
+}

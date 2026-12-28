@@ -1,0 +1,31 @@
+import ~/journal;
+import ~/money.{Money};
+
+fn tree(text: Str) -> Account fails journal.SyntaxError => Account.from_transactions(
+    try journal.parse(text),
+);
+
+val TEXT = "2026-01-01 A\n  b:x:deep  5\n  b:y  -5\n2026-01-02 B\n  a  2\n  b:x  1\n  c  -3\n";
+
+fn names(t: Account) -> List<Str> {
+    mut out = [];
+    t.walk(fn(depth, name, total) => out.push("{depth} {name} {total}"));
+    out
+}
+
+test "an account has the sum of those below it" {
+    val t = try tree(TEXT);
+    expect_eq(
+        names(t),
+        ["0 a 2.00", "0 b 1.00", "1 x 6.00", "2 deep 5.00", "1 y -5.00", "0 c -3.00"],
+    );
+    expect_eq(t.total_of("b:x"), Money.from_cents(600));
+    expect_none(t.total_of("b:z"));
+    expect_none(t.total_of("b:x:deep:er"));
+}
+
+test "accounts without money are removed" {
+    mut t = try tree("2026-01-01 A\n  a:x  5\n  a:y  -5\n2026-01-02 B\n  a:x  -5\n  b  5\n");
+    t.prune();
+    expect_eq(names(t), ["0 a -5.00", "1 y -5.00", "0 b 5.00"]);
+}

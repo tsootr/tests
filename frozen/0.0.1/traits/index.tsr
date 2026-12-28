@@ -1,0 +1,62 @@
+// Index: read access with square brackets, `x[key]`.
+//
+// `x[k]` on your type calls `index` from its `Index<K>` impl. You choose the
+// key type `K` and the result type `Output`. Following the built-in `Map`,
+// a lookup that may find nothing returns an `Option`.
+//
+// `Index` only *reads*: it returns a value. To allow writing through brackets
+// (`x[k] = v`) or modifying in place, define a `subscript` instead, which lends
+// out the stored value itself (see https://github.com/tsootr/book/blob/main/06-memory.md#projections).
+//
+// Derivable: no.   Required: type Output;   fn index(self, key: K) -> Self.Output
+// Reference: https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
+
+// HTTP header names are case-insensitive: `headers["Content-Type"]` and
+// `headers["content-type"]` must find the same entry.
+struct Headers {
+    entries: List<(Str, Str)>,
+}
+
+impl Index<Str> for Headers {
+    type Output = Option<Str>;
+
+    fn index(self, name: Str) -> Option<Str> {
+        val wanted = name.to_lower();
+        for (key, value) in self.entries {
+            if key.to_lower() == wanted { return value; }
+        }
+        none
+    }
+}
+
+// A second key type on the same type: the n-th header, in arrival order.
+impl Index<Int> for Headers {
+    type Output = Option<(Str, Str)>;
+
+    fn index(self, position: Int) -> Option<(Str, Str)> => self.entries.get(position);
+}
+
+fn main() -> () {
+    val headers = Headers { entries: [
+        ("Content-Type", "application/json"),
+        ("X-Request-Id", "7f3a"),
+    ] };
+
+    println("{headers["content-type"] ?? "missing"}");
+    // Output: application/json
+
+    println("{headers["Authorization"] ?? "missing"}");
+    // Output: missing
+
+    if headers[1] is some((name, _)) {
+        println("second header: {name}");
+    }
+    // Output: second header: X-Request-Id
+}
+
+test "header lookup ignores case" {
+    val h = Headers { entries: [("ETag", "abc")] };
+    expect_eq(h["etag"], some("abc"));
+    expect_eq(h["ETAG"], some("abc"));
+    expect_eq(h["age"], none);
+}

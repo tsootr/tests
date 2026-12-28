@@ -1,0 +1,48 @@
+import std/sync.{Mutex};
+
+import ~/page.{Url};
+
+/// What a page of a `FakeSite` does.
+pub enum Answer {
+    Html(Str),
+    /// Is busy the first `times` times.
+    Flaky(times: Int, html: Str),
+    /// Answers after a long time.
+    Slow(Duration),
+    Refuses,
+}
+
+/// Pages in memory.
+pub struct FakeSite {
+    pages: Map<Str, Answer>,
+    /// How often each page was asked for.
+    visits: Mutex<Map<Str, Int>>,
+}
+
+impl FakeSite {
+    pub fn new(own pages: Map<Str, Answer>) -> FakeSite => FakeSite {
+        pages,
+        visits: Mutex.new([:]),
+    };
+
+    pub fn visits(self, path: Str) -> Int => self.visits.lock(fn(v) => v[path] ?? 0);
+}
+
+impl Fetcher for FakeSite {
+    fn fetch(self, url: Url) -> Str fails FetchError with Clock {
+        val visit = self.visits.lock(fn(mut v) => {
+            v[url.path] = (v[url.path] ?? 0) + 1;
+            v[url.path] ?? 0
+        });
+        match self.pages[url.path] {
+            some(.Html(html)) => html,
+            some(.Flaky(times, html)) => if visit > times { html } else { fail .Busy }
+            some(.Slow(d)) => {
+                sleep(d);
+                "<title>Slow</title>"
+            }
+            some(.Refuses) => fail .Refused(host: url.host),
+            none => fail .NotFound,
+        }
+    }
+}

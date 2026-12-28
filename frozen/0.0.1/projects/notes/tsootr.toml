@@ -1,0 +1,9 @@
+[package]
+name = "notes"
+version = "0.1.0"
+edition = "2026"
+license = "MIT"
+
+[[bin]]
+name = "notes"
+main = "src/main.tsr"

@@ -247,7 +247,7 @@ fn g() -> Int fails A => 1;
 fn f() -> Int => try g();
 ```
 
-### 6. Adding a type to the fails clause of a pub function is a breaking change (cli: tsootr … `046c4829`
+### 6. Adding a type to the fails clause of a pub function is a breaking change (cli: tsootr … `2284d763`
 
 Planned: `tsootr semver` isn't built yet.
 

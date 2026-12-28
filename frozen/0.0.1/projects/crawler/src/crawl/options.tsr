@@ -1,0 +1,10 @@
+/// How to crawl.
+@open
+pub struct Options {
+    workers: Int = 4,
+    /// How many links away from the start a page can be.
+    depth: Int = 3,
+    timeout: Duration = 50ms,
+    /// How often to ask again when a page is busy.
+    retries: Int = 2,
+}

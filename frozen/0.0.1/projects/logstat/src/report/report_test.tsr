@@ -1,0 +1,24 @@
+import std/math/stats;
+import ~/logs.{Request};
+
+fn req(path: Str, status: Int, ms: Float) -> Request =>
+    Request { method: "GET", path, status, duration_ms: ms };
+
+test "the summary counts status classes and errors" {
+    val s = try summarize([req("/a", status: 200, ms: 1.0), req("/a", status: 404, ms: 2.0), req("/b", status: 503, ms: 3.0), req("/b", status: 200, ms: 4.0)]);
+    expect_eq(s.requests, 4);
+    expect_eq(s.errors, 1);
+    expect_eq(s.by_class, ["2xx": 2, "3xx": 0, "4xx": 1, "5xx": 1]);
+    expect_eq(s.error_rate(), 25.0);
+    expect_eq(s.p50_ms, 2.5);
+}
+
+test "an empty input has no summary" {
+    expect_err(summarize([]), stats.EmptyInput {});
+}
+
+test "top orders by requests, then by path" {
+    val rows = top_paths([req("/b", status: 200, ms: 1.0), req("/a", status: 200, ms: 1.0), req("/c", status: 200, ms: 1.0), req("/c", status: 500, ms: 9.0)], limit: 2);
+    expect_eq(rows.map(fn(r) => r.path), ["/c", "/a"]);
+    expect_eq(rows[0].errors, 1);
+}

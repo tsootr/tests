@@ -1,0 +1,54 @@
+import ~/store.{MemStore, TaskStore};
+
+/// The statuses and texts for some requests to a new store.
+fn answers(lines: List<Str>) -> List<Str> {
+    using TaskStore = MemStore.new() {
+        val router = routes();
+        lines.map(fn(line) => "{handle(router, line)}")
+    }
+}
+
+test "a request is read" {
+    expect_eq(
+        try Request.parse("PATCH /tasks/3?title=Buy+milk&x="),
+        Request { method: .Patch, path: ["tasks", "3"], query: ["title": "Buy milk", "x": ""] },
+    );
+}
+
+test "wrong requests have their status" for (line, answer) in [
+    ("hello", "400 `hello` isn't a request"),
+    ("TAKE /tasks", "400 `TAKE /tasks` isn't a request"),
+    ("GET /people", "404 nothing at /people"),
+    ("GET /tasks/1/2", "404 nothing at /tasks/1/2"),
+    ("DELETE /tasks", "404 nothing at /tasks"),
+    ("GET /tasks/one", "400 `one` isn't a valid id"),
+    ("GET /tasks/9", "404 no task 9"),
+    ("GET /tasks?state=lost", "400 `lost` isn't a valid state"),
+    ("POST /tasks", "400 a task needs a title"),
+    ("PATCH /tasks/9?version=x", "400 `x` isn't a valid version"),
+] {
+    expect_eq(answers([line]), [answer]);
+}
+
+test "the life of a task" {
+    expect_eq(
+        answers([
+            "POST /tasks?title=Paint&tags=home",
+            "PATCH /tasks/1?state=done&version=1",
+            "PATCH /tasks/1?title=Wash&version=1",
+            "GET /tasks?tag=home&q=PAINT",
+            "GET /tasks?tag=work",
+            "DELETE /tasks/1",
+            "GET /tasks/1",
+        ]),
+        [
+            "201 [ ] 1 Paint #home (v1)",
+            "200 [x] 1 Paint #home (v2)",
+            "409 task 1 has version 2, not 1",
+            "200 [x] 1 Paint #home (v2)",
+            "200 ",
+            "204 ",
+            "404 no task 1",
+        ],
+    );
+}

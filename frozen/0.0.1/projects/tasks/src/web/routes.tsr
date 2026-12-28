@@ -1,0 +1,78 @@
+import ~/store.{Changes, State, StoreError, Task, TaskId, TaskStore};
+
+/// Every route of the service.
+pub fn routes() -> Router with TaskStore {
+    Router.new()
+        .on(.Get, "/tasks", list)
+        .on(.Post, "/tasks", create)
+        .on(.Get, "/tasks/:id", fn(_, args) => ok(show(try TaskStore.get(try id(args[0])))))
+        .on(.Patch, "/tasks/:id", update)
+        .on(.Delete, "/tasks/:id", fn(_, args) => {
+            try TaskStore.delete(try id(args[0]));
+            Response { status: 204, body: "" }
+        })
+}
+
+/// Answers a line of text. Every failure becomes a response.
+pub fn handle(router: Router, line: Str) -> Response {
+    respond(router, line) catch {
+        e @ .NoRoute(..) => Response { status: 404, body: "{e}" },
+        e @ .NotFound(..) => Response { status: 404, body: "{e}" },
+        e @ .Changed(..) => Response { status: 409, body: "{e}" },
+        e @ .Full(..) => Response { status: 507, body: "{e}" },
+        e => Response { status: 400, body: "{e}" },
+    }
+}
+
+fn respond(router: Router, line: Str) -> Response fails RequestError, StoreError {
+    try router.answer(try Request.parse(line))
+}
+
+fn ok(body: Str) -> Response => Response { status: 200, body };
+
+fn id(text: Str) -> TaskId fails RequestError => text.parse<Int>() catch {
+    _ => fail .BadValue(name: "id", text: text),
+};
+
+fn state(text: Str) -> State fails RequestError => match text {
+    "open" => .Open,
+    "done" => .Done,
+    _ => fail .BadValue(name: "state", text: text),
+};
+
+fn show(t: Task) -> Str {
+    val mark = match t.state {
+        .Open => " ",
+        .Done => "x",
+    };
+    val tags = t.tags.map(fn(tag) => " #" + tag).join("");
+    "[{mark}] {t.id} {t.title}{tags} (v{t.version})"
+}
+
+fn create(req: Request, args: List<Str>) -> Response fails RequestError, StoreError with TaskStore {
+    val tags = req.query["tags"]?.split(",") ?? [];
+    val task = try TaskStore.create(req.query["title"] ?? "", tags);
+    Response { status: 201, body: show(task) }
+}
+
+fn list(req: Request, args: List<Str>) -> Response fails RequestError, StoreError with TaskStore {
+    val tag = req.query["tag"];
+    val wanted = if req.query["state"] is some(s) { some(try state(s)) } else { none };
+    val word = req.query["q"] ?? "";
+    val found = TaskStore.search(
+        fn(t) => (wanted ?? t.state) == t.state
+            && (tag.is_none() || t.tags.contains(tag ?? ""))
+            && t.title.to_lower().contains(word.to_lower()),
+    );
+    ok(found.map(show).join("\n"))
+}
+
+fn update(req: Request, args: List<Str>) -> Response fails RequestError, StoreError with TaskStore {
+    val changes = Changes {
+        title: req.query["title"],
+        state: if req.query["state"] is some(s) { try state(s) } else { none },
+        tags: req.query["tags"]?.split(","),
+        version: try req.value<Int>("version"),
+    };
+    ok(show(try TaskStore.update(try id(args[0]), changes)))
+}

@@ -1,0 +1,57 @@
+// Default: a sensible starting value, created with `T.default()`.
+//
+// Configuration and options types usually have a value that works out of the
+// box. `@derive(Default)` builds it from each field's default: the one written
+// in the declaration (`= 8080`), or else the field type's own default
+// (0, "", false, empty list, empty map, none).
+//
+// Write it by hand when the default must be computed, or when an enum needs one.
+//
+// Derivable: yes.   Required method: fn default() -> Self
+// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-enums.md, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
+
+@derive(Default, Debug)
+struct ServerConfig {
+    host: Str = "0.0.0.0",
+    port: Int = 8080,
+    max_body_bytes: Int = 1_000_000,
+    allowed_origins: List<Str>,          // no default written: empty list
+    tls_cert: Option<Str>,               // no default written: none
+}
+
+@derive(Plain, Eq)
+enum LogLevel { Debug, Info, Warn, Error }
+
+impl Default for LogLevel {
+    fn default() -> LogLevel => .Info;
+}
+
+// Generic code can ask any `Default` type for a starting value.
+fn or_default<T: Default>(own value: Option<T>) -> T => value ?? T.default();
+
+fn main() -> () {
+    val config = ServerConfig.default();
+    println("{config.host}:{config.port} origins={config.allowed_origins.len()}");
+    // Output: 0.0.0.0:8080 origins=0
+
+    // A struct literal uses only the defaults written in the declaration (`= 8080`):
+    // a field without one, such as `tls_cert`, must be given.
+    val dev = ServerConfig {
+        port: 3000,
+        allowed_origins: ["http://localhost:5173"],
+        tls_cert: none,
+    };
+    println("{dev.host}:{dev.port}");
+    // Output: 0.0.0.0:3000
+
+    val level: LogLevel = or_default(none);
+    println("{level == .Info}");
+    // Output: true
+}
+
+test "defaults come from the declaration" {
+    val c = ServerConfig.default();
+    expect_eq(c.port, 8080);
+    expect_eq(c.tls_cert, none);
+    expect(c.allowed_origins.is_empty());
+}

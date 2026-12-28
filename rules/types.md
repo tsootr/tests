@@ -522,7 +522,7 @@ enum Color { Red, Green }
 
 Not testable: it says what a program can't rely on.
 
-### 7. Viewing bytes as values of a type (Buffer.view<U>) requires a type with a fixed layout … `d52a89ef`
+### 7. Viewing bytes as values of a type (Buffer.view<U>) requires a type with a fixed layout … `c9c2a2e9`
 
 Planned: with `std/gpu`.
 

@@ -1,0 +1,30 @@
+/// The links of a page, found one at a time.
+pub struct Links { text: Str, at: Int }
+
+impl Links {
+    pub fn of(html: Str) -> Links => Links { text: html, at: 0 };
+
+    /// The text up to `end`, which is skipped.
+    fn until(mut self, end: Str) -> Option<Str> {
+        val rest = self.text.slice(self.at..self.text.len());
+        val n = try rest.find(end);
+        self.at += n + end.len();
+        rest.slice(0..n)
+    }
+}
+
+impl Iterator for Links {
+    type Item = Str;
+
+    fn next(mut self) -> Option<Str> {
+        try self.until("<a href=\"");
+        self.until("\"")
+    }
+}
+
+/// What stands between `<title>` and `</title>`.
+pub fn title(html: Str) -> Option<Str> {
+    mut text = Links.of(html);
+    try text.until("<title>");
+    text.until("</title>")
+}

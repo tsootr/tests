@@ -1,0 +1,224 @@
+//! Several flows of code that take turns on one processor, such as the tasks of
+//! a kernel. Each has a stack of its own.
+//!
+//! A switch needs the lock of the value that says who runs next, and the flow
+//! that goes on has this lock then. So nothing can change that value while
+//! nobody runs, and a flow never goes on in two places.
+
+import std/sys;
+
+import ~/once.{Held, Locks, locks, Single};
+
+/// How many flows a program can have besides the first one, for each `T`.
+pub val MOST: Int = 16;
+
+/// With the first one.
+val PLACES: Int = MOST + 1;
+
+/// The size of each stack.
+pub val STACK: Int = 32768;
+
+/// The part of a stack below its limit, which the runtime uses.
+val REST: Int = 8192;
+
+/// The number of a flow whose lock is that of `T`. 0 is the one that started
+/// the program.
+@derive(Plain)
+pub struct Flow<T> { at: Int, age: Int }
+
+impl<T> Eq for Flow<T> {
+    fn eq(self, other: Flow<T>) -> Bool => self.at == other.at && self.age == other.age;
+}
+impl<T> Debug for Flow<T> {
+    fn debug(self) -> Str => "{self.at}.{self.age}";
+}
+
+/// All flows of a `T`: zeros at the start, when only the first one runs.
+@repr(C)
+struct Flows {
+    running: Int,
+    /// For each flow: the address of the frame where it goes on, or 0.
+    paused: [UInt; PLACES],
+    /// How often its place was given back.
+    age: [Int; PLACES],
+    /// Whether its place is in use. The first flow has none.
+    used: [Bool; PLACES],
+    /// Whether interrupts were on for the one who added it.
+    were_on: [Bool; PLACES],
+}
+
+struct FlowsOf<T> { all: Flows }
+
+/// Whose flows the program has: the address of their `Flows`, or 0.
+struct Whose { at: UInt }
+
+struct Stacks<T> { all: [[Byte; STACK]; MOST] }
+
+/// What a new flow runs.
+struct Bodies<T: Single> { all: [Option<fn(own Held<T>) -> Never>; PLACES] }
+
+/// Safety: the caller has the lock of `T`.
+@system
+fn flows<T>() -> sys.PtrMut<Flows> {
+    // Safety: zeros are right at the start.
+    @system { sys.PtrMut.at(sys.static_of<FlowsOf<T>>()) }
+}
+
+/// The address of what a flow runs. Only `add` and `first` use it.
+///
+/// Safety: the caller has the lock of `T`, and `at` is a flow.
+@system
+fn body<T: Single>(at: Int) -> sys.PtrMut<fn(own Held<T>) -> Never> {
+    // Safety: the caller answers for `at`.
+    @system { sys.PtrMut<fn(own Held<T>) -> Never>.at(sys.static_of<Bodies<T>>()).offset(at) }
+}
+
+/// The lowest address of the stack of a flow.
+///
+/// Safety: `at` is a flow, but not the first one.
+@system
+fn stack<T>(at: Int) -> UInt {
+    // Safety: the caller answers for `at`.
+    @system { sys.static_of<Stacks<T>>(align: 4096) + UInt((at - 1) * STACK) }
+}
+
+impl<T: Single> Flow<T> {
+    /// The one that runs. Its lock shows that no switch happens meanwhile.
+    @no_alloc
+    pub fn running(lock: Held<T>) -> Flow<T> {
+        _ = lock;
+        // Safety: the caller has the lock.
+        @system {
+            sys.lend_at(
+                flows<T>(),
+                fn(mut all) => Flow<T> { at: all.running, age: all.age[all.running] },
+            )
+        }
+    }
+
+    /// A new flow, which starts with `f` when something switches to it, and has
+    /// the lock then. When it gives the lock back, interrupts are on if they were
+    /// on for the caller: only a kernel knows when its table of interrupts is
+    /// ready. Panics when there are `MOST` already, or when the program
+    /// has flows of another value: neither would know which stack runs.
+    @no_alloc
+    pub fn add(lock: Held<T>, own f: fn(own Held<T>) -> Never) -> Flow<T> {
+        _ = lock;
+        // Safety: the caller has the lock, and nobody uses the stack of a free
+        // place. `first` never returns, so nobody has to be its caller.
+        @system {
+            val whose = sys.static_of<Whose>();
+            val before = sys.read_at<UInt>(whose);
+            assert(before == 0 || before == flows<T>().addr(), "there are flows of another value");
+            sys.write_at<UInt>(whose, flows<T>().addr());
+            val new = sys.lend_at(flows<T>(), fn(mut all) {
+                mut at = 1;
+                while at <= MOST && all.used[at] { at += 1; }
+                assert(at <= MOST, "there are too many flows");
+                all.used[at] = true;
+                all.were_on[at] = locks<T.On>().read().were_on;
+                val top = stack<T>(at) + UInt(STACK);
+                val code: fn() -> () = first<T>;
+                sys.write_at<UInt>(top - 24, 0);
+                sys.write_at<UInt>(top - 16, sys.bits_of<fn() -> (), [UInt; 2]>(code)[0]);
+                sys.write_at<UInt>(top - 8, 0);
+                all.paused[at] = top - 24;
+                Flow<T> { at, age: all.age[at] }
+            });
+            body<T>(new.at).write(f);
+            new
+        }
+    }
+
+    /// Goes on with this flow, which gets the lock. Returns when something
+    /// switches back, and has the lock again.
+    ///
+    /// Panics when the flow has ended, runs already, or another lock is held:
+    /// nobody could give that one back. A `drop` or `defer` that runs because of
+    /// a panic must not switch.
+    @no_alloc
+    pub fn switch(self, own lock: Held<T>) -> Held<T> {
+        // Safety: the caller has the lock.
+        @system {
+            val from = sys.lend_at(flows<T>(), fn(mut all) => all.running);
+            go<T>(from, self);
+        }
+        lock
+    }
+
+    /// Ends the running flow, and goes on with this one, which gets the lock.
+    /// What the ended flow still owns isn't destroyed.
+    @no_alloc
+    pub fn finish(self, own lock: Held<T>) -> Never {
+        // The next flow gives it back.
+        // Safety: the caller has the lock. The stack is in use until the switch,
+        // but nothing else runs before.
+        @system {
+            val from = sys.lend_at(flows<T>(), fn(mut all) {
+                val from = all.running;
+                assert(from != 0, "the first flow can't end");
+                assert(can_go_on<T>(all, self), "the flow can't go on");
+                all.used[from] = false;
+                all.age[from] += 1;
+                from
+            });
+            sys.forget(lock);
+            go<T>(from, self);
+        }
+        panic("a flow that ended goes on")
+    }
+}
+
+/// Whether the flow is paused, and the lock of `T` is the only one.
+///
+/// Safety: the caller has the lock of `T`.
+@system
+fn can_go_on<T: Single>(all: Flows, to: Flow<T>) -> Bool {
+    // Safety: interrupts are off as long as the caller has the lock.
+    @system { all.age[to.at] == to.age && all.paused[to.at] != 0 && locks<T.On>().read().held == 1 }
+}
+
+/// Switches from the running flow to another one, and comes back later.
+///
+/// Safety: the caller has the lock, and `from` is the running flow.
+@system
+fn go<T: Single>(from: Int, to: Flow<T>) -> () {
+    // Safety: `to` is paused, so its frame is that of a `switch_stack` or of a
+    // new flow. The limits belong to the running stack: 0 is below every stack,
+    // so nothing looks at them during the switch. The third number counts the
+    // `drop`s that run, and belongs to the stack as well.
+    @system {
+        val next = sys.lend_at(flows<T>(), fn(mut all) {
+            assert(can_go_on<T>(all, to), "the flow can't go on");
+            all.running = to.at;
+            val next = all.paused[to.at];
+            all.paused[to.at] = 0;
+            next
+        });
+        val held = locks<T.On>().read();
+        val limit = sys.read_at<[UInt; 3]>(sys.stack_limit());
+        sys.write_at<[UInt; 2]>(sys.stack_limit(), [0, 0]);
+        val paused = flows<T>().addr() + UInt(sys.offset_of<Flows>("paused") + from * 8);
+        sys.switch_stack(paused, next);
+        sys.write_at<[UInt; 3]>(sys.stack_limit(), limit);
+        // Whether interrupts were on belongs to the flow, not to the processor.
+        locks<T.On>().write(held);
+    }
+}
+
+/// The first function on the stack of a new flow.
+fn first<T: Single>() -> () {
+    // Safety: whoever switched here had the lock, which belongs to this flow
+    // now. Its body is there, and is taken out once.
+    @system {
+        val (at, were_on) = sys.lend_at(
+            flows<T>(),
+            fn(mut all) => (all.running, all.were_on[all.running]),
+        );
+        val limit = stack<T>(at) + UInt(REST);
+        sys.write_at<[UInt; 3]>(sys.stack_limit(), [limit, UInt((STACK - REST) / 2), 0]);
+        locks<T.On>().write(Locks { held: 1, were_on });
+        val f = body<T>(at).read();
+        f(sys.bits_of<(), Held<T>>(()))
+    }
+}

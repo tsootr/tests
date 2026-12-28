@@ -1,0 +1,20 @@
+import std/testing.{Gen};
+import std/testing/gen;
+
+/// Texts with the characters that mean something in an address.
+fn texts() -> Gen<Str> => gen.str(0..12, chars: "ab/.#:");
+
+test "an address is read as it is shown" for text in texts() {
+    if Url.parse("http://{text}") is some(url) { expect_eq(Url.parse("{url}"), some(url)); }
+}
+
+test "a link leads to an address without `.` and `..`" for (page, link) in Gen.new(
+    fn(mut s) => (s.draw(texts()), s.draw(texts())),
+) {
+    val here = expect_some(Url.parse("http://a/{page}"));
+    if here.join(link) is some(url) {
+        expect(url.path.starts_with("/"));
+        expect(!url.path.split("/").any(fn(part) => part == "." || part == ".."));
+        expect_eq(Url.parse("{url}"), some(url));
+    }
+}

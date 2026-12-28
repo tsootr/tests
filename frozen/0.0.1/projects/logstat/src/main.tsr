@@ -1,0 +1,109 @@
+import std/cli;
+import std/fs.{Path};
+import std/json;
+import ~/logs;
+import ~/logs.{Requests};
+import ~/report;
+import ~/report.{Summary};
+
+/// logstat: summaries of the access logs of a Tsootr web service.
+@derive(Cli, Eq, Debug)
+@cli(version: "0.1.0")
+pub enum Command {
+    /// Requests, errors and response times.
+    Summary(Input),
+    /// The paths with the most requests.
+    Top(TopArgs),
+    /// Fails when too many requests failed: for scripts and monitoring.
+    Check(CheckArgs),
+}
+
+/// The options every command takes.
+@derive(Cli, Eq, Debug)
+pub struct Input {
+    /// Log files to read; standard input when none is given.
+    @cli(positional) files: List<Path> = [],
+    /// Only requests whose path starts with this.
+    prefix: Option<Str>,
+    /// Output format: table (for people) or json (for other programs).
+    format: Format = .Table,
+}
+
+@derive(Eq, Debug)
+pub enum Format { Table, Json }
+
+@derive(Cli, Eq, Debug)
+pub struct TopArgs {
+    @cli(flatten) input: Input,
+    /// How many paths to show.
+    @cli(short: 'n') limit: Int = 10,
+}
+
+@derive(Cli, Eq, Debug)
+pub struct CheckArgs {
+    @cli(flatten) input: Input,
+    /// The largest share of failed (5xx) requests accepted, in percent.
+    max_errors: Float = 1.0,
+}
+
+@derive(Error, Eq, Debug)
+pub enum ReportError {
+    @{ msg: "no requests found in the input" }
+    NoRequests,
+
+    @{ msg: "{rate:.1} % of requests failed, more than the {max:.1} % allowed" }
+    TooManyErrors(rate: Float, max: Float),
+}
+
+fn main() -> () fails Error {
+    try run(cli.parse_or_exit<Command>())
+}
+
+/// Runs one command. `main` only parses the command line, so tests can
+/// call `run` with the capabilities they choose.
+pub fn run(cmd: Command) -> () fails Error with Fs, Stdio {
+    match cmd {
+        .Summary(input) => {
+            val reqs = try load(input);
+            val summary = try summarize(reqs);
+            match input.format {
+                .Table => report.print_summary(summary, reqs.skipped),
+                .Json => println(json.encode(summary, pretty: true)),
+            }
+        }
+        .Top(args) => {
+            val reqs = try load(args.input);
+            val rows = report.top_paths(reqs.items, args.limit);
+            match args.input.format {
+                .Table => report.print_top(rows),
+                .Json => println(json.encode(rows, pretty: true)),
+            }
+        }
+        .Check(args) => {
+            val summary = try check(try load(args.input), args.max_errors);
+            println("ok: {summary.error_rate():.1} % of {summary.requests} requests failed");
+        }
+    }
+}
+
+/// The requests of the inputs, keeping only those under `--prefix`.
+fn load(input: Input) -> Requests fails Error with Fs, Stdio {
+    mut reqs = try logs.read(input.files) context "reading the logs";
+    if input.prefix is some(p) {
+        reqs.items.retain(fn(r) => r.path.starts_with(p));
+    }
+    reqs
+}
+
+fn summarize(reqs: Requests) -> Summary fails ReportError {
+    report.summarize(reqs.items) catch { _ => fail .NoRequests }
+}
+
+/// The summary, or an error when more than `max_errors` percent of the requests failed.
+pub fn check(reqs: Requests, max_errors: Float) -> Summary fails ReportError {
+    val summary = try summarize(reqs);
+    guard summary.error_rate() <= max_errors else {
+        fail .TooManyErrors(rate: summary.error_rate(), max: max_errors);
+    }
+    summary
+}

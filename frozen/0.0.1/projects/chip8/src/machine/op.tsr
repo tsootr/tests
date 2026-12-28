@@ -1,0 +1,166 @@
+/// One instruction. `x` and `y` are numbers of variables, 0 to 15. The
+/// comments use the names of the usual descriptions of CHIP-8: `Vx` is a
+/// variable, and `I` the address register.
+@derive(Copy, Eq, Debug)
+pub enum Op {
+    /// 00E0: clears the screen.
+    Clear,
+    /// 00EE: goes back to where the subroutine was called.
+    Return,
+    /// 1nnn
+    Jump(to: Int),
+    /// 2nnn: runs a subroutine.
+    Call(to: Int),
+    /// 3xkk: leaves out the next instruction when `Vx` is `value`.
+    SkipIf(x: Int, value: Byte),
+    /// 4xkk
+    SkipIfNot(x: Int, value: Byte),
+    /// 5xy0
+    SkipIfSame(x: Int, y: Int),
+    /// 9xy0
+    SkipIfDifferent(x: Int, y: Int),
+    /// 6xkk
+    Set(x: Int, value: Byte),
+    /// 7xkk: adds without telling whether the result was too large.
+    AddValue(x: Int, value: Byte),
+    /// 8xy0 to 8xyE
+    Math(x: Int, y: Int, how: MathOp),
+    /// Annn: puts an address in `I`.
+    Point(to: Int),
+    /// Bnnn: jumps to `to` plus `V0`.
+    JumpFrom(to: Int),
+    /// Cxkk: a random number, of which only the bits in `mask` are kept.
+    Random(x: Int, mask: Byte),
+    /// Dxyn: draws the `rows` bytes at `I`.
+    Draw(x: Int, y: Int, rows: Int),
+    /// Ex9E: leaves out the next instruction when the key `Vx` is down.
+    SkipIfKey(x: Int),
+    /// ExA1
+    SkipIfNoKey(x: Int),
+    /// Fx07
+    ReadDelay(x: Int),
+    /// Fx0A: waits until a key was pressed and released.
+    WaitForKey(x: Int),
+    /// Fx15
+    SetDelay(x: Int),
+    /// Fx18
+    SetSound(x: Int),
+    /// Fx1E: adds `Vx` to `I`.
+    Advance(x: Int),
+    /// Fx29: points `I` to the picture of the digit in `Vx`.
+    PointToDigit(x: Int),
+    /// Fx33: stores the three decimal digits of `Vx` at `I`.
+    Decimal(x: Int),
+    /// Fx55: stores `V0` to `Vx` at `I`.
+    Store(x: Int),
+    /// Fx65: reads `V0` to `Vx` from `I`.
+    Load(x: Int),
+}
+
+/// What an instruction 8xy_ does with `Vx` and `Vy`. The result goes to `Vx`.
+@derive(Copy, Eq, Debug)
+pub enum MathOp { Copy, Or, And, Xor, Add, Sub, ShiftRight, SubFrom, ShiftLeft }
+
+impl Op {
+    /// The instruction that a word means; `none` when it means nothing.
+    pub fn decode(word: UInt16) -> Option<Op> {
+        val (x, y, n) = (nibble(word, 2), nibble(word, 1), nibble(word, 0));
+        val nnn = Int(word & 0xFFF);
+        val kk = word.truncate<Byte>();
+        some(
+            match (nibble(word, 3), y, n) {
+                (0x0, 0xE, 0x0) if x == 0 => .Clear,
+                (0x0, 0xE, 0xE) if x == 0 => .Return,
+                (0x1, _, _) => .Jump(to: nnn),
+                (0x2, _, _) => .Call(to: nnn),
+                (0x3, _, _) => .SkipIf(x, value: kk),
+                (0x4, _, _) => .SkipIfNot(x, value: kk),
+                (0x5, _, 0x0) => .SkipIfSame(x, y),
+                (0x6, _, _) => .Set(x, value: kk),
+                (0x7, _, _) => .AddValue(x, value: kk),
+                (0x8, _, _) => .Math(x, y, how: try MathOp.decode(n)),
+                (0x9, _, 0x0) => .SkipIfDifferent(x, y),
+                (0xA, _, _) => .Point(to: nnn),
+                (0xB, _, _) => .JumpFrom(to: nnn),
+                (0xC, _, _) => .Random(x, mask: kk),
+                (0xD, _, _) => .Draw(x, y, rows: n),
+                (0xE, 0x9, 0xE) => .SkipIfKey(x),
+                (0xE, 0xA, 0x1) => .SkipIfNoKey(x),
+                (0xF, 0x0, 0x7) => .ReadDelay(x),
+                (0xF, 0x0, 0xA) => .WaitForKey(x),
+                (0xF, 0x1, 0x5) => .SetDelay(x),
+                (0xF, 0x1, 0x8) => .SetSound(x),
+                (0xF, 0x1, 0xE) => .Advance(x),
+                (0xF, 0x2, 0x9) => .PointToDigit(x),
+                (0xF, 0x3, 0x3) => .Decimal(x),
+                (0xF, 0x5, 0x5) => .Store(x),
+                (0xF, 0x6, 0x5) => .Load(x),
+                _ => return none,
+            },
+        )
+    }
+}
+
+impl MathOp {
+    fn decode(n: Int) -> Option<MathOp> => match n {
+        0x0 => .Copy,
+        0x1 => .Or,
+        0x2 => .And,
+        0x3 => .Xor,
+        0x4 => .Add,
+        0x5 => .Sub,
+        0x6 => .ShiftRight,
+        0x7 => .SubFrom,
+        0xE => .ShiftLeft,
+        _ => none,
+    };
+}
+
+/// Four bits of a word. Number 0 is the last one.
+fn nibble(word: UInt16, number: Int) -> Int => Int(word >> 4 * number & 0xF);
+
+/// The instruction as the usual assemblers write it.
+impl Show for Op {
+    fn show(self) -> Str => match self {
+        .Clear => "CLS",
+        .Return => "RET",
+        .Jump(to) => "JP {to:03X}",
+        .Call(to) => "CALL {to:03X}",
+        .SkipIf(x, value) => "SE V{x:X}, {value:02X}",
+        .SkipIfNot(x, value) => "SNE V{x:X}, {value:02X}",
+        .SkipIfSame(x, y) => "SE V{x:X}, V{y:X}",
+        .SkipIfDifferent(x, y) => "SNE V{x:X}, V{y:X}",
+        .Set(x, value) => "LD V{x:X}, {value:02X}",
+        .AddValue(x, value) => "ADD V{x:X}, {value:02X}",
+        .Math(x, y, how) => "{how} V{x:X}, V{y:X}",
+        .Point(to) => "LD I, {to:03X}",
+        .JumpFrom(to) => "JP V0, {to:03X}",
+        .Random(x, mask) => "RND V{x:X}, {mask:02X}",
+        .Draw(x, y, rows) => "DRW V{x:X}, V{y:X}, {rows:X}",
+        .SkipIfKey(x) => "SKP V{x:X}",
+        .SkipIfNoKey(x) => "SKNP V{x:X}",
+        .ReadDelay(x) => "LD V{x:X}, DT",
+        .WaitForKey(x) => "LD V{x:X}, K",
+        .SetDelay(x) => "LD DT, V{x:X}",
+        .SetSound(x) => "LD ST, V{x:X}",
+        .Advance(x) => "ADD I, V{x:X}",
+        .PointToDigit(x) => "LD F, V{x:X}",
+        .Decimal(x) => "LD B, V{x:X}",
+        .Store(x) => "LD [I], V{x:X}",
+        .Load(x) => "LD V{x:X}, [I]",
+    };
+}
+
+impl Show for MathOp {
+    fn show(self) -> Str => match self {
+        .Copy => "LD",
+        .Or => "OR",
+        .And => "AND",
+        .Xor => "XOR",
+        .Add => "ADD",
+        .Sub => "SUB",
+        .ShiftRight => "SHR",
+        .SubFrom => "SUBN",
+        .ShiftLeft => "SHL",
+    };
+}

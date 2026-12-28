@@ -1,0 +1,70 @@
+import std/data.{Data};
+import std/http.{Problem};
+import std/sync.{Mutex};
+
+@derive(Data, Copy, Eq, Debug)
+pub struct Note { pub id: Int, pub text: Str }
+
+impl Show for Note {
+    fn show(self) -> Str => "{self.id}  {self.text}";
+}
+
+/// Why the service refuses a request. `status` is the one of the response.
+@derive(Error, Problem, Eq, Debug)
+pub enum NoteError {
+    @{ status: 404, msg: "there is no note {id}" }
+    NotFound(id: Int),
+
+    @{ status: 422, msg: "a note needs a text" }
+    NoText,
+
+    @{ status: 422, msg: "a note has at most {max} characters" }
+    TooLong(max: Int),
+}
+
+/// Where the notes are kept.
+pub capability trait NoteStore {
+    fn add(self, text: Str) -> Note fails NoteError;
+    fn get(self, id: Int) -> Note fails NoteError;
+    fn remove(self, id: Int) -> () fails NoteError;
+    /// The notes that contain `text`, the oldest first.
+    fn search(self, text: Str) -> List<Note>;
+}
+
+val MOST: Int = 500;
+
+/// Notes in memory: they are gone when the program ends.
+pub struct MemNotes { kept: Mutex<Kept> }
+
+struct Kept { notes: Map<Int, Note>, next: Int }
+
+impl MemNotes {
+    pub fn new() -> MemNotes => MemNotes { kept: Mutex.new(Kept { notes: [:], next: 1 }) };
+}
+
+impl NoteStore for MemNotes {
+    fn add(self, text: Str) -> Note fails NoteError {
+        val clean = text.trim();
+        if clean.is_empty() { fail .NoText; }
+        if clean.chars().count() > MOST { fail .TooLong(max: MOST); }
+        self.kept.lock(fn(mut k) => {
+            val note = Note { id: k.next, text: clean };
+            k.next += 1;
+            k.notes[note.id] = note.copy();
+            note
+        })
+    }
+
+    fn get(self, id: Int) -> Note fails NoteError {
+        self.kept.lock(fn(k) => k.notes[id]) ?? fail .NotFound(id)
+    }
+
+    fn remove(self, id: Int) -> () fails NoteError {
+        val gone = self.kept.lock(fn(mut k) => k.notes.remove(id));
+        if gone.is_none() { fail .NotFound(id); }
+    }
+
+    fn search(self, text: Str) -> List<Note> => self.kept.lock(
+        fn(k) => k.notes.values().filter(fn(n) => n.text.contains(text)).collect(),
+    );
+}

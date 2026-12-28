@@ -1,0 +1,50 @@
+import ~/page.{Url};
+import ~/site.{FetchError};
+
+/// What a crawl found.
+pub struct Report {
+    /// The pages with their titles.
+    pages: Map<Url, Option<Str>>,
+    /// The pages that couldn't be read.
+    broken: Map<Url, FetchError>,
+    /// The pages with a link to each page.
+    links: Map<Url, List<Url>>,
+}
+
+impl Report {
+    pub fn new() -> Report => Report { pages: [:], broken: [:], links: [:] };
+
+    pub fn found(mut self, page: Url, title: Option<Str>) -> () {
+        self.pages.insert(page.copy(), title);
+    }
+
+    pub fn broken(mut self, page: Url, error: FetchError) -> () {
+        self.broken[page.copy()] = error.copy();
+    }
+
+    pub fn link(mut self, from: Url, to: Url) -> () {
+        self.links.upsert(to.copy(), [from.copy()], fn(mut all) => all.push(from.copy()));
+    }
+
+    /// The pages that couldn't be read, with the pages that lead there.
+    pub fn broken_links(self) -> List<(Url, FetchError, List<Url>)> {
+        mut all = [];
+        for (url, e) in self.broken { all.push((url.copy(), e.copy(), self.links[url] ?? [])); }
+        all.sorted_by_key(fn((url, _, _)) => url.path)
+    }
+}
+
+impl Show for Report {
+    fn show(self) -> Str {
+        mut out = "{self.pages.len()} pages\n";
+        for (url, title) in self.pages.to_list().sorted_by_key(fn((url, _)) => url.path) {
+            out += "  {url.path:<12} {title ?? "(no title)"}\n";
+        }
+        out += "{self.broken.len()} broken\n";
+        for (url, e, from) in self.broken_links() {
+            val pages = from.map(fn(u) => u.path).sorted().join(", ");
+            out += "  {url.path:<12} {e}, linked from {pages}\n";
+        }
+        out
+    }
+}

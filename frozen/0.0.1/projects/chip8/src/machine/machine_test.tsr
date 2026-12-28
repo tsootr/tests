@@ -1,0 +1,214 @@
+/// A machine that ran `steps` instructions of a program written as words.
+fn after(steps: Int, words: List<UInt16>) -> Machine fails MachineError {
+    mut m = try Machine.new(bytes(words));
+    for _ in 0..steps { try m.step(); }
+    m
+}
+
+fn bytes(words: List<UInt16>) -> Bytes => Bytes.from(words.flat_map(
+    fn(w) => [Byte(w >> 8), w.truncate<Byte>()],
+));
+
+test "every instruction is shown as assemblers write it" for (word, text) in [
+    (0x00E0, "CLS"),
+    (0x00EE, "RET"),
+    (0x1234, "JP 234"),
+    (0x2345, "CALL 345"),
+    (0x3A0C, "SE VA, 0C"),
+    (0x4A0C, "SNE VA, 0C"),
+    (0x5AB0, "SE VA, VB"),
+    (0x9AB0, "SNE VA, VB"),
+    (0x6A0C, "LD VA, 0C"),
+    (0x7A0C, "ADD VA, 0C"),
+    (0x8AB0, "LD VA, VB"),
+    (0x8AB1, "OR VA, VB"),
+    (0x8AB2, "AND VA, VB"),
+    (0x8AB3, "XOR VA, VB"),
+    (0x8AB4, "ADD VA, VB"),
+    (0x8AB5, "SUB VA, VB"),
+    (0x8AB6, "SHR VA, VB"),
+    (0x8AB7, "SUBN VA, VB"),
+    (0x8ABE, "SHL VA, VB"),
+    (0xA123, "LD I, 123"),
+    (0xB123, "JP V0, 123"),
+    (0xCA0F, "RND VA, 0F"),
+    (0xDAB5, "DRW VA, VB, 5"),
+    (0xEA9E, "SKP VA"),
+    (0xEAA1, "SKNP VA"),
+    (0xFA07, "LD VA, DT"),
+    (0xFA0A, "LD VA, K"),
+    (0xFA15, "LD DT, VA"),
+    (0xFA18, "LD ST, VA"),
+    (0xFA1E, "ADD I, VA"),
+    (0xFA29, "LD F, VA"),
+    (0xFA33, "LD B, VA"),
+    (0xFA55, "LD [I], VA"),
+    (0xFA65, "LD VA, [I]"),
+] {
+    expect_eq(Op.decode(UInt16(word)).map(fn(op) => op.show()), some(text));
+}
+
+test "other words mean nothing" for word in [
+    0x0000, 0x01E0, 0x5AB1, 0x8AB8, 0x9AB1, 0xEA9F, 0xFA66,
+] {
+    expect_eq(Op.decode(UInt16(word)), none);
+}
+
+test "V0 op V1, and the flag" for (last, a, b, result, flag) in [
+    (0x0, 0x12, 0x34, 0x34, 0x99),  // copies, and leaves the flag
+    (0x1, 0b1100, 0b1010, 0b1110, 0),
+    (0x2, 0b1100, 0b1010, 0b1000, 0),
+    (0x3, 0b1100, 0b1010, 0b0110, 0),
+    (0x4, 200, 55, 255, 0),
+    (0x4, 200, 56, 0, 1),
+    (0x5, 5, 5, 0, 1),
+    (0x5, 5, 6, 255, 0),
+    (0x7, 5, 5, 0, 1),
+    (0x7, 6, 5, 255, 0),
+    (0x6, 0, 0b101, 0b10, 1),
+    (0x6, 0, 0b100, 0b10, 0),
+    (0xE, 0, 0x81, 0x02, 1),
+    (0xE, 0, 0x41, 0x82, 0),
+] {
+    val m = try after(4, [0x6F99, UInt16(0x6000 + a), UInt16(0x6100 + b), UInt16(0x8010 + last)]);
+    expect_eq((Int(m.v[0]), Int(m.v[0xF])), (result, flag));
+}
+
+test "the flag wins over a result in VF" {
+    val m = try after(3, [0x6FFF, 0x6101, 0x8F14]);
+    expect_eq(m.v[0xF], 1);
+}
+
+test "adding a value doesn't change the flag" {
+    val m = try after(3, [0x6F07, 0x60FF, 0x7002]);
+    expect_eq((m.v[0], m.v[0xF]), (1, 7));
+}
+
+test "an instruction is left out" for (word, left_out) in [
+    (0x3005, true),
+    (0x3006, false),
+    (0x4005, false),
+    (0x4006, true),
+    (0x5010, true),
+    (0x5020, false),
+    (0x9010, false),
+    (0x9020, true),
+] {
+    val m = try after(4, [0x6005, 0x6105, 0x6206, UInt16(word)]);
+    expect_eq(m.next, if left_out { 0x20A } else { 0x208 });
+}
+
+test "a subroutine returns to where it was called" {
+    val m = try after(3, [0x2206, 0x6001, 0x1204, 0x6102, 0x00EE]);
+    expect_eq((m.next, m.v[0], m.v[1]), (0x202, 0, 2));
+    expect_eq(m.calls, []);
+}
+
+test "a jump from V0" {
+    expect_eq((try after(2, [0x6004, 0xB300])).next, 0x304);
+}
+
+test "digits are stored" {
+    val m = try after(3, [0x60FE, 0xA300, 0xF033]);
+    expect_eq([m.memory[0x300], m.memory[0x301], m.memory[0x302]], [2, 5, 4]);
+    expect_eq(m.i, 0x300);
+}
+
+test "variables are stored and read again, and I moves on" {
+    val m = try after(9, [0x6001, 0x6102, 0xA300, 0xF155, 0x6000, 0x6100, 0xA300, 0xF165, 0xF11E]);
+    expect_eq((m.v[0], m.v[1], m.i), (1, 2, 0x304));
+}
+
+test "a key is waited for, down and up" {
+    mut m = try after(3, [0xF00A]);
+    expect_eq(m.next, 0x200);
+    m.set_key(0xB, down: true);
+    try m.step();
+    try m.step();
+    expect_eq(m.next, 0x200);
+    m.set_key(0xB, down: false);
+    try m.step();
+    expect_eq((m.next, m.v[0]), (0x202, 0xB));
+}
+
+test "keys that are down" for (word, down, left_out) in [
+    (0xE09E, true, true),
+    (0xE09E, false, false),
+    (0xE0A1, true, false),
+    (0xE0A1, false, true),
+] {
+    mut m = try Machine.new(bytes([0x6005, UInt16(word)]));
+    m.set_key(5, down);
+    try m.step();
+    try m.step();
+    expect_eq(m.next, if left_out { 0x206 } else { 0x204 });
+}
+
+test "timers count pictures, and drawing ends one" {
+    mut m = try Machine.new(bytes([0x6003, 0xF015, 0xF018, 0xD005, 0xF107, 0x1208]));
+    try m.frame(10);
+    expect_eq((m.next, m.delay), (0x208, 3));
+    expect(m.is_beeping());
+    try m.frame(10);
+    expect_eq(m.v[1], 2);
+    try m.frame(10);
+    try m.frame(10);
+    try m.frame(10);
+    expect_eq(m.v[1], 0);
+    expect(!m.is_beeping());
+}
+
+test "the seed decides the random numbers" {
+    val words: List<UInt16> = [0xC0FF, 0xC1FF, 0xC2FF, 0xC30F];
+    fn numbers(words: List<UInt16>, seed: Int) -> [Byte; 16] fails MachineError {
+        mut m = try Machine.new(bytes(words), seed);
+        for _ in words { try m.step(); }
+        m.v
+    }
+    expect_eq(try numbers(words, seed: 7), try numbers(words, seed: 7));
+    expect_ne(try numbers(words, seed: 7), try numbers(words, seed: 8));
+    expect((try numbers(words, seed: 0))[3] < 16);
+}
+
+test "a sprite is drawn, and drawn again it disappears" {
+    // The digit 0, at the place 2, 1.
+    val words: List<UInt16> = [0x6002, 0x6101, 0xF329, 0xD015, 0xD015];
+    val once = try after(4, words);
+    expect_eq(once.v[0xF], 0);
+    val corner = once.screen.show().lines().slice(0..4).map(fn(l) => l.take(8));
+    expect_eq(corner, ["  ▄▄▄▄  ", "  █  █  ", "  █▄▄█  ", "        "]);
+    val twice = try after(5, words);
+    expect_eq((twice.v[0xF], twice.screen), (1, Screen.new()));
+}
+
+test "a sprite is cut off at the edges, and its place wraps around" {
+    mut s = Screen.new();
+    expect(!s.draw(62, 31, [0xFF, 0xFF]));
+    expect(s.is_on(62, 31) && s.is_on(63, 31));
+    expect(!s.is_on(0, 31) && !s.is_on(62, 0));
+    expect(s.draw(64 + 62, 32 + 31, [0x80]));
+    expect(!s.is_on(62, 31) && s.is_on(63, 31));
+}
+
+test "mistakes in a program name the place" for (code, steps, why) in [
+    ([0x6000, 0x0000], 2, "202: 0000 is not an instruction"),
+    ([0x00EE], 1, "200: there is no subroutine to return from"),
+    ([0x2200], 17, "200: too many subroutines are open"),
+    ([0xAFFE, 0xF255], 2, "202: the address 1000 is outside the memory"),
+    ([0xAFFF, 0xF033], 2, "202: the address 1000 is outside the memory"),
+    ([0xAFFF, 0xF165], 2, "202: the address 1000 is outside the memory"),
+    ([0xAFFF, 0xD002], 2, "202: the address 1000 is outside the memory"),
+    ([0x1FFF], 2, "FFF: the address 1000 is outside the memory"),
+] {
+    val words = code.map(fn(w) => UInt16(w));
+    match Result.of(fn() => after(steps, words)) {
+        ok(_) => panic("no mistake was found"),
+        err(e) => expect_eq("{e}", why),
+    }
+}
+
+test "a program must fit in the memory" {
+    val most = MEMORY - START;
+    expect_eq((try Machine.new(Bytes.from(List.filled(Byte(0), most)))).next, START);
+    expect_err(Machine.new(Bytes.from(List.filled(Byte(0), most + 1))), .TooLarge(..));
+}

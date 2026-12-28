@@ -1,0 +1,20 @@
+import ~/page.{Url};
+
+/// Gets pages from somewhere.
+pub capability trait Fetcher {
+    fn fetch(self, url: Url) -> Str fails FetchError with Clock;
+}
+
+@derive(Error, Copy, Eq, Debug)
+pub enum FetchError {
+    @{ msg: "not found" }
+    NotFound,
+    /// It may work the next time.
+    @{ msg: "the server is busy" }
+    Busy,
+    @{ msg: "no answer in {after}" }
+    NoAnswer(after: Duration),
+    /// The site doesn't want to be visited: the crawl stops.
+    @{ msg: "`{host}` refuses visits" }
+    Refused(host: Str),
+}

@@ -1,0 +1,78 @@
+import ~/page.{Links, title, Url};
+import ~/site.{Fetcher, FetchError};
+
+/// A page to visit.
+@derive(Copy)
+struct Job { url: Url, depth: Int }
+
+/// What a worker found.
+struct Visit { job: Job, page: Result<Str, FetchError> }
+
+/// Visits every page of the site that can be reached from `start`, each once.
+pub fn crawl(start: Url, options: Options) -> Report fails FetchError with Clock, Fetcher {
+    val (jobs, todo) = channel<Job>(capacity: options.workers);
+    val (done, visits) = channel<Visit>(capacity: options.workers);
+    mut report = Report.new();
+    mut seen: Set<Url> = Set.of([start.copy()]);
+    mut waiting = [Job { url: start.copy(), depth: 0 }];
+    // How many pages are with the workers.
+    mut open = 0;
+    scope {
+        for _ in 0..options.workers { spawn work(todo, done, options); }
+        loop {
+            while open < options.workers && waiting.pop() is some(job) {
+                jobs.send(job) catch {};
+                open += 1;
+            }
+            if open == 0 { break; }
+            val visit = visits.recv() ?? break;
+            open -= 1;
+            match visit.page {
+                err(e) => report.broken(visit.job.url, e),
+                ok(html) => {
+                    report.found(visit.job.url, title(html));
+                    for link in Links.of(html) {
+                        val url = visit.job.url.join(link) ?? continue;
+                        report.link(visit.job.url, url);
+                        val inside = url.host == start.host && visit.job.depth < options.depth;
+                        if inside && seen.insert(url.copy()) {
+                            waiting.push(Job { url, depth: visit.job.depth + 1 });
+                        }
+                    }
+                }
+            }
+        }
+        jobs.close();
+    }
+    report
+}
+
+/// Visits pages until there are no more jobs.
+fn work(todo: Receiver<Job>, done: Sender<Visit>, options: Options) -> ()
+    fails FetchError
+    with  Clock, Fetcher
+{
+    for job in todo {
+        val page = Result.of(fn() => fetch(job.url, options));
+        if page is err(e @ .Refused(..)) { fail e; }
+        done.send(Visit { job, page }) catch {};
+    }
+}
+
+/// Asks for a page, again if it is busy.
+fn fetch(url: Url, options: Options) -> Str fails FetchError with Clock, Fetcher {
+    mut wait = 1ms;
+    for attempt in 0..=options.retries {
+        val answer = timeout(options.timeout) { try Fetcher.fetch(url) } catch {
+            TimedOut { after } => fail .NoAnswer(after: after),
+            .Busy if attempt < options.retries => {
+                sleep(wait);
+                wait *= 2;
+                continue
+            }
+            e @ FetchError => fail e,
+        };
+        return answer;
+    }
+    fail .Busy
+}

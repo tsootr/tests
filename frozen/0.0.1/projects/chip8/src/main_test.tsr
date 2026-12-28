@@ -1,0 +1,43 @@
+import std/cli;
+import std/term.{TermSize};
+import std/testing.{CaptureStdio, FakeClock, MemFs};
+
+val CATCH = comptime.embed_file("programs/catch.hex");
+val KEYS = comptime.embed_file("programs/catch.keys");
+
+/// What `chip8` prints with these arguments, and how long it takes.
+fn chip8(args: List<Str>, terminal: Bool = false) -> (Str, Duration) fails Error {
+    val io = CaptureStdio.new(terminal: if terminal { some(TermSize(80, 24)) } else { none });
+    val files = MemFs.with_files(["catch.hex": CATCH, "catch.keys": KEYS]);
+    using Fs = files, Stdio = io, Clock = FakeClock.epoch() {
+        val start = Instant.now();
+        try run(try cli.parse_from<Command>(args));
+        (io.stdout(), start.elapsed())
+    }
+}
+
+test "a recorded game has five catches" {
+    val (picture, _) = try chip8(["run", "catch.hex", "--keys", "catch.keys", "--frames", "1135"]);
+    expect_snapshot(picture);
+}
+
+test "in a terminal, each new picture is drawn at its time" {
+    val (text, took) = try chip8(["run", "catch.hex", "--frames", "60"], terminal: true);
+    expect_eq(took, 1s);
+    expect(text.starts_with("\u{1B}[2J\u{1B}[H"));
+    // The empty screen, four pictures for the start, and then two for each of
+    // the 14 steps of the game: the ball disappears, and comes back.
+    expect_eq(text.split("\u{1B}[H").len() - 1, 1 + 4 + 2 * 14);
+}
+
+test "the listing of the game" {
+    val (text, _) = try chip8(["list", "catch.hex"]);
+    expect_eq(
+        text.lines().slice(0..3).join("\n"),
+        "200  00E0  CLS\n202  6500  LD V5, 00\n204  661F  LD V6, 1F",
+    );
+}
+
+test "the help text is reviewed" {
+    expect_snapshot(cli.help<Command>(["run"]));
+}

@@ -19,7 +19,7 @@ println("{grow(a.copy())} {a} {s} {t}");
 // [1, 9] [1] x xy
 ```
 
-### 2. A program can't take the address of a value, and there is no pointer arithmetic. `a7b0b65a`
+### 2. A program can't take the address of a value, and there is no pointer arithmetic. `0cbdd882`
 
 ```tsootr compile_fail E0211
 val x = 1;
@@ -1549,11 +1549,11 @@ Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` i
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`, `contracts_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 4. A closure that the function makes, or a function whose value it uses, counts as if it was … `9c99f990`
+### 4. A closure that the function makes, or a function whose value it uses, counts as if it was … `b09e7857`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`.
 
-### 5. A method on a dyn value or of a capability can be called only if its declaration in the … `f61c0aeb`
+### 5. A method on a value of a trait type or of a capability can be called only if its declaration in the … `f292f8bc`
 
 Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` in `bootstrap/crates/driver/tests/no_alloc.rs`, `unknown_functions_in_interrupts` in `bootstrap/crates/driver/tests/bare.rs`.
 

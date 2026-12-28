@@ -1,0 +1,46 @@
+/// An amount of money, in cents.
+@derive(Plain, Default, Eq, Ord, Debug)
+pub struct Money { cents: Int }
+
+impl Money {
+    pub fn from_cents(cents: Int) -> Money => Money { cents };
+
+    pub fn is_zero(self) -> Bool => self.cents == 0;
+
+    /// `12`, `12.5` or `-12.50`. `none` for other texts, and for amounts that
+    /// are too large.
+    pub fn parse(s: Str) -> Option<Money> {
+        val (negative, digits) = match s.strip_prefix("-") {
+            some(rest) => (true, rest),
+            none => (false, s),
+        };
+        val (whole, part) = digits.split_once(".") ?? (digits, "");
+        guard part.len() <= 2 && is_number(whole) && (part.is_empty() || is_number(part)) else {
+            return none;
+        }
+        val units = whole.parse<Int>() catch { _ => return none };
+        val cents = part.pad_end(2, '0').parse<Int>() catch { _ => return none };
+        val sign = if negative { -1 } else { 1 };
+        // The lowest amount has no positive counterpart.
+        val total = try (sign * units).checked_mul(100);
+        Money { cents: try total.checked_add(sign * cents) }
+    }
+}
+
+fn is_number(s: Str) -> Bool => !s.is_empty() && s.chars().all(fn(c) => c.is_numeric());
+
+impl Add for Money {
+    fn add(self, other: Money) -> Money => Money { cents: self.cents + other.cents };
+}
+
+impl Neg for Money {
+    fn neg(self) -> Money => Money { cents: -self.cents };
+}
+
+impl Show for Money {
+    fn show(self) -> Str {
+        val sign = if self.cents < 0 { "-" } else { "" };
+        val (units, cents) = ((self.cents / 100).abs(), (self.cents % 100).abs());
+        "{sign}{units}.{cents.to_str().pad_start(2, '0')}"
+    }
+}

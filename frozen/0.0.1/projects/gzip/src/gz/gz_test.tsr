@@ -1,0 +1,65 @@
+import std/fs;
+import std/fs.{FsError, Path};
+import std/interop.{ZeroInside};
+
+/// A path for the files of a test.
+fn scratch(name: Str) -> Path fails FsError with Fs {
+    try fs.create_dir_all("target/test");
+    Path.from("target/test/{name}.gz")
+}
+
+test "the checksum of the usual example" {
+    expect_eq(crc32(b"123456789"), 0xcbf43926);
+    expect_eq(crc32(b""), 0);
+}
+
+@integration
+test "what was written is read again" with Fs {
+    val path = try scratch("again");
+    val line = "a line that repeats\n".to_bytes();
+    mut w = try Writer.create(path);
+    for _ in 0..10000 { try w.write(line); }
+    try w.finish();
+    expect(try fs.metadata(path).size < 2000);
+
+    mut r = try Reader.open(path);
+    val all = try r.read_all();
+    expect_eq(all.len(), 10000 * line.len());
+    expect(all.slice(all.len() - line.len()..all.len()) == line);
+}
+
+@integration
+test "a damaged file is an error" with Fs {
+    val path = try scratch("damaged");
+    mut w = try Writer.create(path, level: 0);
+    try w.write(b"some text that is stored as it is");
+    try w.finish();
+    val good = try fs.read(path);
+    try fs.write(path, good.slice(0..good.len() - 12));
+
+    mut r = try Reader.open(path);
+    expect_err(r.read_all(), .Data(_));
+}
+
+@integration
+test "a missing file is an error" with Fs {
+    expect_err(Reader.open("target/no/such/file"), .Open(_));
+    expect_err(Reader.open("a\0b"), ZeroInside { at: 1 });
+}
+
+@integration
+test "tasks compress at the same time" with Fs {
+    scope {
+        for n in 0..8 {
+            spawn {
+                val path = try scratch("task{n}");
+                val data = "{n}".repeat(100000).to_bytes();
+                mut w = try Writer.create(path, level: 9);
+                try w.write(data);
+                try w.finish();
+                mut r = try Reader.open(path);
+                expect_eq(crc32(try r.read_all()), crc32(data));
+            }
+        }
+    }
+}

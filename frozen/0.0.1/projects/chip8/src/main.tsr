@@ -1,0 +1,78 @@
+import std/cli;
+import std/fs;
+import std/fs.{Path};
+import std/term;
+
+import ~/keys.{Recording};
+import ~/machine.{Machine};
+import ~/program;
+
+/// chip8: runs programs for CHIP-8, a very small machine from 1977.
+@derive(Cli, Eq, Debug)
+@cli(version: "0.1.0")
+pub enum Command {
+    /// Runs a program and draws its pictures in the terminal.
+    Run(RunArgs),
+    /// Shows the instructions of a program.
+    List(ListArgs),
+}
+
+@derive(Cli, Eq, Debug)
+pub struct RunArgs {
+    /// The program: a .ch8 file, or a .hex file with commented code.
+    @cli(positional) file: Path,
+    /// A file with the keys to press.
+    keys: Option<Path>,
+    /// How many pictures to run, 60 for each second.
+    frames: Int = 1200,
+    /// The most instructions between two pictures.
+    speed: Int = 11,
+    /// Another number gives other random numbers.
+    seed: Int = 1,
+    /// Show only the last picture, without waiting.
+    last: Bool,
+}
+
+@derive(Cli, Eq, Debug)
+pub struct ListArgs {
+    /// The program: a .ch8 or .hex file.
+    @cli(positional) file: Path,
+}
+
+fn main() -> () fails Error {
+    try run(cli.parse_or_exit<Command>())
+}
+
+/// Runs one command. Tests call it with the capabilities they choose.
+pub fn run(cmd: Command) -> () fails Error with Fs, Stdio, Clock {
+    match cmd {
+        .Run(args) => try play(args),
+        .List(args) => {
+            for line in program.listing(try program.load(args.file)) { println(line); }
+        }
+    }
+}
+
+/// Without a terminal, only the last picture is written.
+fn play(args: RunArgs) -> () fails Error with Fs, Stdio, Clock {
+    val recording = match args.keys {
+        some(path) => try Recording.parse(try fs.read_to_str(path)),
+        none => Recording.empty(),
+    };
+    mut machine = try Machine.new(try program.load(args.file), seed: args.seed);
+    val live = !args.last && term.is_terminal(.Stdout);
+    // Escape sequences: clear the terminal, and go to its first line.
+    if live { print("\u{1B}[2J"); }
+    val start = Instant.now();
+    for n in 0..args.frames {
+        val before = machine.screen.copy();
+        for c in recording.at(n) { machine.set_key(c.key, down: c.down); }
+        try machine.frame(args.speed);
+        if live {
+            if n == 0 || machine.screen != before { print("\u{1B}[H{machine.screen}"); }
+            // From the start, so that small delays don't add up.
+            sleep(1s * (n + 1) / 60 - start.elapsed());
+        }
+    }
+    if !live { print("{machine.screen}"); }
+}

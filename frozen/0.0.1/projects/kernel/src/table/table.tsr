@@ -1,0 +1,166 @@
+//! A table with a fixed number of places, whose entries are named by numbers
+//! that are checked. It needs no memory of its own and no system code.
+//!
+//! A kernel in C links its tasks and pages with addresses. Here it stores an
+//! `Id` instead, which can be copied and kept anywhere. An `Id` of an entry that
+//! was removed is noticed, also when its place has a new entry.
+
+/// The number of an entry of a `Table<T, N>`. An `Id<Task>` can't be used for a
+/// table of pages.
+@derive(Plain)
+pub struct Id<T> { at: Int, age: Int }
+
+// A derive would ask for a `T` that can be compared and shown.
+impl<T> Eq for Id<T> {
+    fn eq(self, other: Id<T>) -> Bool => self.at == other.at && self.age == other.age;
+}
+impl<T> Debug for Id<T> {
+    fn debug(self) -> Str => "{self.at}.{self.age}";
+}
+
+/// Up to `N` values.
+pub struct Table<T, comptime N: Int> {
+    places: [Option<T>; N],
+    /// How many entries each place had before. No other entry gets the same `Id`.
+    ages: [Int; N],
+    /// For a free place: the next free one, or -1.
+    next: [Int; N],
+    /// The first free place, or -1. The last one that became free is used first.
+    free: Int,
+    len: Int,
+}
+
+impl<T, comptime N: Int> Table<T, N> {
+    /// A table without entries.
+    @no_alloc
+    pub fn new() -> Table<T, N> {
+        mut next = [-1; N];
+        for i in 1..N { next[i - 1] = i; }
+        Table { places: [none; N], ages: [0; N], next, free: if N > 0 { 0 } else { -1 }, len: 0 }
+    }
+
+    pub fn len(self) -> Int => self.len;
+
+    pub fn is_empty(self) -> Bool => self.len == 0;
+
+    pub fn is_full(self) -> Bool => self.free < 0;
+
+    /// Puts `x` into a free place. Panics when there is none: look at `is_full`
+    /// first when that can happen.
+    @no_alloc
+    pub fn add(mut self, own x: T) -> Id<T> {
+        val at = self.free;
+        assert(at >= 0, "the table is full");
+        self.free = self.next[at];
+        self.places[at] = some(x);
+        self.len += 1;
+        Id { at, age: self.ages[at] }
+    }
+
+    /// Takes the entry out, or gives `none` when it isn't there any more.
+    @no_alloc
+    pub fn remove(mut self, id: Id<T>) -> Option<T> {
+        if !self.has(id) { return none; }
+        self.ages[id.at] += 1;
+        self.next[id.at] = self.free;
+        self.free = id.at;
+        self.len -= 1;
+        self.places[id.at].take()
+    }
+
+    /// Whether the entry is still there.
+    @no_alloc
+    pub fn has(self, id: Id<T>) -> Bool {
+        id.at < N && self.ages[id.at] == id.age && self.places[id.at].is_some()
+    }
+
+    /// Lends the entry. Panics when it isn't there any more.
+    pub subscript (self, id: Id<T>) -> T {
+        assert(id.at < N && self.ages[id.at] == id.age, "the entry was removed");
+        match self.places[id.at] {
+            some(x) => { yield x; }
+            none => panic("the entry was removed"),
+        }
+    }
+
+    /// The entry in the first place that is in use.
+    @no_alloc
+    pub fn first(self) -> Option<Id<T>> => self.used_from(0);
+
+    /// The one in the next place that is in use. It works while entries are
+    /// added and removed, also for an `id` that was removed.
+    @no_alloc
+    pub fn after(self, id: Id<T>) -> Option<Id<T>> => self.used_from(id.at + 1);
+
+    fn used_from(self, start: Int) -> Option<Id<T>> {
+        for at in start..N {
+            if self.places[at].is_some() { return some(Id { at, age: self.ages[at] }); }
+        }
+        none
+    }
+}
+
+/// Entries of a `Table<T, N>` in the order in which they were added, such as
+/// the tasks that are ready. Every operation takes the same time, also taking
+/// one out of the middle.
+///
+/// An entry is in a queue at most once. An entry that leaves the table has to
+/// leave its queue first: `has` and `take` still name it.
+pub struct Queue<T, comptime N: Int> {
+    ids: [Option<Id<T>>; N],
+    /// The places before and behind each one, or -1.
+    before: [Int; N],
+    behind: [Int; N],
+    first: Int,
+    last: Int,
+}
+
+impl<T, comptime N: Int> Queue<T, N> {
+    @no_alloc
+    pub fn new() -> Queue<T, N> => Queue {
+        ids: [none; N],
+        before: [-1; N],
+        behind: [-1; N],
+        first: -1,
+        last: -1,
+    };
+
+    pub fn is_empty(self) -> Bool => self.first < 0;
+
+    /// The entry that `take` gives next.
+    @no_alloc
+    pub fn first(self) -> Option<Id<T>> => if self.first < 0 { none } else { self.ids[self.first] };
+
+    @no_alloc
+    pub fn has(self, id: Id<T>) -> Bool => self.ids[id.at] == some(id);
+
+    /// Adds an entry at the end. Panics when it is in the queue already.
+    @no_alloc
+    pub fn add(mut self, id: Id<T>) -> () {
+        assert(self.ids[id.at].is_none(), "the entry is in the queue already");
+        self.ids[id.at] = some(id);
+        self.before[id.at] = self.last;
+        self.behind[id.at] = -1;
+        if self.last < 0 { self.first = id.at; } else { self.behind[self.last] = id.at; }
+        self.last = id.at;
+    }
+
+    /// Takes the first entry out.
+    @no_alloc
+    pub fn take(mut self) -> Option<Id<T>> {
+        val id = self.first() ?? { return none; };
+        self.remove(id);
+        some(id)
+    }
+
+    /// Takes an entry out, wherever it is, and says whether it was there.
+    @no_alloc
+    pub fn remove(mut self, id: Id<T>) -> Bool {
+        if !self.has(id) { return false; }
+        val (a, b) = (self.before[id.at], self.behind[id.at]);
+        if a < 0 { self.first = b; } else { self.behind[a] = b; }
+        if b < 0 { self.last = a; } else { self.before[b] = a; }
+        self.ids[id.at] = none;
+        true
+    }
+}

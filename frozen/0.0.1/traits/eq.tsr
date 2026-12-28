@@ -1,0 +1,54 @@
+// Eq: comparing two values with `==` and `!=`.
+//
+// A new type can't be compared until it implements `Eq`. Usually you derive it:
+// two values are then equal when all their fields are equal. Write it by hand
+// when some fields must not take part in the comparison.
+//
+// Derivable: yes.   Required method: fn eq(self, other: Self) -> Bool
+// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-enums.md#attributes-and-derive, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md
+
+// 1. Derived: field-by-field equality.
+@derive(Eq, Debug, Copy)
+struct Money {
+    cents: Int,
+    currency: Str,
+}
+
+// 2. Hand-written: two products are the same product when their SKU matches,
+//    even if one copy has a stale price or a cached description.
+struct Product {
+    sku: Str,
+    price: Money,
+    cached_html: Option<Str>,
+}
+
+impl Eq for Product {
+    fn eq(self, other: Product) -> Bool => self.sku == other.sku;
+}
+
+fn main() -> () {
+    val a = Money { cents: 500, currency: "EUR" };
+    val b = Money { cents: 500, currency: "EUR" };
+    val c = Money { cents: 500, currency: "USD" };
+    println("{a == b} {a == c} {a != c}");
+    // Output: true false true
+
+    val fresh = Product { sku: "BK-1", price: a, cached_html: none };
+    val stale = Product { sku: "BK-1", price: c, cached_html: "<p>old</p>" };
+    println("{fresh == stale}");
+    // Output: true
+}
+
+test "derived Eq compares every field" {
+    expect(Money { cents: 1, currency: "EUR" } == Money { cents: 1, currency: "EUR" });
+    expect(Money { cents: 1, currency: "EUR" } != Money { cents: 2, currency: "EUR" });
+}
+
+test "Product equality only looks at the SKU" {
+    val price = Money { cents: 100, currency: "EUR" };
+    val x = Product { sku: "A", price: price.copy(), cached_html: none };
+    val y = Product { sku: "A", price: Money { cents: 999, currency: "EUR" }, cached_html: none };
+    val z = Product { sku: "B", price, cached_html: none };
+    expect(x == y);
+    expect(x != z);
+}

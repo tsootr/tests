@@ -1,0 +1,135 @@
+/// A number that looks random, from the one before.
+fn next(mut state: Int) -> Int {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    state / 65536
+}
+
+test "an entry is found by its number until it is removed" {
+    mut t = Table<Int, 3>.new();
+    val (a, b) = (t.add(10), t.add(20));
+    t[a] += 1;
+    expect_eq((t[a], t[b], t.len()), (11, 20, 2));
+    expect_eq(t.remove(a), some(11));
+    expect_eq(t.remove(a), none);
+    // The place is used again, and the old number stays wrong.
+    val c = t.add(30);
+    expect(!t.has(a) && t.has(c) && a != c);
+    expect_eq((t[c], t.len()), (30, 2));
+    _ = t.add(40);
+    expect(t.is_full());
+}
+
+test "an old number and a full table end in a panic" {
+    mut t = Table<Int, 1>.new();
+    val a = t.add(1);
+    expect_panics(fn() {
+        mut full = Table<Int, 1>.new();
+        _ = full.add(1);
+        _ = full.add(2);
+    });
+    _ = t.remove(a);
+    _ = t.add(2);
+    expect_panics(fn() { _ = t[a]; });
+}
+
+test "a table without places is empty and full" {
+    val t = Table<Int, 0>.new();
+    expect(t.is_empty() && t.is_full() && t.first().is_none());
+}
+
+test "entries can be removed while they are visited" {
+    mut t = Table<Int, 8>.new();
+    for i in 0..8 { _ = t.add(i); }
+    mut at = t.first();
+    mut seen: List<Int> = [];
+    while at is some(id) {
+        seen.push(t[id]);
+        if t[id] % 2 == 0 { _ = t.remove(id); }
+        at = t.after(id);
+    }
+    expect_eq((seen, t.len()), ([0, 1, 2, 3, 4, 5, 6, 7], 4));
+}
+
+/// The table does what a list of pairs does, and never finds an entry that was
+/// removed.
+test "a table agrees with a simple model" for seed in 1..9 {
+    mut state = seed;
+    mut t = Table<Int, 16>.new();
+    mut live: List<(Id<Int>, Int)> = [];
+    mut dead: List<Id<Int>> = [];
+    for step in 0..2000 {
+        val n = next(&state);
+        if n % 5 < 3 && !t.is_full() {
+            live.push((t.add(step), step));
+        } else if !live.is_empty() {
+            val (id, x) = live.remove(n % live.len());
+            assert(t.remove(id) == some(x));
+            dead.push(id);
+        }
+        assert(t.len() == live.len() && t.is_full() == (live.len() == 16));
+        for (id, x) in live { assert(t.has(id) && t[id] == x); }
+        if !dead.is_empty() { assert(!t.has(dead[n % dead.len()])); }
+    }
+    mut found: List<Int> = [];
+    mut at = t.first();
+    while at is some(id) {
+        found.push(t[id]);
+        at = t.after(id);
+    }
+    expect_eq(found.sorted(), live.iter().map(fn(e) => e.1).to_list().sorted());
+}
+
+test "a queue agrees with a list" for seed in 1..9 {
+    mut state = seed;
+    mut t = Table<Int, 12>.new();
+    val ids = List.from_fn(12, fn(i) => t.add(i));
+    mut q = Queue<Int, 12>.new();
+    mut model: List<Id<Int>> = [];
+    for _ in 0..2000 {
+        val n = next(&state);
+        val id = ids[next(&state) % 12];
+        assert(q.has(id) == model.contains(id));
+        if n % 3 == 0 {
+            val expected = if model.is_empty() { none } else { some(model.remove(0)) };
+            assert(q.first() == expected && q.take() == expected);
+        } else if q.has(id) {
+            assert(q.remove(id));
+            model = model.iter().filter(fn(m) => m != id).to_list();
+        } else {
+            q.add(id);
+            assert(q.remove(id) && !q.remove(id));
+            q.add(id);
+            model.push(id);
+        }
+        assert(q.is_empty() == model.is_empty());
+    }
+    while q.take() is some(id) { assert(model.remove(0) == id); }
+    expect_eq(model, []);
+}
+
+test "nothing is in a queue twice" {
+    mut t = Table<Int, 2>.new();
+    val a = t.add(1);
+    mut q = Queue<Int, 2>.new();
+    q.add(a);
+    expect_panics(fn() {
+        mut other = Queue<Int, 2>.new();
+        other.add(a);
+        other.add(a);
+    });
+    expect_eq((q.take(), q.take()), (some(a), none));
+}
+
+struct Named { name: Str, log: List<Int> }
+
+test "entries can own memory" {
+    mut t = Table<Named, 3>.new();
+    val a = t.add(Named { name: "a", log: [1] });
+    val b = t.add(Named { name: "b", log: [] });
+    t[a].log.push(2);
+    t[b].log.push(3);
+    val gone = t.remove(a) ?? panic("it is there");
+    expect_eq((gone.name, gone.log, t[b].log.copy()), ("a", [1, 2], [3]));
+    // What is left in the table is destroyed with it.
+    _ = t.add(Named { name: "c", log: [4, 5] });
+}

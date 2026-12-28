@@ -1,0 +1,17 @@
+test "a note without a text is refused" for text in ["", "  \n"] {
+    expect_err(MemNotes.new().add(text), .NoText);
+}
+
+test "the length is counted in characters" {
+    val notes = MemNotes.new();
+    expect_eq((try notes.add("ü".repeat(500))).id, 1);
+    expect_err(notes.add("ü".repeat(501)), .TooLong(max: 500));
+}
+
+test "a number isn't used twice" {
+    val notes = MemNotes.new();
+    try notes.remove((try notes.add("one")).id);
+    expect_eq((try notes.add("two")).id, 2);
+    expect_err(notes.get(1), .NotFound(id: 1));
+    expect_eq(notes.search("").len(), 1);
+}

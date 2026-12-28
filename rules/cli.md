@@ -191,3 +191,7 @@ Tested by `a_library_names_its_errors` in `bootstrap/crates/driver/tests/cli.rs`
 ### 11. needless-catch is about a catch after an expression that can't fail (errors). `2cb4815f`
 
 Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### 12. unchecked-block is about a bench or a fuzz block. `9b27b250`
+
+Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.

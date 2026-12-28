@@ -1,0 +1,87 @@
+//! notes: short notes, kept by a web service and read from the command line.
+//!
+//!     tsootr run . -- serve
+//!     tsootr run . -- add "Buy milk"
+//!     tsootr run . -- list
+//!
+//! Any program that speaks HTTP can use the service:
+//!
+//!     curl http://localhost:8080/notes --json '{"text": "Buy milk"}'
+//!     curl http://localhost:8080/notes?q=milk
+//!     curl -X DELETE http://localhost:8080/notes/1
+
+import std/cli;
+import std/http.{Server};
+import ~/api;
+import ~/remote.{Remote};
+import ~/store.{MemNotes, NoteStore};
+
+/// notes: short notes, kept by a web service.
+@derive(Cli, Eq, Debug)
+@cli(version: "0.1.0")
+enum Command {
+    /// Runs the service until Ctrl+C.
+    Serve(ServeArgs),
+    /// Adds a note.
+    Add(AddArgs),
+    /// Shows the notes.
+    List(ListArgs),
+    /// Deletes a note.
+    Remove(RemoveArgs),
+}
+
+@derive(Cli, Eq, Debug)
+struct ServeArgs {
+    /// Where the service listens. With port 0, the system chooses one.
+    listen: Str = "127.0.0.1:8080",
+}
+
+/// The option of every command that talks to the service.
+@derive(Cli, Eq, Debug)
+struct Service {
+    /// The address of the service.
+    url: Str = "http://127.0.0.1:8080",
+}
+
+@derive(Cli, Eq, Debug)
+struct AddArgs {
+    /// The text of the note.
+    @cli(positional) text: Str,
+    @cli(flatten) service: Service,
+}
+
+@derive(Cli, Eq, Debug)
+struct ListArgs {
+    /// Only notes that contain this text.
+    @cli(short: 'q') query: Str = "",
+    @cli(flatten) service: Service,
+}
+
+@derive(Cli, Eq, Debug)
+struct RemoveArgs {
+    /// The number of the note.
+    @cli(positional) id: Int,
+    @cli(flatten) service: Service,
+}
+
+fn main() -> () fails Error {
+    match cli.parse_or_exit<Command>() {
+        .Serve(args) => try serve(args.listen),
+        .Add(args) => println(try Remote.new(args.service.url).add(args.text)),
+        .List(args) => {
+            for note in try Remote.new(args.service.url).list(args.query) { println(note); }
+        }
+        .Remove(args) => try Remote.new(args.service.url).remove(args.id),
+    }
+}
+
+/// Answers requests until the program is told to stop. Requests that have
+/// started are still answered.
+fn serve(listen: Str) -> () fails Error with Net, Clock, Process, Rand, Stdio {
+    using NoteStore = MemNotes.new() {
+        val server = try Server.bind(listen);
+        println("listening on http://{server.local_addr()}");
+        try server.serve(api.routes());
+    }
+    println("stopped");
+}

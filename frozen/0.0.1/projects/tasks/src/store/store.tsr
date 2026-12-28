@@ -1,0 +1,99 @@
+import std/sync.{Mutex};
+
+/// Where the tasks are kept.
+pub capability trait TaskStore {
+    fn create(self, title: Str, tags: List<Str>) -> Task fails StoreError;
+    fn get(self, id: TaskId) -> Task fails StoreError;
+    fn update(self, id: TaskId, changes: Changes) -> Task fails StoreError;
+    fn delete(self, id: TaskId) -> Task fails StoreError;
+    /// The tasks that `wanted` accepts, the oldest first.
+    fn search(self, wanted: fn(Task) -> Bool) -> List<Task>;
+}
+
+/// The tasks and what finds them.
+struct Tables { tasks: Map<TaskId, Task>, tags: TagIndex, next: TaskId }
+
+/// The tasks with each tag.
+struct TagIndex { ids: Map<Str, List<TaskId>> }
+
+/// Tasks in memory, which several clients can use at the same time.
+pub struct MemStore { tables: Mutex<Tables>, limit: Int }
+
+impl MemStore {
+    pub fn new(limit: Int = 1000) -> MemStore {
+        MemStore {
+            tables: Mutex.new(Tables { tasks: [:], tags: TagIndex { ids: [:] }, next: 1 }),
+            limit,
+        }
+    }
+
+    /// The tasks with a tag, the oldest first.
+    pub fn tagged(self, tag: Str) -> List<TaskId> => self.tables.lock(
+        fn(t) => t.tags.ids[tag] ?? [],
+    );
+}
+
+impl TaskStore for MemStore {
+    fn create(self, title: Str, tags: List<Str>) -> Task fails StoreError {
+        if title.is_blank() { fail .NoTitle; }
+        try self.tables.lock(fn(mut t) => {
+            if t.tasks.len() >= self.limit { fail StoreError.Full(limit: self.limit); }
+            val task = Task { id: t.next, title, tags: tags.copy() };
+            t.next += 1;
+            t.tags.add(task);
+            t.tasks[task.id] = task.copy();
+            task
+        })
+    }
+
+    fn get(self, id: TaskId) -> Task fails StoreError {
+        self.tables.lock(fn(t) => t.tasks[id]) ?? fail .NotFound(id: id)
+    }
+
+    fn update(self, id: TaskId, changes: Changes) -> Task fails StoreError {
+        try self.tables.lock(fn(mut t) => {
+            guard &t.tasks[id] is some(mut task) else { fail StoreError.NotFound(id: id); }
+            if changes.version is some(seen) && seen != task.version {
+                fail StoreError.Changed(id: id, seen: seen, current: task.version);
+            }
+            val title = changes.title ?? task.title;
+            if title.is_blank() { fail StoreError.NoTitle; }
+            t.tags.remove(task);
+            task.title = title;
+            task.state = changes.state ?? task.state;
+            if changes.tags is some(tags) { task.tags = tags.copy(); }
+            task.version += 1;
+            t.tags.add(task);
+            task.copy()
+        })
+    }
+
+    fn delete(self, id: TaskId) -> Task fails StoreError {
+        try self.tables.lock(fn(mut t) => {
+            val task = t.tasks.remove(id) ?? fail StoreError.NotFound(id: id);
+            t.tags.remove(task);
+            task
+        })
+    }
+
+    fn search(self, wanted: fn(Task) -> Bool) -> List<Task> {
+        self.tables.lock(fn(t) => {
+            mut found = [];
+            for (_, task) in t.tasks { if wanted(task) { found.push(task.copy()); } }
+            found
+        })
+    }
+}
+
+impl TagIndex {
+    fn add(mut self, task: Task) -> () {
+        for tag in task.tags { self.ids.upsert(tag, [task.id], fn(mut ids) => ids.push(task.id)); }
+    }
+
+    fn remove(mut self, task: Task) -> () {
+        for tag in task.tags {
+            self.ids.update(tag, fn(mut ids) => ids.retain(fn(id) => id != task.id));
+            if self.ids[tag] == some([]) { self.ids.remove(tag); }
+        }
+    }
+}

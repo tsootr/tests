@@ -1,0 +1,42 @@
+/// What `ledger` gives for a command line, with two files.
+fn ledger(line: Str) -> Str fails Error {
+    using Files = MemFiles.of(["ok.txt": SAMPLE, "bad.txt": "2026 A\n  a  1\n"]) {
+        try run(line.split_whitespace())
+    }
+}
+
+test "the balance of a file" {
+    expect_eq(try ledger("balance ok.txt"), """
+        assets            3026.30
+          bank            3010.70
+          owed by grace     15.60
+        equity           -1000.00
+        expenses            73.70
+          food              73.70
+        income           -2100.00
+          salary         -2100.00
+        """);
+}
+
+test "the register includes the accounts below" {
+    expect_eq((try ledger("register ok.txt assets")).lines().len(), 5);
+    expect_eq(
+        try ledger("register ok.txt equity"),
+        "2026-01-01  Opening balance  equity  -1000.00  -1000.00\n",
+    );
+}
+
+test "a wrong command says why" for (line, message) in [
+    ("", "usage: ledger balance|register|check <file> [account]"),
+    ("balance", "usage: ledger balance|register|check <file> [account]"),
+    ("print x", "no command `print`"),
+    ("balance gone.txt", "no file `gone.txt`"),
+    ("register ok.txt assets:gold", "no account `assets:gold`"),
+    ("balance bad.txt", "line 1: `2026` isn't a date, such as 2026-01-31"),
+    (
+        "check bad.txt",
+        "`bad.txt` has mistakes:\nline 1: `2026` isn't a date, such as 2026-01-31\nline 2: a posting needs a transaction above it",
+    ),
+] {
+    expect_eq(ledger(line) catch { e => "{e}" }, message);
+}

@@ -1,0 +1,63 @@
+/// A store with one task, `Paint`, with the tag `home`.
+fn one_task() -> MemStore {
+    val store = MemStore.new(limit: 2);
+    _ = store.create("Paint", ["home"]) catch { _ => panic("the store is empty") };
+    store
+}
+
+test "a change keeps what it doesn't name" {
+    val store = one_task();
+    val task = try store.update(1, Changes { state: .Done });
+    expect_eq(task, Task { id: 1, title: "Paint", state: .Done, tags: ["home"], version: 2 });
+    expect_eq(try store.get(1), task);
+}
+
+test "a refused change changes nothing" for (changes, error) in [
+    (Changes { title: " ", tags: ["x"] }, StoreError.NoTitle),
+    (Changes { title: "Wash", version: 7 }, .Changed(id: 1, seen: 7, current: 1)),
+] {
+    val store = one_task();
+    val before = try store.get(1);
+    expect_eq(store.update(1, changes), err(error.copy()));
+    expect_eq(try store.get(1), before);
+    expect_eq(store.tagged("home"), [1]);
+    expect_eq(store.tagged("x"), []);
+}
+
+test "tags follow the tasks" {
+    val store = one_task();
+    _ = try store.create("Sweep", ["home", "daily"]);
+    expect_eq(store.tagged("home"), [1, 2]);
+    _ = try store.update(1, Changes { tags: ["later"] });
+    expect_eq(store.tagged("home"), [2]);
+    expect_eq(store.tagged("later"), [1]);
+    _ = try store.delete(2);
+    expect_eq(store.tagged("home"), []);
+    expect_err(store.delete(2), .NotFound(id: 2));
+}
+
+test "a full store refuses more" {
+    val store = one_task();
+    _ = try store.create("Two", []);
+    expect_err(store.create("Three", []), .Full(limit: 2));
+    _ = try store.delete(1);
+    expect_ok(store.create("Three", []));
+}
+
+test "one of two clients wins" {
+    val store = one_task();
+    // Both read the task before either of them writes.
+    val seen = (try store.get(1)).version;
+    scope {
+        val a = spawn paint(store, "red", seen);
+        val b = spawn paint(store, "blue", seen);
+        expect_eq([a.join(), b.join()].filter(fn(won) => won).len(), 1);
+    }
+    expect_eq((try store.get(1)).version, 2);
+}
+
+/// Whether a client that has seen this version could change the title.
+fn paint(store: MemStore, color: Str, version: Int) -> Bool {
+    val changes = Changes { title: "Paint it {color}", version };
+    Result.of(fn() => store.update(1, changes)).is_ok()
+}

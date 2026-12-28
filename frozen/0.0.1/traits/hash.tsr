@@ -1,0 +1,58 @@
+// Hash: using a value as a `Map` key or storing it in a `Set`.
+//
+// A map finds a key quickly by first turning it into a number, its *hash*.
+// `Hash` is what turns a value into that number. A type must also be `Eq`,
+// because after finding the right place, the map checks the key with `==`.
+//
+// The one rule: two values that are `==` MUST produce the same hash.
+// A derived `Hash` (with a derived `Eq`) always follows it. When you write `Eq`
+// by hand, write `Hash` by hand too, and feed it exactly the fields `eq` compares.
+//
+// Derivable: yes.   Required method: fn hash(self, mut h: Hasher) -> ()
+// Reference: https://github.com/tsootr/book/blob/main/07-strings-and-collections.md, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
+
+// 1. Derived: a small id type used as a map key.
+@derive(Plain, Eq, Hash, Debug)
+struct UserId(Int);
+
+// 2. Hand-written: email addresses are compared without regard to upper/lower
+//    case, so the hash must ignore case too. Hashing the raw text would put
+//    "Ann@x.io" and "ann@x.io" in different places even though they are `==`.
+struct Email {
+    text: Str,
+}
+
+impl Eq for Email {
+    fn eq(self, other: Email) -> Bool => self.text.to_lower() == other.text.to_lower();
+}
+
+impl Hash for Email {
+    fn hash(self, mut h: Hasher) -> () {
+        self.text.to_lower().hash(&h);
+    }
+}
+
+fn main() -> () {
+    mut names: Map<UserId, Str> = [:];
+    names[UserId(1)] = "Ann";
+    names[UserId(2)] = "Bob";
+    println("{names[UserId(2)] ?? "nobody"}");
+    // Output: Bob
+
+    mut subscribed: Set<Email> = Set.of([Email { text: "Ann@Example.com" }]);
+    subscribed.insert(Email { text: "ann@example.com" });     // already there
+    println("{subscribed.len()}");
+    // Output: 1
+}
+
+test "a derived Hash works as a map key" {
+    val m: Map<UserId, Int> = [UserId(7): 70];
+    expect_eq(m[UserId(7)], 70);
+    expect_eq(m[UserId(8)], none);
+}
+
+test "equal emails land in the same set entry" {
+    val s = Set.of([Email { text: "A@B.C" }, Email { text: "a@b.c" }]);
+    expect_eq(s.len(), 1);
+    expect(Email { text: "a@B.c" } in s);
+}

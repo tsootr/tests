@@ -1,0 +1,96 @@
+// Error: a type that a function can fail with, using `fails` and `fail`.
+//
+// An error type is ordinary data: an enum (one variant per kind of failure) or
+// a struct. `@derive(Error)` makes it an error. Each variant gets a message
+// template in its attribute block `@{ msg: "…" }`, where `{field}` inserts a
+// field's value. Optional attributes:
+//   - `code: "…"`    a stable machine-readable code (default: the variant name in snake_case);
+//   - `source: f`    field `f` holds the underlying error; this also generates
+//                    `From<ThatError>`, so `try` converts it automatically.
+//
+// Requires: Show (written by the derive) and Debug (derive it too).
+// Derivable: yes (the usual way).   Methods: fn source(self) -> Option<Error>,
+// fn code(self) -> Str, both provided; the message comes from `Show`.
+// Reference: https://github.com/tsootr/book/blob/main/08-errors.md#designing-error-types
+
+// A low-level error from a storage layer.
+@derive(Error, Debug, Eq)
+@{ msg: "connection lost after {after_ms} ms" }
+struct DbError {
+    after_ms: Int,
+}
+
+// The error type of the account module.
+@derive(Error, Debug, Eq)
+enum AccountError {
+    @{ msg: "account {id} not found" }
+    NotFound(id: Int),
+
+    @{ msg: "insufficient funds: {missing} cents missing" }
+    InsufficientFunds(missing: Int),
+
+    @{ msg: "account {id} is frozen", code: "account_frozen" }
+    Frozen(id: Int),
+
+    @{ msg: "storage error", source: cause }
+    Storage(cause: DbError),            // generates From<DbError>
+}
+
+fn load_balance(id: Int) -> Int fails DbError {
+    if id == 99 { fail DbError { after_ms: 3000 }; }
+    500
+}
+
+fn withdraw(id: Int, amount: Int) -> Int fails AccountError {
+    if id == 0 { fail .NotFound(id: id); }
+    if id == 7 { fail .Frozen(id: id); }
+    val balance = try load_balance(id);      // a DbError becomes AccountError.Storage
+    if amount > balance { fail .InsufficientFunds(missing: amount - balance); }
+    balance - amount
+}
+
+fn main() -> () {
+    for (id, amount) in [(1, 200), (1, 800), (7, 10), (99, 10)] {
+        val left = withdraw(id, amount) catch e {
+            println("refused: {e} [{e.code()}]");
+            continue;
+        };
+        println("ok, {left} left");
+    }
+    // Output:
+    // ok, 300 left
+    // refused: insufficient funds: 300 cents missing [insufficient_funds]
+    // refused: account 7 is frozen [account_frozen]
+    // refused: storage error [storage]
+
+    // Reading the data of each failure with `catch` arms. Every arm gives a value
+    // of the call's own type, here the `Int` that is left on the account:
+    val left = withdraw(1, 800) catch {
+        .InsufficientFunds(missing) => {
+            println("add {missing} cents to continue");
+            0
+        },
+        .NotFound(_) | .Frozen(_) => 0,
+        .Storage(cause) => panic("no storage: {cause}"),
+    };
+    println("{left} left");
+    // Output:
+    // add 300 cents to continue
+    // 0 left
+}
+
+test "failures carry their data" {
+    expect_eq(withdraw(1, 900), err(AccountError.InsufficientFunds(missing: 400)));
+    expect_err(withdraw(0, 1), .NotFound(id: 0));
+}
+
+test "the underlying error is kept as the source" {
+    match Result.of(fn() => withdraw(99, 1)) {
+        err(e) => {
+            expect_eq("{e}", "storage error");
+            val cause = expect_some(e.source());
+            expect_eq("{cause}", "connection lost after 3000 ms");
+        },
+        ok(left) => panic("expected a failure, got {left}"),
+    }
+}

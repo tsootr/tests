@@ -1,0 +1,225 @@
+/// Where programs begin. The place before was for the interpreter.
+pub val START = 0x200;
+
+val MEMORY = 4096;
+
+/// How many subroutines can be open.
+val DEPTH = 16;
+
+/// The pictures of the digits 0 to F, 5 bytes each, at the start of the memory.
+val DIGITS: [[Byte; 5]; 16] = [
+    [0xF0, 0x90, 0x90, 0x90, 0xF0],
+    [0x20, 0x60, 0x20, 0x20, 0x70],
+    [0xF0, 0x10, 0xF0, 0x80, 0xF0],
+    [0xF0, 0x10, 0xF0, 0x10, 0xF0],
+    [0x90, 0x90, 0xF0, 0x10, 0x10],
+    [0xF0, 0x80, 0xF0, 0x10, 0xF0],
+    [0xF0, 0x80, 0xF0, 0x90, 0xF0],
+    [0xF0, 0x10, 0x20, 0x40, 0x40],
+    [0xF0, 0x90, 0xF0, 0x90, 0xF0],
+    [0xF0, 0x90, 0xF0, 0x10, 0xF0],
+    [0xF0, 0x90, 0xF0, 0x90, 0x90],
+    [0xE0, 0x90, 0xE0, 0x90, 0xE0],
+    [0xF0, 0x80, 0x80, 0x80, 0xF0],
+    [0xE0, 0x90, 0x90, 0x90, 0xE0],
+    [0xF0, 0x80, 0xF0, 0x80, 0xF0],
+    [0xF0, 0x80, 0xF0, 0x80, 0x80],
+];
+
+/// A mistake in the program that the machine runs. `at` is the address of the
+/// instruction.
+@derive(Error, Copy, Eq, Debug)
+pub enum MachineError {
+    @{ msg: "the program has {size} bytes, and only {most} fit" }
+    TooLarge(size: Int, most: Int),
+    @{ msg: "{at:03X}: {word:04X} is not an instruction" }
+    Unknown(at: Int, word: UInt16),
+    @{ msg: "{at:03X}: the address {address:X} is outside the memory" }
+    Outside(at: Int, address: Int),
+    @{ msg: "{at:03X}: too many subroutines are open" }
+    TooDeep(at: Int),
+    @{ msg: "{at:03X}: there is no subroutine to return from" }
+    NotCalled(at: Int),
+}
+
+/// A CHIP-8 machine, with the habits of the first one from 1977. It uses no
+/// capability: the same program, keys and seed always give the same pictures.
+@derive(Copy, Eq, Debug)
+pub struct Machine {
+    pub screen: Screen,
+    memory: [Byte; MEMORY],
+    /// The variables V0 to VF. Some instructions leave a flag in VF.
+    v: [Byte; 16],
+    /// The address register.
+    i: Int,
+    /// The address of the next instruction.
+    next: Int,
+    calls: List<Int>,
+    delay: Byte,
+    sound: Byte,
+    keys: [Bool; 16],
+    /// The key that `WaitForKey` saw going down.
+    pressed: Option<Int>,
+    random: UInt32,
+}
+
+impl Machine {
+    /// A machine with `program` in its memory. `seed` decides which random
+    /// numbers it gives.
+    pub fn new(program: Bytes, seed: Int = 1) -> Machine fails MachineError {
+        val most = MEMORY - START;
+        guard program.len() <= most else { fail .TooLarge(size: program.len(), most); }
+        mut memory: [Byte; MEMORY] = [0; MEMORY];
+        for (digit, rows) in DIGITS.enumerate() {
+            for (n, row) in rows.enumerate() { memory[5 * digit + n] = row; }
+        }
+        for at in 0..program.len() { memory[START + at] = program[at]; }
+        Machine {
+            screen: Screen.new(),
+            memory,
+            v: [0; 16],
+            i: 0,
+            next: START,
+            calls: [],
+            delay: 0,
+            sound: 0,
+            keys: [false; 16],
+            pressed: none,
+            // The numbers below would stay 0 for ever.
+            random: seed.truncate<UInt32>().max(1),
+        }
+    }
+
+    /// Presses or releases a key, 0 to 15.
+    pub fn set_key(mut self, key: Int, down: Bool) -> () {
+        self.keys[key] = down;
+    }
+
+    /// Whether the machine beeps.
+    pub fn is_beeping(self) -> Bool => self.sound > 0;
+
+    /// Runs up to `speed` instructions: what happens between two pictures, 60
+    /// times a second. Drawing waits for the next picture, as on the first
+    /// machine, so programs can rely on it for their speed.
+    pub fn frame(mut self, speed: Int) -> () fails MachineError {
+        self.delay = self.delay.saturating_sub(1);
+        self.sound = self.sound.saturating_sub(1);
+        for _ in 0..speed { if try self.step() is .Draw(..) { break; } }
+    }
+
+    /// Runs one instruction, and gives it.
+    pub fn step(mut self) -> Op fails MachineError {
+        val at = self.next;
+        guard at + 1 < MEMORY else { fail .Outside(at, address: at + 1); }
+        val word = UInt16(self.memory[at]) << 8 | UInt16(self.memory[at + 1]);
+        guard Op.decode(word) is some(op) else { fail .Unknown(at, word); }
+        self.next = at + 2;
+        try self.run(op, at);
+        op
+    }
+
+    fn run(mut self, op: Op, at: Int) -> () fails MachineError {
+        match op {
+            .Clear => self.screen = Screen.new(),
+            .Return => self.next = self.calls.pop() ?? fail .NotCalled(at),
+            .Jump(to) => self.next = to,
+            .Call(to) => {
+                if self.calls.len() == DEPTH { fail .TooDeep(at); }
+                self.calls.push(self.next);
+                self.next = to;
+            }
+            .SkipIf(x, value) => self.skip_if(self.v[x] == value),
+            .SkipIfNot(x, value) => self.skip_if(self.v[x] != value),
+            .SkipIfSame(x, y) => self.skip_if(self.v[x] == self.v[y]),
+            .SkipIfDifferent(x, y) => self.skip_if(self.v[x] != self.v[y]),
+            .Set(x, value) => self.v[x] = value,
+            .AddValue(x, value) => self.v[x] = self.v[x] +% value,
+            .Math(x, y, how) => self.math(x, y, how),
+            .Point(to) => self.i = to,
+            .JumpFrom(to) => self.next = to + Int(self.v[0]),
+            .Random(x, mask) => self.v[x] = self.next_random() & mask,
+            .Draw(x, y, rows) => {
+                val sprite = try List.from_fn(rows, fn(n) => try self.read(self.i + n, at));
+                val hit = self.screen.draw(Int(self.v[x]), Int(self.v[y]), sprite);
+                self.v[0xF] = if hit { 1 } else { 0 };
+            }
+            // Only the last four bits of a variable name a key or a digit.
+            .SkipIfKey(x) => self.skip_if(self.keys[Int(self.v[x] & 0xF)]),
+            .SkipIfNoKey(x) => self.skip_if(!self.keys[Int(self.v[x] & 0xF)]),
+            .PointToDigit(x) => self.i = 5 * Int(self.v[x] & 0xF),
+            .ReadDelay(x) => self.v[x] = self.delay,
+            .SetDelay(x) => self.delay = self.v[x],
+            .SetSound(x) => self.sound = self.v[x],
+            .WaitForKey(x) => self.wait_for_key(x, at),
+            .Advance(x) => self.i = (self.i + Int(self.v[x])) & 0xFFFF,
+            .Decimal(x) => {
+                val n = self.v[x];
+                for (place, digit) in [n / 100, n / 10 % 10, n % 10].enumerate() {
+                    try self.write(self.i + place, digit, at);
+                }
+            }
+            .Store(x) => {
+                for n in 0..=x { try self.write(self.i + n, self.v[n], at); }
+                self.i += x + 1;
+            }
+            .Load(x) => {
+                for n in 0..=x { self.v[n] = try self.read(self.i + n, at); }
+                self.i += x + 1;
+            }
+        }
+    }
+
+    fn skip_if(mut self, yes: Bool) -> () {
+        if yes { self.next += 2; }
+    }
+
+    /// The flag is written last, so it wins when `x` is VF.
+    fn math(mut self, x: Int, y: Int, how: MathOp) -> () {
+        val (a, b) = (self.v[x], self.v[y]);
+        val (result, flag) = match how {
+            .Copy => (b, none),
+            .Or => (a | b, some(false)),
+            .And => (a & b, some(false)),
+            .Xor => (a ^ b, some(false)),
+            .Add => (a +% b, some(a.checked_add(b).is_none())),
+            .Sub => (a -% b, some(a >= b)),
+            .SubFrom => (b -% a, some(b >= a)),
+            .ShiftRight => (b >> 1, some(b & 1 == 1)),
+            .ShiftLeft => (b << 1, some(b >> 7 == 1)),
+        };
+        self.v[x] = result;
+        if flag is some(on) { self.v[0xF] = if on { 1 } else { 0 }; }
+    }
+
+    /// Runs the same instruction again until a key went down and up.
+    fn wait_for_key(mut self, x: Int, at: Int) -> () {
+        match self.pressed {
+            some(key) if !self.keys[key] => {
+                self.v[x] = key.truncate<Byte>();
+                self.pressed = none;
+                return;
+            }
+            some(_) => {}
+            none => self.pressed = self.keys.index_of(true),
+        }
+        self.next = at;
+    }
+
+    /// The method "xorshift" by George Marsaglia.
+    fn next_random(mut self) -> Byte {
+        self.random ^= self.random << 13;
+        self.random ^= self.random >> 17;
+        self.random ^= self.random << 5;
+        (self.random >> 24).truncate<Byte>()
+    }
+
+    fn read(self, address: Int, at: Int) -> Byte fails MachineError {
+        guard address < MEMORY else { fail .Outside(at, address); }
+        self.memory[address]
+    }
+
+    fn write(mut self, address: Int, value: Byte, at: Int) -> () fails MachineError {
+        guard address < MEMORY else { fail .Outside(at, address); }
+        self.memory[address] = value;
+    }
+}

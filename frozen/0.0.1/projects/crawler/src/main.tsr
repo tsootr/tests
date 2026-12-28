@@ -1,0 +1,28 @@
+import ~/crawl.{crawl, Options};
+import ~/page.{Url};
+import ~/site.{FakeSite, Fetcher};
+
+fn main() -> () with Clock, Stdio {
+    val site = FakeSite.new([
+        "/": .Html("<title>Home</title> <a href=\"/news\">News</a> <a href=\"docs/\">Docs</a>"),
+        "/news": .Flaky(
+            times: 2,
+            html: "<title>News</title> <a href=\"/\">Home</a> <a href=\"old\">Old</a>",
+        ),
+        "/docs": .Html(
+            "<title>Docs</title> <a href=\"/docs/api\">API</a> <a href=\"/slow\">Slow</a>",
+        ),
+        "/docs/api": .Html(
+            "<a href=\"../old\">Old</a> <a href=\"http://other.example/\">Other</a>",
+        ),
+        "/slow": .Slow(10s),
+    ]);
+    val start = Url.parse("http://site.example/") ?? panic("a valid address");
+    using Fetcher = site {
+        match Result.of(fn() => crawl(start, Options {})) {
+            ok(report) => print("{report}"),
+            err(e) => println("stopped: {e}"),
+        }
+    }
+    println("asked for /news {site.visits("/news")} times");
+}

@@ -1,0 +1,48 @@
+import std/fs;
+import std/fs.{FsError, Path};
+
+import ~/machine.{Op, START};
+
+@derive(Error, Copy, Eq, Debug)
+pub enum ProgramError {
+    @{ msg: "line {line}: `{word}` is not a list of bytes such as `6A02`" }
+    NotHex(line: Int, word: Str),
+}
+
+/// Reads a program: the bytes of a `.ch8` file, or the text of a `.hex` file.
+pub fn load(path: Path) -> Bytes fails FsError, Utf8Error, ProgramError with Fs {
+    if path.extension() == some("hex") { return try from_hex(try fs.read_to_str(path)); }
+    try fs.read(path)
+}
+
+/// Reads bytes written as text, two digits each. Spaces between them don't
+/// count, and `;` starts a comment.
+pub fn from_hex(text: Str) -> Bytes fails ProgramError {
+    mut out: List<Byte> = [];
+    for (n, line) in text.lines().enumerate() {
+        val (code, _) = line.split_once(";") ?? (line, "");
+        for word in code.split_whitespace() {
+            val digits = word.chars().map(fn(c) => c.to_digit(16)).collect();
+            for pair in digits.chunks(2) {
+                guard pair is [some(high), some(low)] else {
+                    fail .NotHex(line: n + 1, word: word);
+                }
+                out.push(Byte(16 * high + low));
+            }
+        }
+    }
+    Bytes.from(out)
+}
+
+/// Every two bytes with their address and the instruction that they mean.
+/// Nothing in a program says which bytes are pictures, so some of these
+/// instructions are never run.
+pub fn listing(program: Bytes) -> List<Str> {
+    mut out = [];
+    for at in (0..program.len() - 1).step_by(2) {
+        val word = program.u16_be(at);
+        val text = Op.decode(word).map(fn(op) => op.show()) ?? "-";
+        out.push("{START + at:03X}  {word:04X}  {text}");
+    }
+    out
+}

@@ -1,0 +1,74 @@
+// Ord: putting values in order with `<`, `<=`, `>`, `>=`, sorting, `min` and `max`.
+//
+// `Ord` has one method, `cmp`, which says whether a value comes before, at the
+// same place as, or after another one. Everything else (the comparison
+// operators, `sort`, `min`, `max`) is built on it. A type must be `Eq` to be `Ord`.
+//
+// Derived `Ord` compares the fields in the order they are declared: the first
+// field decides, and the next field is only looked at when the first ones are equal.
+//
+// Derivable: yes.   Required method: fn cmp(self, other: Self) -> Ordering
+// where `enum Ordering { Less, Equal, Greater }`.
+// Reference: https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
+
+// 1. Derived: major first, then minor, then patch. The field order matters.
+@derive(Plain, Eq, Ord)
+struct Version {
+    major: Int,
+    minor: Int,
+    patch: Int,
+}
+
+// Text for users is written by hand: `1.10.0`, not the field names.
+impl Show for Version {
+    fn show(self) -> Str => "{self.major}.{self.minor}.{self.patch}";
+}
+
+// 2. Hand-written: support tickets are ordered by priority (highest first),
+//    then by age (oldest first). Neither is the declaration order, so the
+//    derive can't express it.
+@derive(Eq, Debug)
+struct Ticket {
+    id: Int,
+    priority: Int,      // 1 = low … 5 = urgent
+    opened_at: Int,     // seconds since the service started
+}
+
+impl Ord for Ticket {
+    fn cmp(self, other: Ticket) -> Ordering {
+        // Higher priority comes first: compare the other way round.
+        val by_priority = other.priority.cmp(self.priority);
+        if by_priority != .Equal { return by_priority; }
+        self.opened_at.cmp(other.opened_at)
+    }
+}
+
+fn main() -> () {
+    val a = Version { major: 1, minor: 10, patch: 0 };
+    val b = Version { major: 1, minor: 9, patch: 7 };
+    println("{a > b} {max(a, b)}");
+    // 10 > 9: `minor` decides, `patch` is never looked at.
+    // Output: true 1.10.0
+
+    mut queue = [
+        Ticket { id: 1, priority: 2, opened_at: 10 },
+        Ticket { id: 2, priority: 5, opened_at: 30 },
+        Ticket { id: 3, priority: 5, opened_at: 20 },
+    ];
+    queue.sort();
+    println("{queue.map(fn(t) => t.id)}");
+    // Output: [3, 2, 1]
+}
+
+test "derived Ord compares fields in declaration order" {
+    expect(Version { major: 2, minor: 0, patch: 0 } > Version { major: 1, minor: 99, patch: 99 });
+    expect_eq(Version { major: 1, minor: 0, patch: 0 }.cmp(Version { major: 1, minor: 0, patch: 0 }), .Equal);
+}
+
+test "urgent tickets come first, then the oldest" {
+    val old = Ticket { id: 1, priority: 5, opened_at: 1 };
+    val new = Ticket { id: 2, priority: 5, opened_at: 9 };
+    val low = Ticket { id: 3, priority: 1, opened_at: 0 };
+    expect(old < new);
+    expect(new < low);
+}

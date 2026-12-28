@@ -1,0 +1,77 @@
+// From and TryFrom: converting a value of one type into another.
+//
+// `From<T>` is a conversion that always succeeds: `Target.from(x)`.
+// `TryFrom<T>` is a conversion that can fail: `try Target.try_from(x)`; it
+// declares the error type it fails with.
+//
+// `From` has one more use: when `try` propagates an error, it converts it with
+// `From` into the caller's error type. That is what `source:` on an error
+// variant generates (see error.tsr).
+//
+// Derivable: no.
+//   From<T>:    fn from(own x: T) -> Self
+//   TryFrom<T>: type Error;   fn try_from(own x: T) -> Self fails Self.Error
+// Reference: https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits, https://github.com/tsootr/book/blob/main/08-errors.md#error-conversion
+
+// 1. From: a conversion that can't fail.
+@derive(Plain, Debug)
+struct Celsius(Float);
+
+@derive(Plain, Debug)
+struct Fahrenheit(Float);
+
+impl From<Fahrenheit> for Celsius {
+    fn from(own f: Fahrenheit) -> Celsius => Celsius((f.0 - 32.0) * 5.0 / 9.0);
+}
+
+// 2. TryFrom: checking input once, at the edge of the service. After the
+//    conversion, an `Email` value is always valid, so later code never re-checks.
+//    In a library it would be `pub` but not `@open`: other modules can't write
+//    `Email("junk")`, so `try_from` is the only way to build one.
+@derive(Eq, Debug)
+struct Email(Str);
+
+@derive(Error, Debug, Eq)
+enum EmailError {
+    @{ msg: "an email address must contain exactly one @" }
+    MissingAt,
+
+    @{ msg: "the email address is longer than {max} characters" }
+    TooLong(max: Int),
+}
+
+impl TryFrom<Str> for Email {
+    type Error = EmailError;
+
+    fn try_from(own text: Str) -> Email fails EmailError {
+        if text.len() > 254 { fail .TooLong(max: 254); }
+        if text.count("@") != 1 { fail .MissingAt; }
+        Email(text.to_lower())
+    }
+}
+
+fn main() -> () {
+    val c = Celsius.from(Fahrenheit(212.0));
+    println("{c:?}");
+    // Output: Celsius(100.0)
+
+    for input in own ["Ann@Example.com", "not-an-email"] {
+        val email = Email.try_from(input) catch e {
+            println("rejected {input:?}: {e}");
+            continue;
+        };
+        println("accepted {email:?}");
+    }
+    // Output:
+    // accepted Email("ann@example.com")
+    // rejected "not-an-email": an email address must contain exactly one @
+}
+
+test "a valid email is normalised" {
+    expect_eq(Email.try_from("A@B.io"), ok(Email("a@b.io")));
+}
+
+test "invalid emails are rejected with a reason" {
+    expect_err(Email.try_from("a@b@c"), .MissingAt);
+    expect_err(Email.try_from("x".repeat(300)), .TooLong(max: 254));
+}

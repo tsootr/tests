@@ -1,0 +1,54 @@
+import ~/journal.{Transaction};
+import ~/money.{Money};
+
+/// An account and those below it: `expenses:food` is below `expenses`.
+@derive(Default, Eq, Debug)
+pub struct Account {
+    /// What was put in this account and in those below it.
+    total: Money,
+    /// The accounts right below this one, by their names.
+    children: Map<Str, Account>,
+}
+
+impl Account {
+    /// The tree of every account that the transactions name.
+    pub fn from_transactions(all: List<Transaction>) -> Account {
+        mut root = Account.default();
+        for t in all { for p in t.postings { root.add(p.account.split(":"), at: 0, amount: p.amount); } }
+        root
+    }
+
+    /// Adds `amount` to this account and to those that `path` names from
+    /// the position `at` on.
+    fn add(mut self, path: List<Str>, at: Int, amount: Money) -> () {
+        self.total += amount;
+        guard path.get(at) is some(name) else { return; }
+        self.children.or_insert(name, Account.default());
+        if &self.children[name] is some(mut child) { child.add(path, at + 1, amount); }
+    }
+
+    /// The total of the account with a full name.
+    pub fn total_of(self, name: Str) -> Option<Money> {
+        val (first, rest) = name.split_once(":") ?? (name, "");
+        guard self.children[first] is some(child) else { return none; }
+        if rest.is_empty() { child.total } else { child.total_of(rest) }
+    }
+
+    /// Removes the accounts whose total is zero.
+    pub fn prune(mut self) -> () {
+        for mut (_, c) in self.children { c.prune(); }
+        self.children.retain(fn(_, c) => !c.total.is_zero() || !c.children.is_empty());
+    }
+
+    /// Calls `see` with the depth, the name and the total of each account,
+    /// in the order of the names.
+    pub fn walk(self, see: fn(Int, Str, Money) -> ()) -> () => self.walk_from(0, see);
+
+    fn walk_from(self, depth: Int, see: fn(Int, Str, Money) -> ()) -> () {
+        for name in self.children.keys().to_list().sorted() {
+            guard self.children[name] is some(c) else { continue; }
+            see(depth, name, c.total);
+            c.walk_from(depth + 1, see);
+        }
+    }
+}

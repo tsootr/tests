@@ -1,0 +1,80 @@
+// Drop: cleanup that runs automatically when a value is destroyed.
+//
+// Every value is destroyed at a known point: when the variable that owns it
+// goes out of scope (in reverse order of declaration), or when it is moved into
+// something that is itself destroyed. If its type implements `Drop`, `drop`
+// runs at that moment. This is how files get closed, locks released and
+// temporary files deleted, even when the function leaves early with `fail`.
+//
+// Rules:
+//   - you never call `drop` yourself; to destroy a value early, use `discard(x)`;
+//   - `drop` cannot fail (no `fails` clause): log a problem instead;
+//   - a `drop` that needs a capability names it on the `impl` block. Creating a
+//     value then needs it too, and the value keeps it;
+//   - a value that is moved away is not dropped where it was; its new owner drops it.
+//
+// Derivable: no.   Required method: fn drop(mut self) -> ()
+// Reference: https://github.com/tsootr/book/blob/main/06-memory.md#raii-and-drop
+
+import std/sync.{Atomic};
+
+struct TempFile {
+    path: Str,
+}
+
+impl TempFile {
+    fn create(name: Str) -> TempFile with Stdio {
+        println("create {name}");
+        TempFile { path: name }
+    }
+}
+
+impl Drop for TempFile with Stdio {
+    fn drop(mut self) -> () {
+        println("delete {self.path}");
+        // fs.remove(self.path) catch { e => log.warn("cleanup failed", ["error": e]) };
+    }
+}
+
+fn export_report() -> () with Stdio {
+    val raw = TempFile.create("raw.csv");
+    val zipped = TempFile.create("report.zip");
+    println("upload {zipped.path}");
+}   // dropped in reverse order: report.zip, then raw.csv
+
+fn main() -> () {
+    export_report();
+    // Output:
+    // create raw.csv
+    // create report.zip
+    // upload report.zip
+    // delete report.zip
+    // delete raw.csv
+
+    val big = TempFile.create("cache.bin");
+    discard(big);                     // destroyed now, not at the end of main
+    println("after discard");
+    // Output:
+    // create cache.bin
+    // delete cache.bin
+    // after discard
+}
+
+test "drop runs when the scope ends" {
+    val drops = Arc.new(Atomic<Int>.new(0));
+    {
+        val _t = Tracker { drops: drops.copy() };   // a second handle to the same counter
+        expect_eq(drops.load(), 0);
+    }
+    expect_eq(drops.load(), 1);
+}
+
+// A helper for the test: it counts its own destruction.
+// (A struct can't hold a borrow, so it holds a shared handle instead.)
+struct Tracker {
+    drops: Arc<Atomic<Int>>,
+}
+
+impl Drop for Tracker {
+    fn drop(mut self) -> () { self.drops.add(1); }
+}

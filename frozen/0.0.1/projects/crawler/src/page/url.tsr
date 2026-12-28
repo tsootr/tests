@@ -1,0 +1,44 @@
+/// An address, such as `http://site.example/a/b`. What follows `#` is left out.
+@derive(Copy, Eq, Hash, Debug)
+pub struct Url {
+    pub host: Str,
+    /// Starts with `/`, and has no `.` or `..` parts.
+    pub path: Str,
+}
+
+impl Show for Url {
+    fn show(self) -> Str => "http://{self.host}{self.path}";
+}
+
+impl Url {
+    /// Reads a complete address.
+    pub fn parse(text: Str) -> Option<Url> {
+        val rest = try text.strip_prefix("http://");
+        val (host, path) = rest.split_once("/") ?? (rest, "");
+        if host.is_empty() { return none; }
+        Url { host, path: normal("/" + path) }
+    }
+
+    /// Where a link with this text leads from this page.
+    pub fn join(self, link: Str) -> Option<Url> {
+        if link.contains("://") { return Url.parse(link); }
+        if link.starts_with("mailto:") || link.starts_with("#") { return none; }
+        if link.starts_with("/") { return Url { host: self.host, path: normal(link) }; }
+        val (folder, _) = self.path.rsplit_once("/") ?? ("", "");
+        Url { host: self.host, path: normal("{folder}/{link}") }
+    }
+}
+
+/// The path without `.`, `..`, and what follows `#`.
+fn normal(path: Str) -> Str {
+    val (before, _) = path.split_once("#") ?? (path, "");
+    mut parts = [];
+    for part in before.split("/") {
+        match part {
+            "" | "." => {}
+            ".." => { parts.pop(); }
+            _ => parts.push(part),
+        }
+    }
+    "/" + parts.join("/")
+}

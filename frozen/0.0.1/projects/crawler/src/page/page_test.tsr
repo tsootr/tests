@@ -1,0 +1,33 @@
+val BASE = Url { host: "a.example", path: "/docs/intro" };
+
+test "an address is read" for (text, shown) in [
+    ("http://a.example", "http://a.example/"),
+    ("http://a.example/x/../y/./z/", "http://a.example/y/z"),
+    ("http://a.example/x#top", "http://a.example/x"),
+] {
+    expect_eq("{expect_some(Url.parse(text))}", shown);
+}
+
+test "other texts aren't addresses" for text in ["", "a.example", "https://a.example", "http://"] {
+    expect_none(Url.parse(text));
+}
+
+test "a link leads from its page" for (link, path) in [
+    ("api", "/docs/api"),
+    ("../news", "/news"),
+    ("/", "/"),
+    ("./a/b#c", "/docs/a/b"),
+] {
+    expect_eq(BASE.join(link), some(Url { host: "a.example", path }));
+}
+
+test "some links lead nowhere" for link in ["#top", "mailto:ada@a.example"] {
+    expect_none(BASE.join(link));
+}
+
+test "the links and the title of a page" {
+    val html = "<title>A &amp; B</title> <a href=\"x\">X</a> <a name=\"n\"> <a href=\"/y\">Y</a> <a href=\"";
+    expect_eq(title(html), some("A &amp; B"));
+    expect_eq(Links.of(html).to_list(), ["x", "/y"]);
+    expect_none(title("<p>"));
+}

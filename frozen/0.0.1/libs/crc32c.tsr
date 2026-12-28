@@ -1,0 +1,133 @@
+// A small library written entirely in Tsootr: the CRC-32C checksum.
+//
+// A CRC is a 32-bit number computed from data; if a single bit of the data
+// changes, the CRC changes. Storage systems and network protocols store it next
+// to the data to detect corruption.
+//
+// Shows the tools of chapter 18 (https://github.com/tsootr/book/blob/main/18-writing-libraries.md) for fast, safe low-level code:
+//   - lookup tables computed during compilation (`comptime`), stored as
+//     fixed-size arrays;
+//   - bit methods and an explicit unsigned 32-bit type;
+//   - reading 4 bytes at once with `u32_le` inside `chunks_exact`, where the
+//     compiler guarantees there are no bounds checks;
+//   - a simple, one-byte-at-a-time version kept as the reference, and a property
+//     test proving that the fast version always gives the same result;
+//   - the published check values, a streaming API, and a benchmark.
+// The library uses no capability: it can't touch files, the network or the clock.
+// Reference: https://github.com/tsootr/book/blob/main/18-writing-libraries.md
+
+// The polynomial of CRC-32C ("Castagnoli"), with its bits in reversed order,
+// as the algorithm processes the lowest bit first.
+val POLY: UInt32 = 0x82F6_3B78;
+
+// TABLES[0][b] is the CRC of the single byte b. TABLES[k] advances it by k more
+// zero bytes, which lets `update` process 4 bytes with 4 lookups.
+val TABLES: [[UInt32; 256]; 4] = comptime make_tables();
+
+fn make_tables() -> [[UInt32; 256]; 4] {
+    mut t: [[UInt32; 256]; 4] = [[0; 256]; 4];
+    for i in 0..256 {
+        mut c = UInt32(i);
+        for _ in 0..8 {
+            c = if c & 1 == 1 { (c >> 1) ^ POLY } else { c >> 1 };
+        }
+        t[0][i] = c;
+    }
+    for i in 0..256 {
+        for k in 1..4 {
+            val prev = t[k - 1][i];
+            t[k][i] = (prev >> 8) ^ t[0][Int(prev & 0xFF)];
+        }
+    }
+    t
+}
+
+/// The CRC-32C of `data`.
+///
+/// ```tsootr
+/// println("{crc32c(b"123456789"):08x}");
+/// // Output: e3069283
+/// ```
+pub fn crc32c(data: Bytes) -> UInt32 => update(0, data);
+
+/// Continues a CRC with more data, for data that arrives in pieces:
+/// `update(crc32c(a), b)` is the CRC of `a` followed by `b`.
+pub fn update(crc: UInt32, data: Bytes) -> UInt32 {
+    mut c = ~crc;
+    val full = data.len() - data.len() % 4;
+    for block in data.slice(0..full).chunks_exact(4) {
+        c = c ^ block.u32_le(0);
+        c = TABLES[3][Int(c & 0xFF)]
+            ^ TABLES[2][Int((c >> 8) & 0xFF)]
+            ^ TABLES[1][Int((c >> 16) & 0xFF)]
+            ^ TABLES[0][Int(c >> 24)];
+    }
+    for b in data.slice(full..data.len()).iter() {
+        c = step(c, b);
+    }
+    ~c
+}
+
+// One byte through the table.
+fn step(c: UInt32, b: Byte) -> UInt32 =>
+    TABLES[0][Int((c ^ UInt32(b)) & 0xFF)] ^ (c >> 8);
+
+// The reference version: one byte per step. Slower, but easy to check by eye.
+fn crc32c_simple(data: Bytes) -> UInt32 {
+    mut c: UInt32 = 0xFFFF_FFFF;
+    for b in data.iter() {
+        c = step(c, b);
+    }
+    ~c
+}
+
+fn main() -> () {
+    println("{crc32c(b"123456789"):08x}");
+    val part = update(crc32c(b"1234"), b"56789");
+    println("{part:08x}");
+}
+// Output:
+// e3069283
+// e3069283
+
+// ---- Tests --------------------------------------------------------------------
+
+// Check values published for CRC-32C (the "check" value of the algorithm, and the
+// test vectors of the iSCSI standard, RFC 3720, appendix B.4).
+test "published check values" {
+    expect_eq(crc32c(b""), 0);
+    expect_eq(crc32c(b"123456789"), 0xE306_9283);
+    expect_eq(crc32c(Bytes.from(List.filled(0x00, 32))), 0x8A91_36AA);
+    expect_eq(crc32c(Bytes.from(List.filled(0xFF, 32))), 0x62A8_AB43);
+}
+
+test "the fast version matches the simple one" for (data: Bytes) in any {
+    expect_eq(crc32c(data), crc32c_simple(data));
+}
+
+test "data in pieces gives the same CRC" for (data: Bytes) in any {
+    for cut in 0..=data.len() {
+        val pieces = update(crc32c(data.slice(0..cut)), data.slice(cut..data.len()));
+        expect_eq(pieces, crc32c(data));
+    }
+}
+
+test "one flipped bit changes the CRC" for (data: Bytes) in any where data.len() > 0 {
+    mut bytes = data.to_list();
+    bytes[0] = bytes[0] ^ 1;
+    expect(crc32c(Bytes.from(bytes)) != crc32c(data));
+}
+
+bench "crc32c of 1 MiB" {
+    val data = Bytes.from(List.filled(0xAB, 1_048_576));
+    measure {
+        _ = crc32c(data)
+    }
+}
+
+bench "simple version of 1 MiB, for comparison" {
+    val data = Bytes.from(List.filled(0xAB, 1_048_576));
+    measure {
+        _ = crc32c_simple(data)
+    }
+}

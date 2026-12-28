@@ -1,0 +1,20 @@
+test "a recording is read" {
+    val r = try Recording.parse("# a game\n40 down 6\n\n 52 up 6 # and a break\n40 down f\n");
+    expect_eq(
+        r.at(40),
+        [Change { frame: 40, key: 6, down: true }, Change { frame: 40, key: 15, down: true }],
+    );
+    expect_eq(r.at(52), [Change { frame: 52, key: 6, down: false }]);
+    expect_eq(r.at(41), []);
+}
+
+test "other lines are refused" for line in [
+    "40 down",
+    "x down 6",
+    "40 press 6",
+    "40 down 10",
+    "40 down g",
+    "4 up 6 6",
+] {
+    expect_err(Recording.parse("1 up 1\n{line}"), .NotAChange(line: 2));
+}

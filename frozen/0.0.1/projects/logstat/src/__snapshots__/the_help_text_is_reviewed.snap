@@ -1,0 +1,12 @@
+The paths with the most requests.
+
+Usage: logstat top [options] [files...]
+
+Arguments:
+  [files...]  Log files to read; standard input when none is given.
+
+Options:
+      --prefix <prefix>  Only requests whose path starts with this.
+      --format <format>  Output format: table (for people) or json (for other programs). [default: table]
+  -n, --limit <limit>    How many paths to show. [default: 10]
+  -h, --help             Print help

@@ -1,0 +1,57 @@
+@derive(Plain, Eq, Debug)
+pub enum Method { Get, Post, Patch, Delete }
+
+impl Method {
+    fn parse(s: Str) -> Option<Method> => match s {
+        "GET" => .Get,
+        "POST" => .Post,
+        "PATCH" => .Patch,
+        "DELETE" => .Delete,
+        _ => none,
+    };
+}
+
+/// A request, such as `PATCH /tasks/3?state=done`.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Request { method: Method, path: List<Str>, query: Map<Str, Str> }
+
+/// An answer: a status and lines of text.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Response { status: Int, body: Str }
+
+impl Show for Response {
+    fn show(self) -> Str => "{self.status} {self.body}";
+}
+
+@derive(Error, Copy, Eq, Debug)
+pub enum RequestError {
+    @{ msg: "`{line}` isn't a request" }
+    Malformed(line: Str),
+    @{ msg: "nothing at {path}" }
+    NoRoute(path: Str),
+    @{ msg: "`{text}` isn't a valid {name}" }
+    BadValue(name: Str, text: Str),
+}
+
+impl Request {
+    pub fn parse(line: Str) -> Request fails RequestError {
+        guard line.split_once(" ") is some((word, target)) else { fail .Malformed(line: line); }
+        val method = Method.parse(word) ?? fail .Malformed(line: line);
+        val (path, query) = target.split_once("?") ?? (target, "");
+        mut values: Map<Str, Str> = [:];
+        for part in query.split("&") {
+            if part.split_once("=") is some((name, value)) {
+                values[name] = value.replace("+", " ");
+            }
+        }
+        Request { method, path: path.split("/").filter(fn(p) => !p.is_empty()), query: values }
+    }
+
+    /// The value of a parameter, read as a `T`.
+    pub fn value<T: Parse>(self, name: Str) -> Option<T> fails RequestError {
+        val text = try self.query[name];
+        text.parse<T>() catch { _ => fail .BadValue(name: name, text: text) }
+    }
+}

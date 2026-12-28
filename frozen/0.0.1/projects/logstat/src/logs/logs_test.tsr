@@ -1,0 +1,40 @@
+import std/fs.{FsError};
+import std/testing.{MemFs, CaptureStdio};
+
+val GET_DOCS = r"""{"time":"2026-03-01T09:31:12.408Z","level":"info","msg":"request","method":"GET","path":"/docs","status":302,"duration_ms":0.4,"request_id":"01JNM8Q4"}""";
+
+test "a request line is read" {
+    expect_eq(parse_line(GET_DOCS), some(Request { method: "GET", path: "/docs", status: 302, duration_ms: 0.4 }));
+}
+
+test "other lines are not requests" {
+    expect_eq(parse_line(r"""{"time":"2026-03-01T09:30:00.002Z","level":"info","msg":"listening"}"""), none);
+    expect_eq(parse_line("GET /docs 302"), none);
+    expect_eq(parse_line(""), none);
+}
+
+test "files are read in order, and unreadable lines are counted" {
+    val files = MemFs.with_files([
+        "a.log": "{GET_DOCS}\nnot json\n",
+        "b.log": GET_DOCS.replace("/docs", "/api/links"),
+    ]);
+    using Fs = files, Stdio = CaptureStdio.new() {
+        val reqs = try read(["a.log", "b.log"]);
+        expect_eq(reqs.items.map(fn(r) => r.path), ["/docs", "/api/links"]);
+        expect_eq(reqs.skipped, 1);
+    }
+}
+
+test "without files, standard input is read" {
+    using Fs = MemFs.new(), Stdio = CaptureStdio.new(stdin: "{GET_DOCS}\n\n{GET_DOCS}\n") {
+        val reqs = try read([]);
+        expect_eq(reqs.items.len(), 2);
+        expect_eq(reqs.skipped, 0);                  // empty lines don't count
+    }
+}
+
+test "a missing file is an error" {
+    using Fs = MemFs.new(), Stdio = CaptureStdio.new() {
+        expect_err(read(["missing.log"]), FsError.NotFound(..));
+    }
+}

@@ -1,0 +1,66 @@
+import std/math/stats;
+import ~/logs.{Request};
+
+/// The numbers `logstat summary` prints.
+@derive(Data, Eq, Debug)
+@open
+pub struct Summary {
+    requests: Int,
+    /// Requests answered with a `5xx` status: the service failed.
+    errors: Int,
+    /// The number of requests for each status class: `"2xx"`, `"3xx"`, `"4xx"`, `"5xx"`.
+    by_class: Map<Str, Int>,
+    p50_ms: Float,
+    p95_ms: Float,
+    p99_ms: Float,
+}
+
+impl Summary {
+    /// The share of failed requests, in percent.
+    pub fn error_rate(self) -> Float => 100.0 * Float(self.errors) / Float(self.requests);
+}
+
+pub fn summarize(reqs: List<Request>) -> Summary fails stats.EmptyInput {
+    val times = reqs.map(fn(r) => r.duration_ms);
+    mut by_class: Map<Str, Int> = ["2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0];
+    for r in reqs {
+        val class = "{r.status / 100}xx";
+        by_class[class] = by_class.get_or(class, 0) + 1;
+    }
+    Summary {
+        requests: reqs.len(),
+        errors: reqs.count(fn(r) => r.status >= 500),
+        by_class,
+        p50_ms: try stats.percentile(times, 50.0),
+        p95_ms: try stats.percentile(times, 95.0),
+        p99_ms: try stats.percentile(times, 99.0),
+    }
+}
+
+/// One row of `logstat top`.
+@derive(Data, Eq, Debug)
+@open
+pub struct PathStats {
+    path: Str,
+    requests: Int,
+    errors: Int,
+    p95_ms: Float,
+}
+
+/// The `limit` paths with the most requests, the busiest first.
+pub fn top_paths(reqs: List<Request>, limit: Int) -> List<PathStats> {
+    mut rows: List<PathStats> = [];
+    for (path, group) in reqs.group_by(fn(r) => r.path) {
+        rows.push(PathStats {
+            path,
+            requests: group.len(),
+            errors: group.count(fn(r) => r.status >= 500),
+            // A group always has at least one request, so this can't fail.
+            p95_ms: stats.percentile(group.map(fn(r) => r.duration_ms), 95.0) catch { _ => 0.0 },
+        });
+    }
+    rows.sort_by_key(fn(r) => r.path);
+    rows.sort_by_key(fn(r) => -r.requests);     // the sort is stable: equal counts stay in path order
+    rows.truncate(limit);
+    rows
+}

@@ -1,0 +1,41 @@
+/// The number of a task.
+pub type TaskId = Int;
+
+@derive(Plain, Eq, Debug)
+pub enum State { Open, Done }
+
+/// One thing to do.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Task {
+    id: TaskId,
+    title: Str,
+    state: State = .Open,
+    tags: List<Str> = [],
+    /// Goes up with every change, so that a client can tell that somebody
+    /// else changed the task.
+    version: Int = 1,
+}
+
+/// The changes to a task. What is `none` stays as it is.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Changes {
+    title: Option<Str> = none,
+    state: Option<State> = none,
+    tags: Option<List<Str>> = none,
+    /// The version that the client has seen.
+    version: Option<Int> = none,
+}
+
+@derive(Error, Copy, Eq, Debug)
+pub enum StoreError {
+    @{ msg: "no task {id}" }
+    NotFound(id: TaskId),
+    @{ msg: "task {id} has version {current}, not {seen}" }
+    Changed(id: TaskId, seen: Int, current: Int),
+    @{ msg: "a task needs a title" }
+    NoTitle,
+    @{ msg: "there is room for {limit} tasks only" }
+    Full(limit: Int),
+}

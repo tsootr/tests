@@ -1,0 +1,50 @@
+// Debug: the text a *developer* sees, used by `"{x:?}"`, logs and test failures.
+//
+// The derived form prints the type name and every field with its name, which is
+// what you want while debugging. When a test like `expect_eq(a, b)` fails, both
+// values are printed with `Debug`, so most types should derive it.
+//
+// Write it by hand when a field must never be printed, such as a password or
+// an API token: logs end up in many places.
+//
+// Derivable: yes.   Required method: fn debug(self) -> Str
+// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-enums.md#attributes-and-derive, https://github.com/tsootr/book/blob/main/11-testing.md
+
+// 1. Derived: every field, with names.
+@derive(Plain, Eq, Debug)
+struct Point {
+    x: Int,
+    y: Int,
+}
+
+// 2. Hand-written: hides the secret but keeps everything else useful.
+struct Credentials {
+    user: Str,
+    api_token: Str,
+}
+
+impl Debug for Credentials {
+    fn debug(self) -> Str {
+        val hint = self.api_token.take(4);
+        "Credentials {{ user: {self.user:?}, api_token: \"{hint}…\" (hidden) }}"
+    }
+}
+
+fn main() -> () {
+    val p = Point { x: 3, y: -1 };
+    println("{p:?}");
+    // Output: Point { x: 3, y: -1 }
+
+    val c = Credentials { user: "svc-billing", api_token: "sk_live_9f8e7d6c5b4a" };
+    println("connecting with {c:?}");
+    // Output: connecting with Credentials { user: "svc-billing", api_token: "sk_l…" (hidden) }
+}
+
+test "derived Debug lists every field" {
+    expect_eq("{Point { x: 1, y: 2 }:?}", "Point {{ x: 1, y: 2 }}");
+}
+
+test "the token never appears in debug output" {
+    val c = Credentials { user: "u", api_token: "secret-value-123" };
+    expect(!"{c:?}".contains("secret-value-123"));
+}

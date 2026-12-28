@@ -1,0 +1,149 @@
+import std/sys;
+
+import ~/once.{Cpu};
+
+/// How many pages the test has. Their physical addresses start at 4096.
+val COUNT: Int = 64;
+
+struct Room { all: [[Byte; 4096]; 65] }
+
+/// The kernel's own table is the first page of the room.
+fn room() -> UInt {
+    // Safety: only the address is computed.
+    @system { sys.static_of<Room>(align: 4096) }
+}
+
+struct Seen { root: UInt, forgotten: UInt }
+
+fn seen() -> sys.PtrMut<Seen> {
+    // Safety: only one test uses it, and zeros are right.
+    @system { sys.PtrMut.at(sys.static_of<Seen>()) }
+}
+
+struct Pretended {}
+
+impl Cpu for Pretended {
+    fn interrupts_off() -> Bool => false;
+    fn interrupts_on() -> () {}
+}
+
+impl Machine for Pretended {
+    fn forget_page(at: UInt) -> () {
+        // Safety: as for `seen`.
+        @system { seen().write(Seen { forgotten: at, ..seen().read() }); }
+    }
+
+    // Safety: as for `seen`.
+    fn root() -> UInt => @system { seen().read().root };
+
+    /// Safety: as in the trait.
+    @system
+    fn use_root(at: UInt) -> () {
+        // Safety: as for `seen`.
+        @system { seen().write(Seen { root: at, ..seen().read() }); }
+    }
+}
+
+/// What a processor finds at an address: the entry of its page, or 0.
+fn look_up(at: UInt) -> UInt {
+    mut table = Pretended.root();
+    mut e: UInt = 0;
+    for shift in [39, 30, 21, 12] {
+        // Safety: the tables are in the room.
+        e = @system { sys.read_at<UInt>(room() + table + (at >> shift) % 512 * 8) };
+        if e % 2 == 0 { return 0; }
+        table = e % (1 << 52) / 4096 * 4096;
+    }
+    e
+}
+
+fn next(mut state: Int) -> Int {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    state / 65536
+}
+
+/// Pages are mapped, unmapped and dropped in a random order. The processor
+/// finds what a simple list says, and no page is lost or used twice.
+test "a space agrees with a simple model" {
+    // Safety: the room is only for this test. Its first page is the kernel's
+    // table, whose entries are 0 but for one in the upper half.
+    @system {
+        sys.write_at<UInt>(room() + 300 * 8, 0x5003);
+        start_frames<Pretended>(room());
+        add_frames<Pretended>(PAGE, COUNT);
+    }
+    expect_eq(free_frames<Pretended>(), COUNT);
+    mut state = 7;
+    for _ in 0..20 {
+        mut space = Space<Pretended>.new() ?? panic("no memory");
+        space.start();
+        expect_eq(look_up(300 << 39), 0);
+        mut model: List<(UInt, UInt, Rights)> = [];
+        for step in 0..300 {
+            val n = next(&state);
+            // Few enough addresses to meet again, in several tables. The last
+            // entry of a table is one of them.
+            val at = (if n % 5 == 4 { 511 } else { UInt(n % 5) }) * PAGE
+                + UInt(next(&state) % 3) * (1 << 21)
+                + UInt(next(&state) % 2) * (1 << 46);
+            val known = model.iter().position(fn(m) => m.0 == at);
+            if next(&state) % 5 < 3 {
+                val rights = Rights { write: n % 2 == 0, run: n % 3 == 0 };
+                if Frame<Pretended>.new() is some(mut frame) {
+                    frame.lend(fn(mut all) {
+                        expect(all[0] == 0 && all[511] == 0);
+                        all[0] = UInt(step);
+                        all[511] = 1;
+                    });
+                    val address = frame.address();
+                    val free = free_frames<Pretended>();
+                    mut failed: Option<MapError> = none;
+                    space.map(at, frame, rights) catch e { failed = some(e); };
+                    match failed {
+                        none => {
+                            expect(known.is_none());
+                            model.push((at, address, rights));
+                        }
+                        some(.InUse) => expect(
+                            known.is_some() && free_frames<Pretended>() == free + 1,
+                        ),
+                        some(e) => expect_eq(
+                            (e, free_frames<Pretended>() < 4),
+                            (MapError.NoMemory, true),
+                        ),
+                    }
+                }
+            } else {
+                val gone = space.unmap(at);
+                expect_eq(gone.is_some(), known.is_some());
+                if known is some(i) {
+                    expect_eq(gone.map(fn(f) => f.address()), some(model.remove(i).1));
+                    // Safety: as for `seen`.
+                    expect_eq(@system { seen().read().forgotten }, at);
+                }
+            }
+            for (page, address, rights) in model {
+                val e = look_up(page);
+                expect_eq(e % (1 << 52) / PAGE * PAGE, address);
+                expect_eq((e / 2 % 2 == 1, e >> 63 == 0, e / 4 % 2), (rights.write, rights.run, 1));
+            }
+            if step % 50 == 0 {
+                expect_eq(look_up(7 * PAGE), 0);
+                expect(
+                    Result.of(
+                        fn() => space.map(
+                            1 << 47,
+                            Frame<Pretended>.new() ?? panic("none"),
+                            Rights { write: true, run: true },
+                        ),
+                    ) is err(.NoPage),
+                );
+                expect(space.unmap(1).is_none());
+            }
+        }
+        // The space goes with its pages and its tables, and the kernel's own
+        // table is in use again.
+        { val gone = space; }
+        expect_eq((free_frames<Pretended>(), Pretended.root()), (COUNT, 0));
+    }
+}

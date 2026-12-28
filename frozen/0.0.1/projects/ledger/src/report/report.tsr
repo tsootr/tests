@@ -1,0 +1,44 @@
+import ~/accounts.{Account};
+import ~/journal.{Transaction};
+import ~/money.{Money};
+
+/// The tree of accounts, with the total of each.
+pub fn balance(tree: Account) -> Str {
+    mut rows = [];
+    tree.walk(fn(depth, name, total) => rows.push(["  ".repeat(depth) + name, "{total}"]));
+    table(rows)
+}
+
+/// Every posting to `account` or to one below it, and the sum so far.
+pub fn register(all: List<Transaction>, account: Str) -> Str {
+    mut sum = Money.default();
+    mut rows = [];
+    for t in all {
+        for p in t.postings {
+            if !is_below(p.account, account) { continue; }
+            sum += p.amount;
+            rows.push([t.date, t.payee, p.account, "{p.amount}", "{sum}"]);
+        }
+    }
+    table(rows)
+}
+
+fn is_below(name: Str, account: Str) -> Bool => name == account || name.starts_with(account + ":");
+
+/// Columns with the width of their longest text. Amounts are to the right.
+fn table(rows: List<List<Str>>) -> Str {
+    guard rows.first() is some(first) else { return ""; }
+    mut widths = List.filled(0, first.len());
+    for row in rows { for i, cell in row.enumerate() { widths[i] = widths[i].max(cell.len()); } }
+    mut out = StrBuilder.new();
+    for row in rows {
+        mut cells = [];
+        for i, cell in row.enumerate() {
+            val is_amount = Money.parse(cell).is_some();
+            cells.push(if is_amount { cell.pad_start(widths[i]) } else { cell.pad_end(widths[i]) });
+        }
+        out.write(cells.join("  ").trim_end());
+        out.write_char('\n');
+    }
+    out.finish()
+}

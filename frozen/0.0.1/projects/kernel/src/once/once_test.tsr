@@ -1,0 +1,122 @@
+import std/sys;
+
+/// Whether interrupts are on for `C`, starting with "no".
+struct On<C> { is: Bool }
+
+fn on<C>() -> sys.PtrMut<Bool> {
+    // Safety: zero is `false`, and each test has a `C` of its own.
+    @system { sys.PtrMut.at(sys.static_of<On<C>>()) }
+}
+
+// Safety: as for `on`.
+fn is_on<C>() -> Bool => @system { on<C>().read() };
+
+fn turn<C>(to: Bool) -> Bool {
+    val before = is_on<C>();
+    // Safety: as for `on`.
+    @system { on<C>().write(to); }
+    before
+}
+
+struct First {}
+impl Cpu for First {
+    fn interrupts_off() -> Bool => turn<First>(false);
+    fn interrupts_on() -> () {
+        _ = turn<First>(true);
+    }
+}
+struct Queue { tasks: List<Int> }
+impl Single for Queue {
+    type On = First;
+}
+struct Clock { ticks: Int }
+impl Single for Clock {
+    type On = First;
+}
+
+fn pass_on(own h: Held<Queue>) -> Int {
+    mut mine = h;
+    mine.lend(fn(mut q) {
+        q.tasks.push(9);
+        q.tasks.len()
+    })
+}
+
+test "a value is lent, one at a time, without interrupts" {
+    expect(isolate(fn() { Once<Queue>.lend(fn(mut q) { q.tasks.clear(); }); }) is err(_));
+    _ = turn<First>(true);
+    Once<Queue>.start(Queue { tasks: [1] });
+    Once<Clock>.start(Clock { ticks: 5 });
+    expect(isolate(fn() => Once<Clock>.start(Clock { ticks: 6 })) is err(_));
+    // Two different ones at the same time, given back in any order.
+    Once<Clock>.lend(fn(mut c) {
+        c.ticks += 1;
+        Once<Queue>.lend(fn(mut q) {
+            q.tasks.push(c.ticks);
+            expect(!is_on<First>());
+        });
+        expect(!is_on<First>());
+    });
+    expect(is_on<First>());
+    val a = Once<Queue>.hold();
+    val b = Once<Clock>.hold();
+    { val gone = a; }
+    expect(!is_on<First>());
+    { val gone = b; }
+    expect(is_on<First>());
+    // The lock moves to another function, which gives it back.
+    expect_eq(pass_on(Once<Queue>.hold()), 3);
+    expect(is_on<First>());
+    // The same value inside itself, and a panic: both give the locks back.
+    expect(
+        isolate(fn() {
+            Once<Queue>.lend(fn(mut q) {
+                Once<Queue>.lend(fn(mut r) { r.tasks.push(q.tasks.len()); });
+            });
+        }) is err(_),
+    );
+    expect(is_on<First>());
+    expect(
+        isolate(fn() {
+            Once<Queue>.lend(fn(mut q) {
+                q.tasks.push(1);
+                _ = q.tasks[99];
+            });
+        }) is err(_),
+    );
+    expect(is_on<First>());
+    expect_eq(Once<Queue>.lend(fn(mut q) => q.tasks.copy()), [1, 6, 9, 1]);
+    // What was off before stays off.
+    _ = turn<First>(false);
+    Once<Queue>.lend(fn(mut q) { q.tasks.clear(); });
+    expect(!is_on<First>());
+}
+
+@derive(Error, Debug)
+@{ msg: "no" }
+struct No {}
+
+struct Second {}
+impl Cpu for Second {
+    fn interrupts_off() -> Bool => turn<Second>(false);
+    fn interrupts_on() -> () {
+        _ = turn<Second>(true);
+    }
+}
+struct Money { all: Int }
+impl Single for Money {
+    type On = Second;
+}
+
+test "a failure gives the lock back" {
+    _ = turn<Second>(true);
+    Once<Money>.start(Money { all: 3 });
+    val pay = fn(n: Int) -> Int fails No {
+        try Once<Money>.lend(fn(mut m) -> Int fails No {
+            if m.all < n { fail No {} }
+            m.all -= n;
+            m.all
+        })
+    };
+    expect_eq((pay(5) catch -1, pay(2) catch -1, is_on<Second>()), (-1, 1, true));
+}

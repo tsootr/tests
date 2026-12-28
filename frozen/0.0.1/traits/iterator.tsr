@@ -1,0 +1,80 @@
+// Iterator and Iterable: producing values one at a time, and using `for`.
+//
+// An *iterator* hands out values one by one: each call to `next` returns the
+// next value, or `none` when there are no more. Implementing `Iterator` (just
+// `next`) also gives you every adapter for free: `map`, `filter`, `take`,
+// `collect`, `sum`, …
+//
+// `Iterable` is for collection-like types: it says how to get an iterator
+// over the value, which is what `for x in value` uses.
+//
+// Derivable: no.
+//   Iterator: type Item;   fn next(mut self) -> Option<Self.Item>
+//   Iterable: type Iter: Iterator;   fn iter(self) -> Self.Iter
+// Reference: https://github.com/tsootr/book/blob/main/09-traits-and-generics.md, https://github.com/tsootr/book/blob/main/07-strings-and-collections.md
+
+// 1. An iterator that owns its state: the page numbers of a paginated API.
+struct PageNumbers {
+    next_page: Int,
+    last_page: Int,
+}
+
+impl Iterator for PageNumbers {
+    type Item = Int;
+    fn next(mut self) -> Option<Int> {
+        if self.next_page > self.last_page { return none; }
+        self.next_page += 1;
+        self.next_page - 1          // a plain Int becomes `some(…)` automatically
+    }
+}
+
+// 2. A collection type that can be used in `for`: a shopping cart.
+struct Cart {
+    lines: List<Line>,
+}
+
+@derive(Copy)
+struct Line {
+    product: Str,
+    quantity: Int,
+    unit_cents: Int,
+}
+
+impl Iterable for Cart {
+    type Iter = Iter<Line>;
+    fn iter(self) -> Iter<Line> => self.lines.iter();   // reuse the list's iterator
+}
+
+fn main() -> () {
+    for page in (PageNumbers { next_page: 1, last_page: 3 }) {
+        println("GET /orders?page={page}");
+    }
+    // Output:
+    // GET /orders?page=1
+    // GET /orders?page=2
+    // GET /orders?page=3
+
+    val cart = Cart { lines: [
+        Line { product: "book", quantity: 2, unit_cents: 1500 },
+        Line { product: "pen", quantity: 10, unit_cents: 120 },
+    ] };
+    for line in cart {
+        println("{line.quantity} x {line.product}");
+    }
+    // Output:
+    // 2 x book
+    // 10 x pen
+
+    // Adapters come with `Iterator`:
+    val total = cart.iter().map(fn(l) => l.quantity * l.unit_cents).sum();
+    val even_pages = (PageNumbers { next_page: 1, last_page: 10 }).filter(fn(n) => n % 2 == 0).collect();
+    println("{total} {even_pages}");
+    // Output: 4200 [2, 4, 6, 8, 10]
+}
+
+test "an iterator ends with none" {
+    mut it = PageNumbers { next_page: 5, last_page: 6 };
+    expect_eq(it.next(), some(5));
+    expect_eq(it.next(), some(6));
+    expect_eq(it.next(), none);
+}

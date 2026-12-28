@@ -1,0 +1,119 @@
+import std/sys;
+
+import ~/once.{Cpu, Once};
+import ~/pages.{add_frames, Frame, free_frames, Machine, PAGE, start_frames};
+import ~/table.{Id};
+
+val COUNT: Int = 40;
+
+struct Room { all: [[Byte; 4096]; 41] }
+
+fn room() -> UInt {
+    // Safety: only the address is computed.
+    @system { sys.static_of<Room>(align: 4096) }
+}
+
+struct Pretended {}
+
+impl Cpu for Pretended {
+    fn interrupts_off() -> Bool => false;
+    fn interrupts_on() -> () {}
+}
+
+impl Machine for Pretended {
+    fn forget_page(at: UInt) -> () {
+        _ = at;
+    }
+    fn root() -> UInt => 0;
+
+    /// Safety: as in the trait.
+    @system
+    fn use_root(at: UInt) -> () {
+        _ = at;
+    }
+}
+
+struct Disk {}
+impl Dma for Disk {
+    type Of = Pretended;
+}
+
+fn next(mut state: Int) -> Int {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    state / 65536
+}
+
+/// What the test knows of an operation that the device has.
+struct Job { address: UInt, id: Id<Work<Disk>>, number: UInt }
+
+fn begin(mut jobs: List<Job>, number: UInt) -> Transfer<Disk> {
+    val page = Frame<Pretended>.new() ?? panic("no page");
+    // Safety: `complete` writes to this page only before it confirms.
+    @system {
+        Transfer<Disk>.start(page, fn(address, id) { jobs.push(Job { address, id, number }); })
+    }
+}
+
+/// The device writes its number to the page, and confirms.
+fn complete(mut jobs: List<Job>, i: Int) -> () {
+    val job = jobs.remove(i);
+    // Safety: the page belongs to the device until `confirm`.
+    @system {
+        sys.write_at<UInt>(room() + job.address, job.number);
+        confirm<Disk>(job.id);
+        // A device that says it twice changes nothing.
+        confirm<Disk>(job.id);
+    }
+}
+
+/// Operations start, end, are waited for and are left in a random order. Each
+/// page comes back with what the device wrote, and none is free while the device
+/// has it.
+test "a page stays with the device until it has confirmed" {
+    // Safety: the room is only for this test.
+    @system {
+        start_frames<Pretended>(room());
+        add_frames<Pretended>(PAGE, COUNT);
+    }
+    Once<Transfers<Disk>>.start(Transfers<Disk>.new());
+    mut state = 3;
+    mut jobs: List<Job> = [];
+    mut mine: List<(Transfer<Disk>, UInt)> = [];
+    mut lost = 0;
+    for step in 1..4000 {
+        val n = next(&state);
+        val number = UInt(step);
+        match n % 5 {
+            0 | 1 if Transfers<Disk>.running() < MOST => mine.push((begin(&jobs, number), number)),
+            2 if !jobs.is_empty() => complete(&jobs, next(&state) % jobs.len()),
+            3 if !mine.is_empty() => {
+                val (transfer, wanted) = mine.remove(next(&state) % mine.len());
+                val ended = !jobs.any(fn(j) => j.number == wanted);
+                expect_eq(transfer.is_done(), ended);
+                match transfer.finish() {
+                    ok(mut page) => expect_eq(
+                        (page.lend(fn(mut all) => all[0]), ended),
+                        (wanted, true),
+                    ),
+                    err(again) => {
+                        expect(!ended);
+                        mine.push((again, wanted));
+                    }
+                }
+            }
+            4 if !mine.is_empty() => {
+                // Nobody waits for this one.
+                _ = mine.remove(next(&state) % mine.len());
+                lost += 1;
+            }
+            _ => {}
+        }
+        val done = mine.count(fn(m) => m.0.is_done());
+        expect_eq(Transfers<Disk>.running(), jobs.len() + done);
+        expect_eq(free_frames<Pretended>(), COUNT - jobs.len() - done);
+    }
+    expect(lost > 100);
+    mine.clear();
+    while !jobs.is_empty() { complete(&jobs, 0); }
+    expect_eq((Transfers<Disk>.running(), free_frames<Pretended>()), (0, COUNT));
+}

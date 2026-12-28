@@ -1,0 +1,77 @@
+// Add, Sub, Mul, Div, Rem, Neg: arithmetic operators for your own types.
+//
+// `a + b` on your type calls `add` from its `Add` impl, `a - b` calls `sub`,
+// and so on. Only this fixed set of operators can be implemented, there are no
+// new operator symbols, and `==` always comes from `Eq`, never from these traits.
+// That keeps operators predictable: they are for number-like types such as
+// money, durations, vectors or decimals.
+//
+// Each trait has an optional type parameter for the right-hand side (it is
+// `Self` by default) and an `Output` type (also `Self` by default).
+//
+// Derivable: no.
+//   Add<R = Self>: type Output = Self;   fn add(self, other: R) -> Self.Output
+//   (Sub/sub, Mul/mul, Div/div, Rem/rem are the same)
+//   Neg:           fn neg(self) -> Self
+// Reference: https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#operator-traits, https://github.com/tsootr/reference/blob/main/operators.md
+
+@derive(Plain, Eq, Ord, Debug)
+struct Money {
+    cents: Int,
+}
+
+impl Add for Money {
+    fn add(self, other: Money) -> Money => Money { cents: self.cents + other.cents };
+}
+
+impl Sub for Money {
+    fn sub(self, other: Money) -> Money => Money { cents: self.cents - other.cents };
+}
+
+impl Neg for Money {
+    fn neg(self) -> Money => Money { cents: -self.cents };
+}
+
+// Money times a number of items: the right-hand side is an `Int`, not `Money`.
+impl Mul<Int> for Money {
+    fn mul(self, count: Int) -> Money => Money { cents: self.cents * count };
+}
+
+// Splitting a bill: Money / Int gives the share, Money % Int the leftover cents.
+impl Div<Int> for Money {
+    fn div(self, parts: Int) -> Money => Money { cents: self.cents / parts };
+}
+
+impl Rem<Int> for Money {
+    fn rem(self, parts: Int) -> Money => Money { cents: self.cents % parts };
+}
+
+fn main() -> () {
+    val book = Money { cents: 1500 };
+    val pen = Money { cents: 120 };
+    val discount = Money { cents: 500 };
+
+    val total = book * 2 + pen * 10 - discount;
+    println("{total.cents}");
+    // Output: 3700
+
+    val share = total / 3;
+    val leftover = total % 3;
+    println("{share.cents} each, {leftover.cents} left over");
+    // Output: 1233 each, 1 left over
+
+    println("{(-discount).cents} {total > book}");
+    // `>` comes from `Ord`, not from these traits.
+    // Output: -500 true
+}
+
+test "operators follow the usual precedence" {
+    val m = Money { cents: 10 };
+    expect_eq(m + m * 3, Money { cents: 40 });
+    expect_eq(-(m - Money { cents: 15 }), Money { cents: 5 });
+}
+
+test "a split adds back up to the total" {
+    val total = Money { cents: 1000 };
+    expect_eq(total / 3 * 3 + total % 3, total);
+}

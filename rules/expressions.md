@@ -828,11 +828,11 @@ test "indices outside" {
 // Output: 3 2 97 1 true
 ```
 
-### 2. Every check is performed unless the compiler proves it unnecessary. `6c064d61`
+### 2. Every check is performed unless the compiler proves it unnecessary. `37736ecd`
 
 Planned: with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
 
-### 3. There is no unchecked index. `f4f748e8`
+### 3. There is no unchecked index. `4b328fcc`
 
 Planned: `--report=bounds` comes with the optimiser, stage O of the [plan](https://github.com/tsootr/bootstrap/blob/main/docs/internals/plans/core-self-hosting-os.md).
 

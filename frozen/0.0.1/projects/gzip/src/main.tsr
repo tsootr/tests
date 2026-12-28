@@ -1,0 +1,36 @@
+//! Shows compressed text files: `gzip notes.txt.gz more.txt.gz`. With `--pack`
+//! before them, it writes a compressed copy of each file next to it instead.
+
+import std/fs;
+import std/fs.{Path};
+
+import ~/gz.{Reader, Writer};
+
+/// Compresses `path` into `path.gz`.
+fn pack(path: Path) -> () fails Error with Fs, Stdio {
+    val data = try fs.read(path);
+    val to = Path.from("{path}.gz");
+    mut w = try Writer.create(to, level: 9);
+    try w.write(data);
+    try w.finish();
+    val now = try fs.metadata(to).size;
+    println("{to}: {data.len()} bytes became {now}");
+}
+
+fn show(path: Path) -> () fails Error with Fs, Stdio {
+    mut r = try Reader.open(path);
+    print(Str.from_utf8_lossy(try r.read_all()));
+}
+
+fn main(args: List<Str>) -> () fails Error {
+    if args.is_empty() {
+        println("usage: gzip [--pack] <file>…");
+        return;
+    }
+    val packs = args[0] == "--pack";
+    for name in args {
+        if name == "--pack" { continue; }
+        val path = Path.from(name);
+        if packs { try pack(path); } else { try show(path); }
+    }
+}

@@ -1,0 +1,31 @@
+import std/http;
+import ~/api.{NewNote};
+import ~/store.{Note};
+
+/// The notes of a service somewhere else.
+pub struct Remote { client: http.Client }
+
+impl Remote {
+    pub fn new(url: Str) -> Remote {
+        Remote { client: http.Client.builder().base_url(url).timeout(10s).build() }
+    }
+
+    pub fn add(self, text: Str) -> Note fails http.Error with Net, Clock {
+        val res = try self.client.post("/notes").json(NewNote { text }).send();
+        try res.error_for_status();
+        try res.json<Note>()
+    }
+
+    /// The notes that contain `text`. Reading can be repeated, so a failure
+    /// that may pass is tried again.
+    pub fn list(self, text: Str) -> List<Note> fails http.Error with Net, Clock {
+        val res = try self.client.get("/notes").query(["q": text]).retry(2).send();
+        try res.error_for_status();
+        try res.json<List<Note>>()
+    }
+
+    pub fn remove(self, id: Int) -> () fails http.Error with Net, Clock {
+        val res = try self.client.delete("/notes/{id}").send();
+        try res.error_for_status();
+    }
+}

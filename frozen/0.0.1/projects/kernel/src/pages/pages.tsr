@@ -1,0 +1,271 @@
+//! Pages of memory that have an owner, and the tables that say at which address a
+//! program sees them.
+//!
+//! A `Frame` is a page of the physical memory. Mapping it moves it into a
+//! `Space`, and unmapping it gives it back. So a page is never free and mapped at
+//! the same time.
+
+import std/sys;
+
+import ~/once.{Cpu, Once, Processor, Single};
+
+pub val PAGE: UInt = 4096;
+
+/// What the processor does with tables of pages. A test has one of its own.
+pub trait Machine: Cpu {
+    /// Looks up this page again.
+    @no_alloc
+    fn forget_page(at: UInt) -> ();
+
+    /// The first table in use.
+    @no_alloc
+    fn root() -> UInt;
+
+    /// Uses another one.
+    ///
+    /// Safety: it is right, and has the kernel where it is now.
+    @no_alloc
+    @system
+    fn use_root(at: UInt) -> ();
+}
+
+impl Machine for Processor {
+    fn forget_page(at: UInt) -> () {
+        sys.forget_page(at);
+    }
+
+    // Safety: reading it changes nothing.
+    fn root() -> UInt => @system { sys.read_control(3) / PAGE * PAGE };
+
+    /// Safety: as in the trait.
+    @system
+    fn use_root(at: UInt) -> () {
+        // Safety: the caller answers for the table.
+        @system { sys.write_control(3, at); }
+    }
+}
+
+// ---- Frames ------------------------------------------------------------------------
+
+/// The free pages. The first number of each is the physical address of the next
+/// one, or 0.
+pub struct Frames<M> { first: UInt, free: Int, window: UInt, root: UInt }
+
+impl<M: Machine> Single for Frames<M> {
+    type On = M;
+}
+
+/// A page of the physical memory, which belongs to whoever has this value. When
+/// it is destroyed, the page is free.
+pub struct Frame<M: Machine> { at: UInt }
+
+/// Starts the memory of a kernel, without pages.
+///
+/// Safety: all physical memory that the program uses for pages can be read and
+/// written at its address plus `window`. The table in use has this window, the
+/// program and its stacks in the upper half of the addresses, and stays as it is.
+/// The processor knows pages that can't be run.
+@system
+pub fn start_frames<M: Machine>(window: UInt) -> () {
+    Once<Frames<M>>.start(Frames { first: 0, free: 0, window, root: M.root() });
+}
+
+/// Adds `count` pages of physical memory.
+///
+/// Safety: nothing else uses them, and `at` is a multiple of 4096 above 0.
+@system
+pub fn add_frames<M: Machine>(at: UInt, count: Int) -> () {
+    for i in 0..count { _ = Frame<M> { at: at + UInt(i) * PAGE }; }
+}
+
+/// How many pages are free.
+@no_alloc
+pub fn free_frames<M: Machine>() -> Int => Once<Frames<M>>.lend(fn(mut f) => f.free);
+
+fn window<M: Machine>() -> UInt => Once<Frames<M>>.lend(fn(mut f) => f.window);
+
+impl<M: Machine> Frame<M> {
+    /// A free page, filled with zeros.
+    @no_alloc
+    pub fn new() -> Option<Frame<M>> {
+        val at = Once<Frames<M>>.lend(fn(mut f) {
+            val at = f.first;
+            if at != 0 {
+                // Safety: the page is free, so only this list uses it.
+                f.first = @system { sys.read_at<UInt>(at + f.window) };
+                f.free -= 1;
+            }
+            at
+        });
+        if at == 0 { return none; }
+        mut frame = Frame<M> { at };
+        frame.lend(fn(mut all) { all = [0; 512]; });
+        some(frame)
+    }
+
+    /// Its physical address, such as for a device.
+    pub fn address(self) -> UInt => self.at;
+
+    /// Lends the content.
+    @no_alloc
+    pub fn lend<R, E: Error>(mut self, f: fn(mut [UInt; 512]) -> R fails E) -> R fails E {
+        // Safety: the page belongs to `self`, and every number is right.
+        @system { try sys.lend_at(sys.PtrMut<[UInt; 512]>.at(self.at + window<M>()), f) }
+    }
+}
+
+impl<M: Machine> Drop for Frame<M> {
+    fn drop(mut self) -> () {
+        val at = self.at;
+        Once<Frames<M>>.lend(fn(mut f) {
+            // Safety: nobody has the page any more.
+            @system { sys.write_at<UInt>(at + f.window, f.first); }
+            f.first = at;
+            f.free += 1;
+        });
+    }
+}
+
+// ---- Spaces ------------------------------------------------------------------------
+
+/// What a program can do with a page. It can always read it.
+@derive(Plain, Eq, Debug)
+pub struct Rights { pub write: Bool, pub run: Bool }
+
+@derive(Error, Eq, Debug)
+pub enum MapError {
+    /// The address isn't that of a page in the lower half.
+    @{ msg: "no page of a program has this address" }
+    NoPage,
+    @{ msg: "the address is in use" }
+    InUse,
+    @{ msg: "no page is free" }
+    NoMemory,
+}
+
+/// The addresses of one program: which page is at which address in the lower
+/// half. The upper half is that of the kernel, the same in every space.
+pub struct Space<M: Machine> { root: Frame<M> }
+
+val PRESENT: UInt = 1;
+val WRITE: UInt = 2;
+val USER: UInt = 4;
+val NO_RUN: UInt = 1 << 63;
+val ADDRESS: UInt = 0x000F_FFFF_FFFF_F000;
+
+/// Which entry an address has in a table. Level 0 has the pages.
+fn index(at: UInt, level: Int) -> Int => Int((at >> (12 + level * 9)) % 512);
+
+/// The entry of a table. `window` is asked for once and then passed, because
+/// that takes a lock.
+///
+/// Safety: `table` is the address of a table of a space that the caller has.
+@system
+fn entry(window: UInt, table: UInt, i: Int) -> sys.PtrMut<UInt> {
+    // Safety: a table has 512 entries.
+    @system { sys.PtrMut<UInt>.at(table + window).offset(i) }
+}
+
+impl<M: Machine> Space<M> {
+    /// An empty one, or `none` when no page is free.
+    @no_alloc
+    pub fn new() -> Option<Space<M>> {
+        mut root = try Frame<M>.new();
+        val kernel = Once<Frames<M>>.lend(fn(mut f) => f.root + f.window);
+        root.lend(fn(mut all) {
+            // Safety: the kernel's first table stays where it is.
+            for i in 256..512 { all[i] = @system { sys.read_at<UInt>(kernel + UInt(i * 8)) }; }
+        });
+        some(Space { root })
+    }
+
+    /// Lets a program see `frame` at the address `at`. When that fails, the page
+    /// is free again.
+    @no_alloc
+    pub fn map(mut self, at: UInt, own frame: Frame<M>, rights: Rights) -> () fails MapError {
+        if at % PAGE != 0 || at >= 1 << 47 { fail .NoPage; }
+        // Safety: every table belongs to this space, and the new page moves into
+        // it. The processor keeps nothing about an address without a page.
+        @system {
+            val w = window<M>();
+            mut table = self.root.at;
+            for up in 0..3 {
+                val e = entry(w, table, index(at, 3 - up));
+                if e.read() == 0 {
+                    val new = Frame<M>.new() ?? { fail .NoMemory; };
+                    e.write(new.at + PRESENT + WRITE + USER);
+                    sys.forget(new);
+                }
+                table = e.read() & ADDRESS;
+            }
+            val e = entry(w, table, index(at, 0));
+            if e.read() != 0 { fail .InUse; }
+            val can = (if rights.write { WRITE } else { 0 })
+                + (if rights.run { 0 } else { NO_RUN });
+            e.write(frame.at + PRESENT + USER + can);
+            sys.forget(frame);
+        }
+    }
+
+    /// Takes the page at `at` away and gives it back, or `none` when there is
+    /// none.
+    @no_alloc
+    pub fn unmap(mut self, at: UInt) -> Option<Frame<M>> {
+        if at % PAGE != 0 || at >= 1 << 47 { return none; }
+        // Safety: every table belongs to this space. The page leaves it, and the
+        // processor forgets it before anybody else gets it.
+        @system {
+            val w = window<M>();
+            mut table = self.root.at;
+            for up in 0..3 {
+                val next = entry(w, table, index(at, 3 - up)).read();
+                if next == 0 { return none; }
+                table = next & ADDRESS;
+            }
+            val e = entry(w, table, index(at, 0));
+            val old = e.read();
+            if old == 0 { return none; }
+            e.write(0);
+            M.forget_page(at);
+            some(Frame { at: old & ADDRESS })
+        }
+    }
+
+    /// The processor uses these addresses from now on, until another space is
+    /// used or this one is destroyed.
+    @no_alloc
+    pub fn start(mut self) -> () {
+        // Safety: the upper half has the kernel, as in every space.
+        @system { M.use_root(self.root.at); }
+    }
+}
+
+/// Destroys what is in a table, and what is in the tables below it.
+///
+/// Safety: the table belonged to a space, and nothing uses it any more.
+@system
+fn empty<M: Machine>(table: UInt, level: Int, count: Int) -> () {
+    // Safety: each page and each table is in one entry.
+    @system {
+        val w = window<M>();
+        for i in 0..count {
+            val e = entry(w, table, i).read();
+            if e != 0 {
+                if level > 0 { empty<M>(e & ADDRESS, level - 1, count: 512); }
+                _ = Frame<M> { at: e & ADDRESS };
+            }
+        }
+    }
+}
+
+impl<M: Machine> Drop for Space<M> {
+    fn drop(mut self) -> () {
+        val kernel = Once<Frames<M>>.lend(fn(mut f) => f.root);
+        // Safety: the processor goes back to the kernel's own table first. The
+        // upper half belongs to the kernel, so only the lower one is emptied.
+        @system {
+            if M.root() == self.root.at { M.use_root(kernel); }
+            empty<M>(self.root.at, level: 3, count: 256);
+        }
+    }
+}

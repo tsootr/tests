@@ -1,0 +1,35 @@
+//! The functions of the C library zlib that this package calls
+//! (https://zlib.net/manual.html). They stay inside this module: its users see
+//! only `Reader`, `Writer` and `crc32`.
+
+import std/interop.{CStr, Handle};
+
+/// The object that zlib calls `gzFile`.
+struct GzFile {}
+
+/// `none` when the file can't be opened.
+@extern(c, "gzopen")
+@blocking
+fn gzopen(path: CStr, mode: CStr) -> Option<Handle<GzFile>> with Fs;
+
+/// The number of bytes that were read, or -1.
+@extern(c, "gzread")
+@blocking
+fn gzread(file: Handle<GzFile>, mut buf: BytesBuilder) -> Int32;
+
+/// The number of bytes that were written, or 0.
+@extern(c, "gzwrite")
+@blocking
+fn gzwrite(file: Handle<GzFile>, data: Bytes) -> Int32;
+
+/// The text about the last error of the file, and its number.
+@extern(c, "gzerror")
+fn gzerror(file: Handle<GzFile>, mut number: Int32) -> Option<CStr>;
+
+/// Writes the rest and releases the object, also when it fails.
+@extern(c, "gzclose")
+@blocking
+fn gzclose(file: Handle<GzFile>) -> Int32;
+
+@extern(c, "crc32_z")
+fn crc32_z(before: UInt, data: Bytes) -> UInt;

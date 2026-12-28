@@ -1,0 +1,39 @@
+/// Reads one line of a file from left to right.
+struct Cursor { text: Str, at: Int }
+
+impl Cursor {
+    fn new(own text: Str) -> Cursor => Cursor { text, at: 0 };
+
+    fn rest(self) -> Str => self.text.slice(self.at..self.text.len());
+
+    fn is_done(self) -> Bool => self.at == self.text.len();
+
+    fn skip_spaces(mut self) -> () {
+        self.at = self.text.len() - self.rest().trim_start().len();
+    }
+
+    /// The text up to the next space.
+    fn word(mut self) -> Str {
+        self.skip_spaces();
+        self.until(fn(c) => c == ' ')
+    }
+
+    /// The text up to two spaces: names of accounts can have single ones.
+    fn name(mut self) -> Str {
+        self.skip_spaces();
+        val end = self.rest().find("  ") ?? self.rest().len();
+        self.advance(end)
+    }
+
+    fn until(mut self, stop: fn(Char) -> Bool) -> Str {
+        for i, c in self.rest().char_indices() { if stop(c) { return self.advance(i); } }
+        self.advance(self.rest().len())
+    }
+
+    /// Moves over `n` bytes and gives them.
+    fn advance(mut self, n: Int) -> Str {
+        val start = self.at;
+        self.at += n;
+        self.text.slice(start..self.at)
+    }
+}

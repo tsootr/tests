@@ -1,0 +1,65 @@
+// Show: the text a *user* sees, used by string interpolation `"{x}"`.
+//
+// Any value placed inside `{ }` in a string must implement `Show`. Write it for
+// the people reading your output: an amount as "12.50 EUR", not as the raw fields.
+// For the developer view with every field, see `Debug` (debug.tsr).
+//
+// Derivable: only for an enum whose variants have no data, where it shows the
+// variant name. Every other type writes it by hand, because text for users
+// needs choices a derive can't make.   Required method: fn show(self) -> Str
+// Reference: https://github.com/tsootr/book/blob/main/02-basics.md (string interpolation), https://github.com/tsootr/book/blob/main/09-traits-and-generics.md
+
+@derive(Eq)
+struct Money {
+    cents: Int,
+    currency: Str,
+}
+
+impl Show for Money {
+    fn show(self) -> Str {
+        val units = self.cents / 100;
+        val rest = self.cents % 100;
+        "{units}.{rest:02} {self.currency}"
+    }
+}
+
+// An enum usually shows a word per variant.
+enum OrderStatus { Pending, Shipped, Delivered }
+
+impl Show for OrderStatus {
+    fn show(self) -> Str => match self {
+        .Pending => "waiting for payment",
+        .Shipped => "on its way",
+        .Delivered => "delivered",
+    };
+}
+
+// `Show` values compose: this one reuses the two impls above.
+struct Order {
+    id: Int,
+    total: Money,
+    status: OrderStatus,
+}
+
+impl Show for Order {
+    fn show(self) -> Str => "order #{self.id}: {self.total}, {self.status}";
+}
+
+fn main() -> () {
+    val order = Order {
+        id: 42,
+        total: Money { cents: 1250, currency: "EUR" },
+        status: .Shipped,
+    };
+    println("{order}");
+    // Output: order #42: 12.50 EUR, on its way
+
+    // Format specifiers still work around a shown value:
+    println("[{order.status:>20}]");
+    // Output: [          on its way]
+}
+
+test "money shows two decimals" {
+    expect_eq("{Money { cents: 5, currency: "USD" }}", "0.05 USD");
+    expect_eq(Money { cents: 1999, currency: "EUR" }.show(), "19.99 EUR");
+}

@@ -1,0 +1,9 @@
+[package]
+name = "logstat"
+version = "0.1.0"
+edition = "2026"
+license = "MIT"
+
+[[bin]]
+name = "logstat"
+main = "src/main.tsr"

@@ -1,0 +1,100 @@
+//! A page that a device writes or reads by itself, while the program goes on.
+//!
+//! `Transfer.start` takes the page, and only `finish` gives it back, after the
+//! device has confirmed the end. When a `Transfer` is destroyed earlier, its page
+//! stays with the device until then. So a device never changes a page that
+//! belongs to somebody else.
+
+import ~/once.{Once, Single};
+import ~/pages.{Frame, Machine};
+import ~/table.{Id, Table};
+
+/// A device that uses pages by itself, as the name of its transfers.
+pub trait Dma: Send {
+    type Of: Machine;
+}
+
+/// How many transfers a device can have at the same time.
+pub val MOST: Int = 32;
+
+/// A page that the device has. The program can wait for the end, or not.
+pub struct Work<D: Dma> { page: Frame<D.Of>, is_done: Bool, is_left: Bool }
+
+/// All transfers of a device. A kernel starts it once.
+pub struct Transfers<D: Dma> { all: Table<Work<D>, 32> }
+
+impl<D: Dma> Single for Transfers<D> {
+    type On = D.Of;
+}
+
+impl<D: Dma> Transfers<D> {
+    @no_alloc
+    pub fn new() -> Transfers<D> => Transfers { all: Table<Work<D>, 32>.new() };
+
+    /// How many pages the device has.
+    @no_alloc
+    pub fn running() -> Int => Once<Transfers<D>>.lend(fn(mut t) => t.all.len());
+}
+
+/// An operation of the device `D`.
+pub struct Transfer<D: Dma> { id: Id<Work<D>> }
+
+impl<D: Dma> Transfer<D> {
+    /// Gives a page to the device. `tell` gets its physical address and the
+    /// number for `confirm`, and starts the device. Panics when `MOST` are
+    /// running.
+    ///
+    /// Safety: until `confirm`, the device uses only this page.
+    @no_alloc
+    @system
+    pub fn start(own page: Frame<D.Of>, tell: fn(UInt, Id<Work<D>>) -> ()) -> Transfer<D> {
+        val address = page.address();
+        mut given = some(page);
+        val id = Once<Transfers<D>>.lend(fn(mut t) {
+            // A closure can't give away what it captured, so `take` does.
+            val gone = given.take() ?? panic("the page is gone");
+            t.all.add(Work { page: gone, is_done: false, is_left: false })
+        });
+        val transfer = Transfer<D> { id };
+        tell(address, id);
+        transfer
+    }
+
+    @no_alloc
+    pub fn is_done(self) -> Bool => Once<Transfers<D>>.lend(fn(mut t) => t.all[self.id].is_done);
+
+    /// The page, or the transfer again when the device still has it.
+    @no_alloc
+    pub fn finish(own self) -> Result<Frame<D.Of>, Transfer<D>> {
+        if !self.is_done() { return err(self); }
+        val work = Once<Transfers<D>>.lend(fn(mut t) => t.all.remove(self.id));
+        ok((work ?? panic("the page is gone")).page)
+    }
+}
+
+impl<D: Dma> Drop for Transfer<D> {
+    fn drop(mut self) -> () {
+        // The page is destroyed after the lock was given back.
+        _ = Once<Transfers<D>>.lend(fn(mut t) {
+            // `finish` took it.
+            if !t.all.has(self.id) { return none; }
+            if t.all[self.id].is_done { return t.all.remove(self.id); }
+            t.all[self.id].is_left = true;
+            none
+        });
+    }
+}
+
+/// The device has ended an operation. An interrupt can call this.
+///
+/// Safety: it really has: it doesn't use the page any more.
+@no_alloc
+@system
+pub fn confirm<D: Dma>(id: Id<Work<D>>) -> () {
+    _ = Once<Transfers<D>>.lend(fn(mut t) {
+        if !t.all.has(id) { return none; }
+        if t.all[id].is_left { return t.all.remove(id); }
+        t.all[id].is_done = true;
+        none
+    });
+}

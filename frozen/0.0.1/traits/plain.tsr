@@ -1,0 +1,51 @@
+// Plain: small values that are copied implicitly, like numbers.
+//
+// `Int`, `Float`, `Bool` and `Duration` are plain: `val b = a;` copies `a`, and
+// both stay usable. `@derive(Plain)` gives your own small types the same
+// behaviour, so you never write `.copy()` for them.
+//
+// Rules checked by the compiler:
+//   - every field must itself be plain (so no `Str`, `List` or `Map` fields);
+//   - the type must be at most 64 bytes (lint `large-plain`), so that implicit
+//     copies stay cheap.
+//
+// Derivable: only derivable (a marker trait, no methods). It implies `Copy`.
+// Reference: https://github.com/tsootr/book/blob/main/06-memory.md#plain-types
+
+@derive(Plain, Eq, Debug)
+struct Point {
+    x: Float,
+    y: Float,
+}
+
+@derive(Plain, Eq, Debug)
+enum Direction { North, East, South, West }
+
+fn moved(p: Point, d: Direction) -> Point => match d {
+    .North => Point { x: p.x, y: p.y + 1.0 },
+    .East => Point { x: p.x + 1.0, y: p.y },
+    .South => Point { x: p.x, y: p.y - 1.0 },
+    .West => Point { x: p.x - 1.0, y: p.y },
+};
+
+// Not plain: `name` is a `Str`, which owns heap memory.
+// @derive(Plain)
+// struct City { name: Str, at: Point }
+// error[E0609]: `@derive(Plain)` requires every field to be plain; `name: Str` is not
+//   = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
+
+fn main() -> () {
+    val start = Point { x: 0.0, y: 0.0 };
+    val a = start;                        // implicit copy
+    val b = moved(start, .North);         // `start` is copied again, still usable
+    println("{start:?} {a:?} {b:?}");
+    // Output: Point { x: 0.0, y: 0.0 } Point { x: 0.0, y: 0.0 } Point { x: 0.0, y: 1.0 }
+}
+
+test "plain values stay usable after assignment" {
+    mut p = Point { x: 1.0, y: 1.0 };
+    val saved = p;
+    p.x = 5.0;
+    expect_eq(saved.x, 1.0);
+    expect_eq(p.x, 5.0);
+}

@@ -1,0 +1,91 @@
+import ~/money.{Money};
+
+/// A posting whose amount may be left out.
+struct Draft { line: Int, account: Str, amount: Option<Money> }
+
+/// The transaction that is being read.
+struct Open { line: Int, date: Str, payee: Str, drafts: List<Draft> }
+
+struct Parser { done: List<Transaction>, open: Option<Open> }
+
+/// Reads every transaction of `text`.
+pub fn parse(text: Str) -> List<Transaction> fails SyntaxError {
+    mut p = Parser { done: [], open: none };
+    for i, line in text.lines().enumerate() { try p.line(i + 1, line); }
+    try p.close();
+    p.done
+}
+
+/// Every mistake of `text`, not only the first.
+pub fn mistakes(text: Str) -> List<SyntaxError> {
+    mut p = Parser { done: [], open: none };
+    mut found = [];
+    for i, line in text.lines().enumerate() { p.line(i + 1, line) catch { e => found.push(e) }; }
+    p.close() catch { e => found.push(e) };
+    found
+}
+
+impl Parser {
+    fn line(mut self, number: Int, text: Str) -> () fails SyntaxError {
+        if text.is_blank() || text.starts_with("#") { return; }
+        if text.starts_with(" ") {
+            val draft = try posting(number, text);
+            guard &self.open is some(mut open) else {
+                fail SyntaxError { line: number, problem: .NoTransaction };
+            }
+            open.drafts.push(draft);
+        } else {
+            try self.close();
+            self.open = try header(number, text);
+        }
+    }
+
+    /// Finishes the open transaction, if there is one.
+    fn close(mut self) -> () fails SyntaxError {
+        if self.open.take() is some(open) { self.done.push(try balance(open)); }
+    }
+}
+
+fn header(line: Int, text: Str) -> Open fails SyntaxError {
+    mut c = Cursor.new(text);
+    val date = c.word();
+    guard is_date(date) else { fail SyntaxError { line, problem: .BadDate(text: date) }; }
+    c.skip_spaces();
+    if c.is_done() { fail SyntaxError { line, problem: .MissingPayee }; }
+    Open { line, date, payee: c.rest().trim_end(), drafts: [] }
+}
+
+fn posting(line: Int, text: Str) -> Draft fails SyntaxError {
+    mut c = Cursor.new(text);
+    val account = c.name();
+    val word = c.word();
+    if word.is_empty() { return Draft { line, account, amount: none }; }
+    val amount = Money.parse(word) ?? fail SyntaxError { line, problem: .BadAmount(text: word) };
+    Draft { line, account, amount }
+}
+
+/// `2026-01-31`.
+fn is_date(s: Str) -> Bool {
+    val parts = s.split("-");
+    val sizes = parts.map(fn(p) => p.len());
+    sizes == [4, 2, 2] && parts.all(fn(p) => p.chars().all(fn(c) => c.is_numeric()))
+}
+
+/// Computes the amount that was left out, and checks the sum.
+fn balance(own open: Open) -> Transaction fails SyntaxError {
+    val line = open.line;
+    if open.drafts.len() < 2 { fail SyntaxError { line, problem: .TooFewPostings }; }
+    val without = open.drafts.filter_map(
+        fn(d) => if d.amount.is_none() { some(d.line) } else { none },
+    );
+    if without.len() > 1 { fail SyntaxError { line: without[1], problem: .TwoWithoutAmount }; }
+    val rest = open.drafts.sum_by(fn(d) => d.amount ?? Money.default());
+    if without.is_empty() && !rest.is_zero() {
+        fail SyntaxError { line, problem: .NotBalanced(rest: rest) };
+    }
+    mut postings = [];
+    for d in own open.drafts {
+        postings.push(Posting { account: d.account, amount: d.amount ?? -rest });
+    }
+    Transaction { line, date: open.date, payee: open.payee, postings }
+}

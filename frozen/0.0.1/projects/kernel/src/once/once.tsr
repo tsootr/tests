@@ -1,0 +1,154 @@
+//! A value that exists once in the program, such as the queue of the tasks that
+//! are ready, and the lock that belongs to it. Its type is its name.
+
+import std/sys;
+
+/// How a processor keeps interrupts away. A test has one of its own, because
+/// only a kernel can use the real one.
+pub trait Cpu {
+    /// Says whether they were on.
+    @no_alloc
+    fn interrupts_off() -> Bool;
+
+    @no_alloc
+    fn interrupts_on() -> ();
+}
+
+/// The processor that runs the program.
+pub struct Processor {}
+
+impl Cpu for Processor {
+    fn interrupts_off() -> Bool => sys.interrupts_off();
+
+    fn interrupts_on() -> () {
+        // Safety: only `leave` calls this, when they were on before.
+        @system { sys.interrupts_on(); }
+    }
+}
+
+/// A type with one value: `impl Single for ReadyQueue {}`. It is `Send`, because
+/// interrupts and every flow use the value: an `Rc` that is copied out of it
+/// could be counted wrongly.
+pub trait Single: Send {
+    type On: Cpu = Processor;
+}
+
+val EMPTY: UInt = 0;
+val FREE: UInt = 1;
+val IN_USE: UInt = 2;
+
+/// Whether there is a `T`, and whether its lock is held.
+struct State<T> { is: UInt }
+
+/// How many locks of the processor are held, and whether interrupts were on
+/// before the first.
+pub(pkg) struct Locks<C> { pub held: Int, pub were_on: Bool }
+
+/// Where the value is. Nothing may look at it before `start` wrote it, and then
+/// only who has the lock.
+fn place<T>() -> sys.PtrMut<T> {
+    // Safety: only the address is computed.
+    @system { sys.PtrMut.at(sys.static_of<T>()) }
+}
+
+/// Safety: interrupts are off.
+@system
+pub(pkg) fn locks<C>() -> sys.PtrMut<Locks<C>> {
+    // Safety: zeros mean that no lock is held.
+    @system { sys.PtrMut.at(sys.static_of<Locks<C>>()) }
+}
+
+fn enter<C: Cpu>() -> () {
+    val on = C.interrupts_off();
+    // Safety: they are off now.
+    @system {
+        val l = locks<C>().read();
+        locks<C>().write(Locks {
+            held: l.held + 1,
+            were_on: if l.held == 0 { on } else { l.were_on },
+        });
+    }
+}
+
+/// Safety: it belongs to an `enter`.
+@system
+fn leave<C: Cpu>() -> () {
+    // Safety: they are off until the last lock is given back.
+    @system {
+        val l = locks<C>().read();
+        locks<C>().write(Locks { held: l.held - 1, were_on: l.were_on });
+        if l.held == 1 && l.were_on { C.interrupts_on(); }
+    }
+}
+
+/// The one value of the type `T`.
+pub struct Once<T> {}
+
+impl<T: Single> Once<T> {
+    /// Puts the value in. Panics when there is one already.
+    @no_alloc
+    pub fn start(own x: T) -> () {
+        // Safety: nothing else uses the place while its state is `IN_USE`.
+        @system {
+            val before = sys.atomic_compare_swap<UInt>(state_of<T>(), expected: EMPTY, new: IN_USE);
+            assert(before == EMPTY, "the value was started already");
+            place<T>().write(x);
+            sys.atomic_store<UInt>(state_of<T>(), FREE);
+        }
+    }
+
+    /// Lends the value to `f`. No interrupt comes until `f` ends.
+    @no_alloc
+    pub fn lend<R, E: Error>(f: fn(mut T) -> R fails E) -> R fails E {
+        mut held = Once<T>.hold();
+        try held.lend(f)
+    }
+
+    /// Takes the lock until the result is destroyed. Panics when it is held
+    /// already: on one processor, waiting for it would never end.
+    @no_alloc
+    pub fn hold() -> Held<T> {
+        enter<T.On>();
+        // Safety: the state is only used in one step.
+        val before = @system {
+            sys.atomic_compare_swap<UInt>(state_of<T>(), expected: FREE, new: IN_USE)
+        };
+        if before != FREE {
+            // Safety: it belongs to the `enter` above.
+            @system { leave<T.On>(); }
+            panic(if before == EMPTY { "the value wasn't started" } else { "the value is in use" });
+        }
+        Held { taken: () }
+    }
+}
+
+fn state_of<T>() -> UInt {
+    // Safety: only the address is computed.
+    @system { sys.static_of<State<T>>(align: 8) }
+}
+
+/// The lock of the one `T`. It can be moved to another function, or kept while
+/// the processor goes to another task.
+pub struct Held<T: Single> {
+    /// Only this module can make one.
+    taken: (),
+}
+
+impl<T: Single> Held<T> {
+    @no_alloc
+    pub fn lend<R, E: Error>(mut self, f: fn(mut T) -> R fails E) -> R fails E {
+        // Safety: who has the lock is the only one that uses the value, and
+        // `self` is lent as long as the value is.
+        @system { try sys.lend_at(place<T>(), f) }
+    }
+}
+
+impl<T: Single> Drop for Held<T> {
+    fn drop(mut self) -> () {
+        // Safety: the lock was held, and its `enter` came with it.
+        @system {
+            sys.atomic_store<UInt>(state_of<T>(), FREE);
+            leave<T.On>();
+        }
+    }
+}

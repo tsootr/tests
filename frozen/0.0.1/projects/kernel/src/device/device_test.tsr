@@ -1,0 +1,30 @@
+import std/sys;
+
+@repr(C)
+struct Uart {
+    data: Register8,
+    gap: [UInt8; 3],
+    state: ReadOnly32,
+    control: WriteOnly32,
+    count: Register64,
+}
+
+struct Memory { all: [UInt; 3] }
+
+test "registers are at their places" {
+    // Safety: the memory is only for this test, and any numbers are right.
+    @system {
+        val at = sys.static_of<Memory>(align: 8);
+        sys.write_at<[UInt32; 6]>(at, [0xFFFFFF41, 7, 0, 0, 5, 0]);
+        mut uart = Device<Uart>.at(at);
+        val (data, state, count) = uart.lend(fn(mut u) {
+            val before = (u.data.get(), u.state.get(), u.count.get());
+            u.data.set(0x42);
+            u.control.set(9);
+            u.count.set(u.count.get() << 32);
+            before
+        });
+        expect_eq((data, state, count), (0x41, 7, 5));
+        expect_eq(sys.read_at<[UInt32; 6]>(at), [0xFFFFFF42, 7, 9, 0, 0, 5]);
+    }
+}

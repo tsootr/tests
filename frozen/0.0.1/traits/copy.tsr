@@ -1,0 +1,61 @@
+// Copy: making an independent duplicate with `.copy()`.
+//
+// Assigning or passing a value *moves* it when that is its last use, so no
+// duplicate is made. When you need to keep the original AND hand a value away,
+// you ask for a duplicate explicitly with `.copy()`. The cost is visible in the code.
+//
+// A type that owns a resource (an open file, a socket, a lock) should not be
+// `Copy`: two values closing the same file would be a bug. Such types simply
+// don't implement it, and `.copy()` on them is a compile error.
+//
+// Derivable: yes (copies every field).   Required method: fn copy(self) -> Self
+// `copy` is a reserved method name: it can only be defined through this trait.
+// Reference: https://github.com/tsootr/book/blob/main/06-memory.md, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#reserved-method-names
+
+@derive(Copy, Eq, Debug)
+struct Cart {
+    owner: Str,
+    items: List<Str>,
+}
+
+fn checkout(own cart: Cart) -> Int => cart.items.len();     // takes ownership
+
+// Hand-written: a copy that gets a fresh id instead of duplicating the old one.
+struct Draft {
+    id: Int,
+    body: Str,
+}
+
+impl Copy for Draft {
+    fn copy(self) -> Draft => Draft { id: next_draft_id(), body: self.body };
+}
+
+fn next_draft_id() -> Int => 1000;     // stand-in for a real id generator
+
+fn main() -> () {
+    val cart = Cart { owner: "ann", items: ["book", "pen"] };
+
+    val count = checkout(cart.copy());   // `cart` is still used below, so copy it
+    println("{count} items, cart still has {cart.items.len()}");
+    // Output: 2 items, cart still has 2
+
+    val n = checkout(cart);              // last use: moved, no copy made
+    println("{n}");
+    // Output: 2
+
+    val original = Draft { id: 1, body: "hello" };
+    val duplicate = original.copy();
+    println("{original.id} {duplicate.id} {duplicate.body}");
+    // Output: 1 1000 hello
+
+    // val f = try File.open("log.txt");  f.copy();
+    // error: `File` does not implement `Copy` (it owns an open file)
+}
+
+test "a copy is independent of the original" {
+    mut a = Cart { owner: "bob", items: ["x"] };
+    val b = a.copy();
+    a.items.push("y");
+    expect_eq(b.items, ["x"]);
+    expect_eq(a.items, ["x", "y"]);
+}

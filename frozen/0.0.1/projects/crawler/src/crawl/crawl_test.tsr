@@ -1,0 +1,80 @@
+import std/prelude.{SystemClock};
+
+import ~/page.{Url};
+import ~/site.{Answer, FakeSite, Fetcher, FetchError};
+
+fn start() -> Url => Url { host: "a.example", path: "/" };
+
+fn visit(site: FakeSite, options: Options) -> Report fails FetchError {
+    using Clock = SystemClock, Fetcher = site { try crawl(start(), options) }
+}
+
+fn paths(report: Report) -> List<Str> => report.pages
+    .keys()
+    .map(fn(u) => u.path)
+    .to_list()
+    .sorted();
+
+/// `/` leads to `/1`, which leads to `/2` and back, and so on up to `/9`.
+fn chain() -> FakeSite {
+    mut pages: Map<Str, Answer> = ["/": .Html("<a href=\"1\">")];
+    for i in 1..=9 {
+        pages["/{i}"] = .Html("<a href=\"{i + 1}\"> <a href=\"/\"> <a href=\"{i - 1}\">");
+    }
+    FakeSite.new(pages)
+}
+
+test "each page is visited once" for workers in [1, 2, 8] {
+    val site = chain();
+    val report = try visit(site, Options { workers, depth: 20 });
+    expect_eq(report.pages.len(), 10);
+    for path in paths(report) { expect_eq(site.visits(path), 1); }
+    expect_eq(report.broken_links().map(fn(b) => b.0.path), ["/0", "/10"]);
+}
+
+test "the depth is limited" {
+    val report = try visit(chain(), Options { depth: 2 });
+    expect_eq(paths(report), ["/", "/1", "/2"]);
+}
+
+test "a busy page is asked again" for (times, visits, broken) in [(1, 2, 0), (2, 3, 0), (3, 3, 1)] {
+    val site = FakeSite.new(["/": .Flaky(times: times, html: "")]);
+    val report = try visit(site, Options { retries: 2 });
+    expect_eq(site.visits("/"), visits);
+    expect_eq(report.broken.len(), broken);
+}
+
+test "a slow page doesn't stop the others" {
+    val site = FakeSite.new([
+        "/": .Html("<a href=\"slow\"> <a href=\"fast\">"),
+        "/slow": .Slow(1h),
+        "/fast": .Html(""),
+    ]);
+    val report = try visit(site, Options { workers: 1, timeout: 20ms });
+    expect_eq(paths(report), ["/", "/fast"]);
+    expect_eq(
+        report.broken_links(),
+        [(Url { host: "a.example", path: "/slow" }, FetchError.NoAnswer(after: 20ms), [start()])],
+    );
+}
+
+test "a refusal ends the crawl" {
+    val site = FakeSite.new([
+        "/": .Html("<a href=\"private\"> <a href=\"slow\">"),
+        "/private": .Refuses,
+        "/slow": .Slow(1h),
+    ]);
+    using Clock = SystemClock {
+        val before = Instant.now();
+        expect_err(visit(site, Options { timeout: 2h }), .Refused(host: "a.example"));
+        // The visit of the slow page was cancelled.
+        assert(before.elapsed() < 1m);
+    }
+}
+
+test "links to other sites aren't followed" {
+    val site = FakeSite.new(["/": .Html("<a href=\"http://b.example/x\">")]);
+    val report = try visit(site, Options {});
+    expect_eq(paths(report), ["/"]);
+    expect_eq(site.visits("/x"), 0);
+}

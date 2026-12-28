@@ -1,0 +1,45 @@
+/// Keys that were pressed while a program ran, to press them again. The text
+/// has a line for each change: `40 down 6` presses the key 6 before picture
+/// 40. `#` starts a comment.
+@derive(Copy, Eq, Debug)
+pub struct Recording { changes: List<Change> }
+
+/// A key that goes down or up.
+@derive(Copy, Eq, Debug)
+@open
+pub struct Change { frame: Int, key: Int, down: Bool }
+
+@derive(Error, Copy, Eq, Debug)
+pub enum RecordingError {
+    @{ msg: "line {line}: expected a line such as `40 down 6`" }
+    NotAChange(line: Int),
+}
+
+impl Recording {
+    pub fn empty() -> Recording => Recording { changes: [] };
+
+    pub fn parse(text: Str) -> Recording fails RecordingError {
+        mut changes = [];
+        for (n, line) in text.lines().enumerate() {
+            val (words, _) = line.split_once("#") ?? (line, "");
+            if words.trim().is_empty() { continue; }
+            changes.push(change(words) ?? fail .NotAChange(line: n + 1));
+        }
+        Recording { changes }
+    }
+
+    /// The changes before a picture.
+    pub fn at(self, frame: Int) -> List<Change> => self.changes.filter(fn(c) => c.frame == frame);
+}
+
+fn change(line: Str) -> Option<Change> {
+    guard line.split_whitespace() is [when, how, key] else { return none; }
+    val down = match how {
+        "down" => true,
+        "up" => false,
+        _ => return none,
+    };
+    guard key.chars().collect() is [digit] else { return none; }
+    val frame = when.parse<Int>() catch { _ => return none };
+    Change { frame, key: try digit.to_digit(16), down }
+}
