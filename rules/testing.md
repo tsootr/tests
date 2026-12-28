@@ -244,10 +244,9 @@ Tested by `filters` in `bootstrap/crates/testrun/tests/run.rs`.
 ### 3. The clock of a test is virtual: sleep takes no real time (with one exception). `7212bcc7`
 
 ```tsootr
-struct TestClock {}
-impl Clock for TestClock {}
+import std/prelude.{SystemClock};
 test "a long wait" {
-    using Clock = TestClock {} {
+    using Clock = SystemClock {
         val start = Time.now();
         sleep(1000s);
         expect(Time.now() >= start + 1000s);

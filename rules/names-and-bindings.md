@@ -932,7 +932,7 @@ comptime fn main() -> () {}
 
 Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### 2. main holds every standard capability (capabilities). `2471beb6`
+### 2. main holds the capabilities that its with clause names, or every standard one without a … `617dfcbe`
 
 ```tsootr
 fn main() -> () {

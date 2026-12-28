@@ -424,7 +424,7 @@ impl Say for P with Stdio { fn say(self) -> () { println(1); } }
 
 ## Where capabilities come from
 
-### 1. main holds every standard capability, with the system implementations. `65651539`
+### 1. main holds capabilities with the system implementations: those that its with clause … `0c5ea813`
 
 ```tsootr
 fn main() -> () {
@@ -531,6 +531,95 @@ println(x);
 ```tsootr compile_fail E1001
 fn f() -> () { scope { spawn println("a"); } }
 ```
+
+## The rights of a program
+
+### 1. fn main() -> () with Stdio, Fs holds Stdio and Fs, and no others. `f5a897c9`
+
+```tsootr
+fn main() -> () with Stdio, Fs { println(fs.exists("no/such/file")); }
+// Output: false
+```
+
+```tsootr compile_fail E1001
+fn main() -> () with Fs { println(1); }
+```
+
+```tsootr
+import std/testing.{MapEnv};
+fn main() -> () with Stdio {
+    using Env = MapEnv.new([:]) { println(env.args().len()); }
+}
+// Output: 0
+```
+
+```tsootr
+fn main() -> () with Std { println(env.var("NO_SUCH_VARIABLE_1") is none); }
+// Output: true
+```
+
+### 2. The clause names standard capabilities only (E0125). `78f27f90`
+
+```tsootr compile_fail E0125
+capability trait Db { fn n(self) -> Int; }
+fn main() -> () with Db { _ = Db.n(); }
+```
+
+### 3. A call of main requires the capabilities that main holds (E1001), and so does using it as … `3342a906`
+
+```tsootr compile_fail E1001
+fn again() -> () { main(); }
+fn main() -> () with Stdio { println(1); }
+```
+
+```tsootr compile_fail E1001
+fn value() -> fn() -> () => main;
+fn main() -> () with Stdio { println(1); }
+```
+
+Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
+
+### 4. The system implementations are SystemClock, SystemNet, SystemFs, SystemEnv, SystemRand, … `25342c89`
+
+```tsootr compile_fail E1001
+import std/fs.{SystemFs};
+fn real() -> SystemFs with Fs => SystemFs;
+fn main() -> () { _ = real(); }
+```
+
+```tsootr
+import std/io.{SystemStdio};
+fn say(to: SystemStdio) -> () { using Stdio = to { println("said"); } }
+fn main() -> () with Stdio { say(SystemStdio); }
+// Output: said
+```
+
+Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
+
+### 5. Every test can name SystemClock, and so can every function in a file named *_test.tsr or … `0434f787`
+
+Tested by `names_the_system` in `bootstrap/crates/types/tests/caps.rs`.
+
+### 6. A target can lack a capability. `6fdc7d28`
+
+Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 7. The arguments of main, the report of a panic and the error of a main that fails need no … `2f153ae4`
+
+```tsootr
+fn main(args: List<Str>) -> () with Stdio { println(args.len()); }
+// Output: 0
+```
+
+Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli.rs`.
+
+### 8. System code and functions of C can reach the system without a capability. `4e6a5d3a`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 9. The capabilities are checked during compilation only. `4bf1a1b8`
+
+Not testable: it says what the system doesn't do.
 
 ## Performance
 

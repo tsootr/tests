@@ -186,11 +186,15 @@ Tested by `what_the_program_supplies` in `bootstrap/crates/driver/tests/bare.rs`
 
 Tested by `panics_without_memory` in `bootstrap/crates/driver/tests/bare.rs`, `many_boots` in `bootstrap/crates/driver/tests/boot.rs`.
 
-### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `1020aa16`
+### 5. The program never uses memory below the stack pointer, so an interrupt can use the same … `c2c4ec43`
 
 Tested by `nothing_below_the_stack` in `bootstrap/crates/driver/tests/bare.rs`, `ends_at_once` in `bootstrap/crates/driver/tests/bare.rs`, `a_trap_after_every_instruction` in `bootstrap/crates/driver/tests/boot.rs`.
 
-### 6. One processor runs the program. `c5d7969d`
+### 6. Three UInt that begin at sys.stack_limit() belong to the running stack: the limit, how far … `4d140e7d`
+
+Tested by `a_whole_kernel` in `bootstrap/crates/driver/tests/boot.rs`, `flows` in `bootstrap/crates/driver/tests/boot.rs`.
+
+### 7. One processor runs the program. `c5d7969d`
 
 Not testable: it says what a program may expect.
 
@@ -204,7 +208,7 @@ Tested by `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`, 
 
 Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`.
 
-### 3. main holds no capability, because no system provides one. `bc01ec9b`
+### 3. main holds no capability, because no system provides one. `50ed0b97`
 
 Tested by `what_the_target_lacks` in `bootstrap/crates/driver/tests/bare.rs`, `memory_from_the_program` in `bootstrap/crates/driver/tests/bare.rs`.
 

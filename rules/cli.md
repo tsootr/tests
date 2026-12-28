@@ -116,6 +116,36 @@ Tested by `lists_system_code` in `bootstrap/crates/driver/tests/audit.rs`.
 
 Tested by `refuses_what_it_cant_list` in `bootstrap/crates/driver/tests/audit.rs`.
 
+## `tsootr audit --caps`
+
+### 1. The path, --bin and --target mean the same as for tsootr build. `2d690d9e`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 2. A capability is used when code of main requires it from outside, by the rules of E1001. `573a2e39`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 3. A capability has the first place in main that requires it. `b0980e11`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 4. When main has a clause, the list also has the capabilities that it names and doesn't use, … `76d873e9`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 5. A package is listed with "system code" when it has system] code = true, and with … `ab0273fe`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 6. The program has to be free of errors, also of those that its target causes for its … `d7123d7a`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
+### 7. With --format json, the list is one JSON object per line and nothing else. `41d53f32`
+
+Tested by `lists_the_rights_of_a_program` in `bootstrap/crates/driver/tests/audit.rs`.
+
 ## Lints
 
 ### 1. A lint has one of three levels. `7f7e82cb`
