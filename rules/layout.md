@@ -194,9 +194,9 @@ Tested by `R3144: the names in an import are sorted` in `lang/src/fmt/fmt_test.t
 
 Tested by `R3145: a comment above an import moves with it` in `lang/src/fmt/fmt_test.tsr`.
 
-### R3146 Imports that nothing uses are removed `e1492e43`
+### R3146 An import that nothing uses stays `b61cebe8`
 
-Planned.
+Tested by `R3146: an import that nothing uses stays` in `lang/src/fmt/fmt_test.tsr`.
 
 ## What is never changed
 
