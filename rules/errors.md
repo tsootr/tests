@@ -949,6 +949,17 @@ for i in 0..3 { println(match Result.of(fn() => h(i)) { ok(n) => "{n}", err(e) =
 // 2
 ```
 
+```tsootr
+@derive(Error, Debug) @{ msg: "low" } struct Low {}
+fn read(n: Int) -> Int fails Low { if n == 0 { fail Low {}; } n }
+fn name(n: Int) -> Str fails Low { if n == 1 { fail Low {}; } "file {n}" }
+fn open(n: Int, m: Int) -> Int fails Error => (try read(n) context "opening {name(m)}") catch 7;
+for m in 0..2 { println(match Result.of(fn() => open(0, m)) { ok(n) => "{n}", err(e) => "{e}" }); }
+// Output:
+// opening file 0
+// 7
+```
+
 ```tsootr compile_fail E0701
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 fn f() -> Int fails Error => fail A {};
