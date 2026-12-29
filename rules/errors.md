@@ -831,7 +831,7 @@ println("{Db.NoRow.code()} {Db.Closed.code()}");
 
 Shown by the tests of R0738, R0741.
 
-### R0741 `@derive(Error)` writes `Error` and `Show` from attributes `db536510`
+### R0741 `@derive(Error)` writes `Error` and `Show` from attributes `99ed17cb`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "io {n}" } struct Io { n: Int }
@@ -860,6 +860,12 @@ fetch() catch e { println(e); };
 ```tsootr compile_fail E0702
 @derive(Error, Debug) @{ msg: "io" } struct Io {}
 @derive(Error, Debug) @{ msg: "load", source: cause } struct Load { cause: Io, n: Int }
+fn f() -> () fails Load { fail Io {}; }
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "io" } struct Io {}
+@derive(Error, Debug) enum Load { @{ msg: "a", source: 0 } A(Io), @{ msg: "b", source: 0 } B(Io) }
 fn f() -> () fails Load { fail Io {}; }
 ```
 

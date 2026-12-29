@@ -58,7 +58,7 @@ println(scope as s { count(s, Arc.new([1, 2])) });
 // Output: 2
 ```
 
-### R0905 A `Spawner` can't be kept `faaf7d84`
+### R0905 A `Spawner` can't be kept `a0930d87`
 
 ```tsootr compile_fail E0903
 struct Keep { s: Spawner }
@@ -66,6 +66,16 @@ struct Keep { s: Spawner }
 
 ```tsootr compile_fail E0903
 fn f() -> () { val x = scope as s { s }; }
+```
+
+```tsootr compile_fail E0903
+fn f(all: List<Spawner>) -> () {}
+```
+
+```tsootr compile_fail E0903
+trait Start {}
+impl Start for Spawner {}
+fn f() -> () { scope as s { val x: Start = s; } }
 ```
 
 ### R0906 A scope ends after its tasks `f620694c`
@@ -103,7 +113,7 @@ fn may() -> Int fails A => 1;
 fn f() -> Int => scope { val t = spawn may(); t.join() };
 ```
 
-### R0909 A `Task` can't leave its scope `79f05f3a`
+### R0909 A `Task` can't leave its scope `48bae4ae`
 
 ```tsootr compile_fail E0903
 fn f() -> Task<Int, Never> { panic("no") }
@@ -116,6 +126,19 @@ scope { keep = some(spawn { 1 }); }
 
 ```tsootr compile_fail E0903
 struct Keep { t: Task<Int, Never> }
+```
+
+```tsootr compile_fail E0903
+fn f(all: List<Task<Int, Never>>) -> () {}
+```
+
+```tsootr
+fn joined(own t: Task<Int, Never>) -> Int => t.join();
+println(scope { joined(spawn { 7 }) });
+scope { _ = spawn { println(8) }; }
+// Output:
+// 7
+// 8
 ```
 
 ### R0910 A task need not be joined `1c751edb`
@@ -139,6 +162,10 @@ for i in 0..3 { scope { spawn { continue; }; } }
 ```
 
 Shown by the tests of R0912.
+
+```tsootr compile_fail E0207
+o: loop { scope { spawn { break o; }; } }
+```
 
 ### R0912 The block of a scope belongs to the function `f11db2b3`
 
@@ -285,6 +312,11 @@ println(r);
 fn f(s: Spawner) -> () { scope { val t = spawn { 1 }; s.spawn { _ = t.join(); }; } }
 ```
 
+```tsootr compile_fail E0903
+fn same<T>(own x: T) -> T => x;
+fn f() -> () { scope as s { scope { val t = same(spawn { 1 }); s.spawn { _ = t.join(); }; } } }
+```
+
 ### R0923 What one task changes, no other task uses `ca289c68`
 
 ```tsootr compile_fail E0901
@@ -335,7 +367,7 @@ println(ls);
 
 ## `Send`
 
-### R0926 Only a `Send` value goes from one task to another `622b57e4`
+### R0926 Only a `Send` value goes from one task to another `a2d3c9a2`
 
 ```tsootr compile_fail E0902
 val r = Rc.new(1);
@@ -356,6 +388,17 @@ scope { spawn { tx.send(Rc.new(1)) catch {}; }; }
 struct P { r: Rc<Int> }
 val p = P { r: Rc.new(1) };
 scope { spawn { _ = p.r.count(); }; }
+```
+
+```tsootr
+fn owners(own r: Rc<Int>) -> Int => r.count();
+println(scope { spawn { owners(Rc.new(1)) }.join() });
+val (rc_tx, rc_rx) = channel<Rc<Int>>(capacity: 1);
+rc_tx.send(Rc.new(5)) catch {};
+if rc_rx.recv() is some(r) { println(r); }
+// Output:
+// 1
+// 5
 ```
 
 ### R0927 Most types are `Send` `83b02b1c`
@@ -470,9 +513,21 @@ fn f() -> () fails Error { fail A { r: Rc.new(1) }; }
 
 ## Errors in tasks
 
-### R0935 When a task is surely joined `fc6663dc`
+### R0935 When a task is surely joined `e4c04ebd`
 
 Shown by the tests of R0936, R0937.
+
+```tsootr
+@derive(Error, Debug) @{ msg: "odd" } struct Odd {}
+fn odd_fails(n: Int) -> Int fails Odd { if n % 2 == 1 { fail Odd {}; } n }
+scope {
+    val t = spawn odd_fails(1);
+    parallel for i in 0..2 { return; }
+    if true { timeout(1s) { return; } catch {}; }
+    println(t.join() catch 0);
+}
+// Output: 0
+```
 
 ### R0936 The errors of a task that is surely joined go to its `join` `6cb7ebc8`
 
@@ -800,6 +855,16 @@ val x: Int = race { };
 
 ```tsootr compile_fail E0201
 val x = race { spawn { 1 }; spawn { "a" } };
+```
+
+```tsootr
+val shown: Show = race { spawn { 1 }; spawn { sleep(1s); 2 } };
+println(shown);
+// Output: 1
+```
+
+```tsootr compile_fail E0201
+val x: Show = race { spawn { 1 }; spawn { "a" } };
 ```
 
 ## Channels

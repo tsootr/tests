@@ -4,7 +4,7 @@ The rules `R10xx`. How an entry is found, and what the word at its end is for, i
 
 ## Declaring
 
-### R1001 A capability is a trait with `capability` before it `30cf7844`
+### R1001 A capability is a trait with `capability` before it `4e1f58ac`
 
 ```tsootr
 capability trait Greeter { fn name(self) -> Str; fn greet(self) -> Str => "hello {self.name()}"; }
@@ -21,7 +21,15 @@ struct Ada {}
 impl Greeter for Ada {}
 ```
 
-### R1002 The name of a capability stands for its implementation `2e063ada`
+```tsootr compile_fail E1002
+capability trait Store<T> { fn get(self) -> T; }
+```
+
+```tsootr compile_fail E1002
+capability trait Store { type Item; fn get(self) -> Self.Item; }
+```
+
+### R1002 The name of a capability stands for its implementation `ef2b7c15`
 
 ```tsootr
 capability trait Num { fn get(self) -> Int; }
@@ -37,6 +45,16 @@ using Num = N { n: 1 } { println(Num.get()); using Num = N { n: 2 } { println(ge
 ```tsootr compile_fail E1001
 capability trait Num { fn get(self) -> Int; }
 fn get() -> Int => Num.get();
+```
+
+```tsootr compile_fail E0608
+capability trait Num { fn get<T: Show>(self, x: T) -> Int; }
+fn f() -> Int with Num => Num.get(1);
+```
+
+```tsootr compile_fail E0608
+capability trait Num { fn same(self, other: Self) -> Bool; }
+fn f(n: Num) -> Bool with Num => Num.same(n);
 ```
 
 ### R1003 Only a capability can be required or provided `9533a627`
@@ -102,7 +120,7 @@ Planned.
 
 ## Requiring
 
-### R1006 A function names the capabilities that it requires `5174d6ab`
+### R1006 A function names the capabilities that it requires `67bca65d`
 
 ```tsootr
 capability trait Num { fn get(self) -> Int; }
@@ -143,6 +161,16 @@ fn b() -> Int with Num => a();
 fn c() -> Int => b();
 ```
 
+```tsootr compile_fail E0203
+fn f() -> () with Stdio, Stdio {}
+```
+
+```tsootr
+fn all_and_one() -> () with Std, Stdio { println("all"); }
+all_and_one();
+// Output: all
+```
+
 ### R1007 A function without `with` requires nothing `05f050da`
 
 ```tsootr
@@ -173,7 +201,7 @@ println(f());
 
 ## Providing
 
-### R1009 `using` provides an implementation for a block `f8894f35`
+### R1009 `using` provides an implementation for a block `3d5e09e7`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -186,6 +214,13 @@ println(using A = N { n: 1 }, B = N { n: 2 } { A.a() * 10 + B.b() });
 ```
 
 Shown by the tests of R1006.
+
+```tsootr compile_fail E0203
+capability trait A { fn a(self) -> Int; }
+struct N { n: Int }
+impl A for N { fn a(self) -> Int => self.n; }
+fn f() -> Int => using A = N { n: 1 }, A = N { n: 2 } { A.a() };
+```
 
 ### R1010 What `using` provides implements the capability `2b50bca6`
 
@@ -227,7 +262,7 @@ using A = N { n: 4 } { println(wrapped()); using A = N { n: A.a() + 1 } { printl
 // 5
 ```
 
-### R1014 `using` with a variable uses the variable itself `17e7a6aa`
+### R1014 `using` with a variable uses the variable itself `753b2057`
 
 ```tsootr
 capability trait A { fn a(self) -> Int; }
@@ -268,9 +303,23 @@ test "moved" {
 }
 ```
 
-### R1017 A value with nothing to clean up is copied for the block `abbb1a9f`
+### R1017 A value with nothing to clean up is copied for the block `50f2fc60`
 
 Shown by the tests of R1016.
+
+```tsootr
+capability trait Count { fn next(mut self) -> Int; }
+struct Counter { n: Int }
+impl Count for Counter { fn next(mut self) -> Int { self.n += 1; self.n } }
+fn main() -> () {
+    val c = Counter { n: 0 };
+    using Count = c { println("{Count.next()} {Count.next()}"); }
+    println(c.n);
+}
+// Output:
+// 1 2
+// 0
+```
 
 ### R1018 A borrowed implementation can't be kept `912cd757`
 
@@ -337,7 +386,7 @@ struct P { n: Int }
 impl Say for P with Stdio { fn say(self) -> () {} fn make() -> () { println(1); } }
 ```
 
-### R1022 Making such a value requires the capabilities `8d5da335`
+### R1022 Making such a value requires the capabilities `d7727d46`
 
 ```tsootr compile_fail E1001
 trait Say { fn say(self) -> (); }
@@ -378,7 +427,13 @@ fn f() -> E => .B(2);
 trait Say { fn say(self) -> (); }
 struct P(Int);
 impl Say for P with Stdio { fn say(self) -> () { println(1); } }
-fn f() -> List<P> => [1].map(P);
+fn f() -> () { val make = P; }
+```
+
+```tsootr compile_fail E1001
+trait Say { fn say(self) -> (); }
+@derive(Default) struct P { n: Int }
+impl Say for P with Stdio { fn say(self) -> () { println(1); } }
 ```
 
 ### R1023 The value uses the implementations from where it was made `aeba6693`

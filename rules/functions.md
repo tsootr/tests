@@ -901,7 +901,7 @@ impl Iterator for Up {
 
 ## Function types
 
-### R0457 How a function type is written `d1cc3a00`
+### R0457 How a function type is written `d600fc40`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -918,6 +918,10 @@ println("{xs} {g("abc") catch 0}");
 
 ```tsootr compile_fail E0002
 fn f(g: fn(Int)) -> () {}
+```
+
+```tsootr compile_fail E1002
+fn f(g: fn() -> () with Stdio) -> () { g(); }
 ```
 
 ### R0458 When a function fits a function type `c5345ae4`
