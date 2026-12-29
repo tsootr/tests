@@ -95,9 +95,9 @@ Tested by `imports` in `bootstrap/crates/driver/tests/modules.rs`, `import_error
 
 Tested by `imports` in `bootstrap/crates/driver/tests/modules.rs`.
 
-### R1216 An import that the file doesn't use is an error `e95a7ae5`
+### R1216 An import that the file doesn't use is an error `04db9780`
 
-Tested by `unused_imports` in `bootstrap/crates/resolve/tests/scopes.rs`.
+Tested by `unused_imports` in `bootstrap/crates/resolve/tests/scopes.rs`, `imports` in `bootstrap/crates/driver/tests/modules.rs`.
 
 ### R1217 Modules don't import each other in a circle `04949535`
 
@@ -216,6 +216,10 @@ Not testable: it says what a package can't have.
 ### R1237 The packages of a workspace share a lock file and a cache `9f4e9070`
 
 Planned.
+
+### R1250 Each member of a workspace has a package `4bb0e518`
+
+Tested by `a_member_that_does_not_exist` in `bootstrap/crates/driver/tests/packages.rs`.
 
 ### R1238 `path` names the directory of a dependency `ab82a183`
 

@@ -124,6 +124,10 @@ Tested by `fmt_formats_and_checks` in `bootstrap/crates/driver/tests/cli.rs`.
 
 Tested by `errors_of_the_standard_library` in `bootstrap/crates/driver/tests/cli.rs`.
 
+### R2949 The standard library is beside the compiler `8c4268e0`
+
+Planned.
+
 ### R2930 A command that isn't built is refused `e3efbeed`
 
 Tested by `unknown_command` in `bootstrap/crates/driver/tests/cli.rs`.
