@@ -7,12 +7,12 @@ test "bytes are read from text" {
     );
 }
 
-test "text that isn't bytes" for (text, line) in [
-    ("00E0\n00E", 2),
-    ("0x12", 1),
-    ("00\n\nhello", 3),
+test "text that isn't bytes" for (text, line, word) in [
+    ("00E0\n00E", 2, "00E"),
+    ("0x12", 1, "0x12"),
+    ("00\n\nhello", 3, "hello"),
 ] {
-    expect_err(from_hex(text), .NotHex(line: line, ..));
+    expect_eq(Result.of(fn() => from_hex(text)), err(.NotHex(line: line, word: word)));
 }
 
 test "the listing shows addresses, code and instructions" {
