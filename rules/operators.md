@@ -71,6 +71,14 @@ val a = 1e400;
 val a: Float32 = 1e60;
 ```
 
+```tsootr compile_fail E0219
+val a: Float16 = 1e10;
+```
+
+```tsootr compile_fail E0219
+val a: F8E4M3 = 500.0;
+```
+
 Shown by the tests of R2106.
 
 ### R2106 A minus sign belongs to the literal after it `5be65e8d`
@@ -298,6 +306,15 @@ println(x *% 2);
 // 144
 ```
 
+```tsootr compile_fail E0201
+val a = 1.5 +% 2.0;
+```
+
+```tsootr compile_fail E0201
+mut a = 1.5;
+a *%= 2.0;
+```
+
 ### R2125 Division of an integer by zero panics `78400812`
 
 Shown by the tests of R2123.
@@ -330,6 +347,44 @@ println(2s + 1s == 3s);
 // true
 // true
 // true
+```
+
+```tsootr compile_fail E0201
+mut n = 2;
+n *= 2s;
+```
+
+```tsootr compile_fail E0201
+mut d = 5s;
+d /= 2s;
+```
+
+### R2161 What can be computed with a `Duration` `30a73c87`
+
+```tsootr
+mut d = 5s;
+println("{d + 1s} {d - 1s} {-d} {d % 2s} {-d % 2s}");
+println("{d / 2s} {d * 3} {d * 1.5} {d / 2} {d / 0.5}");
+d %= 2s;
+d *= 1.5;
+println(d);
+// Output:
+// 6s 4s -5s 1s -1s
+// 2.5 15s 7.5s 2.5s 10s
+// 1.5s
+```
+
+```tsootr compile_fail E0201
+val x = 1.5;
+val d = x * 2s;
+```
+
+```tsootr compile_fail E0201
+val d = 1.5 * 2s;
+```
+
+```tsootr compile_fail E0201
+val d = 5s % 2;
 ```
 
 ### R2130 `Float` follows IEEE 754 `af380378`
