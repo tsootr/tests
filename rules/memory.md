@@ -855,12 +855,19 @@ println(f([1, 2]));
 // Output: 2
 ```
 
-### R0379 A call that borrows a value can't also take it `89668506`
+### R0379 A call that borrows a value can't also take it `0e20dc49`
 
 ```tsootr compile_fail E0302
 fn both(a: List<Int>, own b: List<Int>) -> () {}
 val xs = [1];
 both(xs, xs);
+```
+
+```tsootr compile_fail E0301
+struct File { id: Int }
+fn both(a: File, own b: File) -> () {}
+val f = File { id: 1 };
+both(f, f);
 ```
 
 ```tsootr

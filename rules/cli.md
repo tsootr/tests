@@ -196,7 +196,7 @@ Shown by the tests of R2946.
 
 Tested by `lints_have_levels` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### R2946 What `unread-variable` reports `4efc7574`
+### R2946 What `unread-variable` reports `b636c569`
 
 Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
 
