@@ -144,6 +144,25 @@ Tested by `visibility` in `bootstrap/crates/driver/tests/modules.rs`.
 
 Shown by the tests of R1223. That `pub` is an error is tested by `each of these declarations is one mistake` in `lang/src/syntax/syntax_test.tsr`.
 
+### R1249 A declaration in a function has no `pub` `a915feff`
+
+```tsootr compile_fail E0002
+fn f() -> () { pub fn g() -> () {} }
+```
+
+```tsootr compile_fail E0002
+fn f() -> () { @inline pub fn g() -> () {} }
+```
+
+```tsootr
+fn main() -> () {
+    fn double(n: Int) -> Int => n * 2;
+    println(double(2));
+}
+// Output:
+// 4
+```
+
 ### R1225 An implementation is visible where its trait and its type are `d27d88a6`
 
 Tested by `visibility` in `bootstrap/crates/driver/tests/modules.rs`.

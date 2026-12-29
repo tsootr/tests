@@ -74,7 +74,7 @@ Tested by `R3115: a space stands on both sides of an operator` in `lang/src/fmt/
 
 Tested by `R3116: a space follows a comma, a colon and a semicolon` in `lang/src/fmt/fmt_test.tsr`.
 
-### R3117 No space stands inside `( )`, `[ ]` and `< >` `1e9cc178`
+### R3117 No space stands inside `( )`, `[ ]` and `< >` `62a3a2e9`
 
 Tested by `R3117: no space stands inside brackets` in `lang/src/fmt/fmt_test.tsr`.
 
