@@ -198,15 +198,16 @@ using A = N { n: 4 } { println(wrapped()); using A = N { n: A.a() + 1 } { printl
 ### 4. When expr names a variable, the block uses the variable itself, which stays usable after … `35c1834d`
 
 ```tsootr
+import std/sync.{Atomic};
 capability trait A { fn a(self) -> Int; }
-struct N { n: Cell<Int> }
-impl A for N { fn a(self) -> Int { self.n.update(fn(mut n) { n += 1; }); self.n.read(fn(n) => n) } }
+struct N { n: Atomic<Int> }
+impl A for N { fn a(self) -> Int { self.n.store(self.n.load() + 1); self.n.load() } }
 fn keep(own n: N) -> fn() -> Int { using A = n { fn() => A.a() } }
 fn main() -> () {
-    val n = N { n: Cell.new(0) };
+    val n = N { n: Atomic.new(0) };
     using A = n { val _ = A.a(); val _ = A.a(); }
-    println(n.n.read(fn(x) => x));
-    val f = keep(N { n: Cell.new(5) });
+    println(n.n.load());
+    val f = keep(N { n: Atomic.new(5) });
     println("{f()} {f()}");
 }
 // Output:
