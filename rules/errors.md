@@ -138,9 +138,14 @@ println("{f(1):?} {f(none):?}");
 fn f(o: Option<Int>) -> Int { val n = try o; n }
 ```
 
+```tsootr compile_fail E0201
+val o = some(1);
+val f = fn() => try o;
+```
+
 ## Failing functions
 
-### R0707 A function lists its errors in `fails` `3cfbc035`
+### R0707 A function lists its errors in `fails` `8385502b`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -153,6 +158,20 @@ for i in 0..3 { val a = g(i) catch { A => -1, B => -2 }; val b = h(i) catch 0; p
 // -1
 // -2
 // 4
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+@derive(Error, Debug) @{ msg: "b" } struct B {}
+fn f() -> () fails A, B, A {}
+```
+
+```tsootr
+@derive(Error, Debug) @{ msg: "c" } struct C {}
+fn two<E, F>(f: fn() -> () fails E, g: fn() -> () fails F) -> () fails E, F { try f(); try g(); }
+fn c() -> () fails C { fail C {}; }
+println(Result.of(fn() => two(c, c)).is_err());
+// Output: true
 ```
 
 ### R0708 The return type describes success only `20723a8d`
@@ -227,6 +246,14 @@ fn g() -> Int fails A => 1;
 fn f() -> Int fails B, C => try g();
 ```
 
+```tsootr
+@derive(Error, Debug) @{ msg: "p" } struct P {}
+@derive(Error, Debug) @{ msg: "q" } struct Q {}
+fn value(own r: Result<Int, P, Q>) -> Int fails P, Q => match r { ok(n) => n, err(e) => fail e };
+println(value(err(Q {})) catch { P => 1, Q => 2 });
+// Output: 2
+```
+
 ### R0711 The error set decides the open type arguments of an error `ec0e94c3`
 
 ```tsootr
@@ -299,7 +326,7 @@ Planned.
 
 ## Calling a failing function
 
-### R0715 A call that can fail is marked `6c2a7bdf`
+### R0715 A call that can fail is marked `202331a0`
 
 ```tsootr compile_fail E0701
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -313,7 +340,7 @@ fn g() -> () fails A {}
 g();
 ```
 
-### R0716 `try` passes the error on `6ad3d1c9`
+### R0716 `try` passes the error on `24a98bff`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a{n}" } struct A { n: Int }
@@ -332,6 +359,25 @@ println("{f(2) catch 0} {f(0) catch { e => e.n }}");
 fn f() -> Int fails A => 1;
 fn g() -> Int { val x = { try f() } catch 2; x }
 ```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn g() -> Int fails A => 1;
+fn f(n: Int = try g()) -> Int fails A => n;
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+struct S { n: Int = fail A {} }
+```
+
+```tsootr
+fn first(l: List<Option<Int>>) -> Option<Str> { if try l.get(0) is some(n) { some("{n}") } else { some("-") } }
+println("{first([some(4)]):?} {first([none]):?} {first([]):?}");
+// Output: some("4") some("-") none
+```
+
+The lint is tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
 
 ### R0717 An assertion about a result takes a failing call `9e3a7f5b`
 
@@ -441,7 +487,7 @@ fn f() -> Int fails A => 1;
 val x = f() catch "s";
 ```
 
-### R0722 `e catch name { … }` names the error `bc9eab49`
+### R0722 `e catch name { … }` names the error `88a93379`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a{n}" } struct A { n: Int }
@@ -457,11 +503,22 @@ fn f() -> Int fails A => 1;
 val x: Int = f() catch e { println("{e}"); };
 ```
 
+```tsootr
+@derive(Error, Debug) @{ msg: "p" } struct P {}
+@derive(Error, Debug) @{ msg: "q" } struct Q {}
+fn two(n: Int) -> () fails P, Q { if n == 0 { fail P {} } fail Q {}; }
+fn shown(e: Error) -> Str => "an error: {e}";
+for i in 0..2 { two(i) catch e { println(shown(e)); }; }
+// Output:
+// an error: p
+// an error: q
+```
+
 ### R0723 `e catch { … }` matches the error `0f5e038d`
 
 Shown by the tests of R0724.
 
-### R0724 What an arm of `catch` can name `e840c697`
+### R0724 What an arm of `catch` can name `9530fc70`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "low {missing}" } struct Low { missing: Int }
@@ -547,12 +604,18 @@ fn f() -> Int fails A => 1;
 val x = f() catch { .X => 1 };
 ```
 
-### R0727 An arm of `catch` that can never run is an error `9e87c92d`
+### R0727 An arm of `catch` that can never run is an error `8eb78ade`
 
 ```tsootr compile_fail E0220
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 fn f() -> Int fails A => 1;
 val x = f() catch { A => 1, _ => 2 };
+```
+
+```tsootr compile_fail E0220
+@derive(Error, Debug) @{ msg: "b" } struct B { n: Int }
+fn f() -> Int fails B => 1;
+val x = f() catch { B { n: 1 } | B { n: 1 } => 1, _ => 2 };
 ```
 
 ### R0728 No guard on a name for errors of several types `8569f085`
@@ -619,13 +682,19 @@ for r in rs { println(match r { ok(n) => "ok{n}", err(e) => "err {e}" }); }
 // err a
 ```
 
-### R0733 `Result.of(f)` calls `f` and stores what happened `38b730e9`
+### R0733 `Result.of(f)` calls `f` and stores what happened `ca167d71`
 
 ```tsootr
 fn double(n: Int) -> Int => n * 2;
 val r = Result.of(fn() => double(4));
 println(r.is_ok());
 // Output: true
+```
+
+```tsootr compile_fail E0701
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn f() -> Int fails A => 1;
+val r = Result.of(fn() { val g = fn() => f(); 1 });
 ```
 
 Shown by the tests of R0734.
@@ -762,7 +831,7 @@ println("{Db.NoRow.code()} {Db.Closed.code()}");
 
 Shown by the tests of R0738, R0741.
 
-### R0741 `@derive(Error)` writes `Error` and `Show` from attributes `c0d5784c`
+### R0741 `@derive(Error)` writes `Error` and `Show` from attributes `db536510`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "io {n}" } struct Io { n: Int }
@@ -778,6 +847,20 @@ for i in 0..2 {
 // Output:
 // no x, "y" | gone | -
 // can't read | read | io 5 io
+```
+
+```tsootr
+@derive(Error, Debug) @{ msg: "net" } struct Net {}
+@derive(Error, Debug) @{ msg: "fetch {0}", source: 0 } struct Fetch(Net);
+fn fetch() -> () fails Fetch { fail Net {}; }
+fetch() catch e { println(e); };
+// Output: fetch net
+```
+
+```tsootr compile_fail E0702
+@derive(Error, Debug) @{ msg: "io" } struct Io {}
+@derive(Error, Debug) @{ msg: "load", source: cause } struct Load { cause: Io, n: Int }
+fn f() -> () fails Load { fail Io {}; }
 ```
 
 ### R0742 `@derive(Error)` doesn't write `Debug` `561250d7`
@@ -816,11 +899,15 @@ Shown by the tests of R0741.
 @derive(Error, Debug) @{ msg: "a", source: n } struct A { n: Int }
 ```
 
-### R0747 The attributes of an error stand on the struct or the variant `58351585`
+### R0747 The attributes of an error stand on the struct or the variant `c4bba374`
 
 ```tsootr compile_fail E1301
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 @derive(Error, Debug) @{ msg: "b" } struct B { @source cause: A }
+```
+
+```tsootr compile_fail E1301
+@derive(Error, Debug) @{ msg: "a" } enum E { @{ msg: "b" } X }
 ```
 
 ### R0748 The attributes of an error are checked `3bd3595d`
@@ -841,7 +928,7 @@ Shown by the tests of R0741.
 
 Shown by the tests of R0750.
 
-### R0750 `context` says what the program was doing `6252d33e`
+### R0750 `context` says what the program was doing `121f52cf`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -860,6 +947,12 @@ for i in 0..3 { println(match Result.of(fn() => h(i)) { ok(n) => "{n}", err(e) =
 // starting < reading 0 < a
 // starting < reading 1 < b
 // 2
+```
+
+```tsootr compile_fail E0701
+@derive(Error, Debug) @{ msg: "a" } struct A {}
+fn f() -> Int fails Error => fail A {};
+fn g() -> Int fails Error => try f() context "after {f()}";
 ```
 
 ### R0751 `context` needs `Error` as the only error `1ce26a4a`
