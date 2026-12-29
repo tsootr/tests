@@ -2203,7 +2203,7 @@ fn f(b: Bool) -> () fails Bad { defer { if b { fail .No; } }; }
 fn f(o: Option<Int>) -> Option<Int> { defer { _ = try o; } some(1) }
 ```
 
-### R2023 `errdefer` runs only after an error `a06bf2bd`
+### R2023 `errdefer` runs only after an error `65ccaad6`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "no" } struct No {}

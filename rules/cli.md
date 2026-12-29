@@ -190,7 +190,7 @@ Shown by the tests of R2943.
 
 Tested by `lints_have_levels` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### R2944 The lints and their levels `97b423e7`
+### R2944 The lints and their levels `cc2f0cf5`
 
 Tested by `lints_find_mistakes` in `bootstrap/crates/driver/tests/cli.rs`.
 

@@ -104,7 +104,7 @@ struct f {}
 fn f() -> Int => 1;
 ```
 
-### R0406 Functions can be declared inside functions `88bf75f7`
+### R0406 Functions can be declared inside functions `de39e41c`
 
 ```tsootr
 fn outer(n: Int) -> Int {
@@ -118,6 +118,23 @@ println(outer(4));
 ```tsootr compile_fail E0124
 fn outer() -> Int { fn inner() -> Int => 1; inner() }
 fn other() -> Int => inner();
+```
+
+```tsootr compile_fail E0121
+fn outer() -> Int { val n = inner(); fn inner() -> Int => 1; n }
+```
+
+```tsootr compile_fail E0121
+fn outer() -> Int { { fn inner() -> Int => 1; } inner() }
+```
+
+```tsootr
+fn labels() -> Str {
+    fn label<T: Show>(own x: T, end: Str = "!") -> Str => "{x}{end}";
+    label(1) + label("a", end: "?")
+}
+println(labels());
+// Output: 1!a?
 ```
 
 ### R0464 No other declaration can be inside a function `b8dad9ac`
@@ -147,10 +164,19 @@ fn f() -> () { type T = Int; }
 fn f() -> () { test "a" {} }
 ```
 
-### R0407 A nested function doesn't see the variables around it `7a956bf2`
+### R0407 A nested function doesn't see the variables around it `a459741d`
 
 ```tsootr compile_fail E0124
 fn outer(n: Int) -> Int { fn add(x: Int) -> Int => x + n; add(1) }
+```
+
+```tsootr compile_fail E0124
+fn outer<T>(own x: T) -> T { fn same(own y: T) -> T => y; same(x) }
+```
+
+```tsootr compile_fail E0124
+struct S { n: Int }
+impl S { fn f(self) -> Int { fn g(s: Self) -> Int => s.n; g(self) } }
 ```
 
 ## Recursion
