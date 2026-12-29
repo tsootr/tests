@@ -30,9 +30,9 @@ val b = 1 + 2; if b == 3 { println("same") }
 
 Tested by `errors` in `bootstrap/crates/syntax/src/lexer/tests.rs`, `layout_of_the_input_does_not_matter` in `bootstrap/crates/fmt/tests/canonical.rs`.
 
-### R2746 Code nests at most 200 levels deep `8a722a72`
+### R2746 Code nests at most 200 levels deep `f6ae78d7`
 
-Tested by `deep_nesting_is_an_error_not_a_crash` in `bootstrap/crates/syntax/tests/fuzz.rs`.
+Tested by `deep_nesting_is_an_error_not_a_crash` in `bootstrap/crates/syntax/tests/fuzz.rs`. For chains, tested by `R2746: a chain has at most 1000 parts` in `lang/src/syntax/syntax_test.tsr`.
 
 ### R2703 `//` begins a comment until the end of the line `da1b0a3f`
 
@@ -358,7 +358,7 @@ val a = b'\u{80}';
 
 ## Forms that could mean two things
 
-### R2722 When `<` opens type arguments in an expression `25a04b70`
+### R2722 When `<` opens type arguments in an expression `3e94bda5`
 
 ```tsootr
 fn both(a: Bool, b: Bool) -> Bool => a && b;

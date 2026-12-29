@@ -140,9 +140,9 @@ Tested by `visibility` in `bootstrap/crates/driver/tests/modules.rs`, `import_er
 
 Tested by `visibility` in `bootstrap/crates/driver/tests/modules.rs`.
 
-### R1224 The members of a trait are as visible as the trait `bd706aa4`
+### R1224 The members of a trait are as visible as the trait `5b731d6f`
 
-Shown by the tests of R1223.
+Shown by the tests of R1223. That `pub` is an error is tested by `each of these declarations is one mistake` in `lang/src/syntax/syntax_test.tsr`.
 
 ### R1225 An implementation is visible where its trait and its type are `d27d88a6`
 

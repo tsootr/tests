@@ -267,12 +267,19 @@ println(P { x: 1 }.z);
 
 ## Enums
 
-### R0516 An enum has variants `e20b557f`
+### R0516 An enum has variants `27a8abd6`
 
 ```tsootr
 @derive(Debug) enum Shape { Empty, Circle(r: Int), Rect(Int, Int), }
 println("{Shape.Empty:?} {Shape.Circle(r: 1):?} {Shape.Rect(1, 2):?}");
 // Output: Empty Circle(r: 1) Rect(1, 2)
+```
+
+```tsootr
+enum Nothing {}
+val none_of_them: Option<Nothing> = none;
+println(none_of_them.is_none());
+// Output: true
 ```
 
 ### R0517 How a variant is written `fc743dad`

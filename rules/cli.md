@@ -108,9 +108,9 @@ Tested by `both_ways_are_compared` in `bootstrap/crates/testrun/tests/docs.rs`.
 
 Tested by `run_checks_the_contracts_that_the_mode_says` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### R2926 `tsootr test --docs` tests the examples of documentation `6b5a2b37`
+### R2926 `tsootr test --docs` tests the examples of documentation `d84595b2`
 
-Tested by `test_docs_checks_pages` in `bootstrap/crates/driver/tests/cli.rs`.
+Tested by `test_docs_checks_pages` in `bootstrap/crates/driver/tests/cli.rs`. The mixture of forms, by `R2926: an example mixes imports, declarations and statements` in `lang/src/syntax/view_expressions_test.tsr`.
 
 ### R2927 `tsootr test --json` writes one object for each test `38fd5bd3`
 

@@ -449,7 +449,7 @@ println("{~5} {6 & 3} {6 | 3} {6 ^ 3} {1 << 4} {-16 >> 2}");
 // -6 2 7 5 16 -4
 ```
 
-### R2137 Operators without associativity don't chain `12e875e5`
+### R2137 Operators without associativity don't chain `066b482d`
 
 ```tsootr compile_fail E0002
 val a = 1;

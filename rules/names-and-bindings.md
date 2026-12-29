@@ -361,7 +361,7 @@ val type = 1;
 struct match { n: Int }
 ```
 
-### R0119 A reserved word can name a function, a method or a field `1981e1e8`
+### R0119 A reserved word can name a function, a method or a field `a893b4b0`
 
 ```tsootr
 struct Cmd { type: Int }

@@ -96,7 +96,7 @@ test "contracts" {
 }
 ```
 
-### R1706 `else` gives a message `92b9a634`
+### R1706 `else` gives a message `e6c205e0`
 
 ```tsootr
 contract below(n: Int, max: Int) = n < max else "{n} reaches {max}";
@@ -104,6 +104,17 @@ fn f(n: Int) -> () requires below(n, 3) {}
 
 test "contracts" {
     expect_panics(fn() => f(4), "message:  4 reaches 3");
+}
+```
+
+The message is any expression of type `Str`:
+
+```tsootr
+fn reason(n: Int) -> Str => "{n} is too big";
+fn g(n: Int) -> () requires n < 3 else reason(n) {}
+
+test "message" {
+    expect_panics(fn() => g(4), "message:  4 is too big");
 }
 ```
 
