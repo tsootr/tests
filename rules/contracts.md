@@ -22,7 +22,7 @@ test "contracts" {
 contract wrong(n: Int) = n + 1;
 ```
 
-### R1702 A contract can have several clauses `0539597c`
+### R1702 A contract can have several clauses `448c8e75`
 
 ```tsootr
 contract small(n: Int) {
@@ -45,6 +45,10 @@ contract wrong(n: Int) {
     val m = n + 1;
     m > 0;
 }
+```
+
+```tsootr compile_fail E0002
+contract wrong(n: Int) { }
 ```
 
 ### R1703 The result type of a contract isn't written `ce921a10`
@@ -130,6 +134,20 @@ println([1, -1].filter(fn(n) => positive(n)));
 // Output:
 // true
 // [1]
+```
+
+Its parameters can have default values:
+
+```tsootr
+contract above(n: Int, least: Int = 0) = n > least;
+struct Tank { level: Int }
+impl Tank { contract has(self, least: Int = 1) = self.level >= least; }
+println("{above(1)} {above(1, least: 2)} {Tank { level: 1 }.has()}");
+// Output: true false true
+```
+
+```tsootr compile_fail E0201
+contract above(n: Int, least: Int = "a") = n > least;
 ```
 
 ### R1708 Such a call always runs `d3386fac`
@@ -322,7 +340,7 @@ fn f(n: Int) -> Int requires result > 0 => n;
 
 Shown by the tests of R1720.
 
-### R1720 `old(e)` is the value from the start of the function `beb08c62`
+### R1720 `old(e)` is the value from the start of the function `f8a28bd6`
 
 ```tsootr
 struct Bag { items: List<Int> }
@@ -344,6 +362,10 @@ test "contracts" {
 
 ```tsootr compile_fail E0124
 fn f(n: Int) -> Int requires old(n) > 0 => n;
+```
+
+```tsootr compile_fail E0203
+fn f(n: Int) -> Int ensures old() == result => n;
 ```
 
 ### R1721 `old(e)` uses only parameters `e3651a74`
