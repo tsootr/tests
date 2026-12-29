@@ -116,7 +116,7 @@ Tested by `test_docs_checks_pages` in `bootstrap/crates/driver/tests/cli.rs`. Th
 
 Tested by `json` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### R2928 `tsootr fmt` writes the one layout `da531a89`
+### R2928 `tsootr fmt` writes the one layout `797d8c68`
 
 Tested by `fmt_formats_and_checks` in `bootstrap/crates/driver/tests/cli.rs`.
 

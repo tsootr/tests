@@ -537,7 +537,7 @@ struct A {}
 derive Odd(ty: Type) -> Impl { quote { ( ] } }
 ```
 
-### R1337 `{` without a space inserts a value `7467e558`
+### R1337 `{` without a space inserts a value `7a414b80`
 
 ```tsootr
 derive Braces(ty: Type) -> Impl { val n = 4; quote { impl {ty} { fn n() -> Int { {n} } fn m() -> Int { val n = 1; n } } } }
