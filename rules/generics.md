@@ -392,6 +392,13 @@ type Only<T: Show> = List<T>;
 fn f(x: Only<A>) -> () {}
 ```
 
+```tsootr compile_fail E0604
+struct A;
+struct Shown<T: Show> { x: T }
+type Many<T> = List<Option<Shown<T>>>;
+fn f(x: Many<A>) -> () {}
+```
+
 ```tsootr
 struct A;
 struct Shown<T: Show> { x: T }

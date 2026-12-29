@@ -386,6 +386,11 @@ fn f<T: OnlyDerive>(x: T) -> () {}
 
 Shown by the tests of R1325.
 
+```tsootr compile_fail E0124
+@derive(Debug, List<Int>)
+struct A {}
+```
+
 ### R1327 The derives of the standard library need no import `183e25e3`
 
 Shown by the tests of R1325.
