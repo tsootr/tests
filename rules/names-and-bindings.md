@@ -371,9 +371,12 @@ val cmd = Cmd { type: 3 };
 val Cmd { type: t } = cmd;
 match Sign.Word(type: 4) { .Word(type: n) => println(n) }
 println("{cmd.spawn()} {t}");
+val maybe = some(cmd);
+println("{maybe?.spawn():?} {maybe?.type:?}");
 // Output:
 // 4
 // 3 3
+// some(3) some(3)
 ```
 
 ```tsootr compile_fail E0002

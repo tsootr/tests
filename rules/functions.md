@@ -120,6 +120,33 @@ fn outer() -> Int { fn inner() -> Int => 1; inner() }
 fn other() -> Int => inner();
 ```
 
+### R0464 No other declaration can be inside a function `b8dad9ac`
+
+```tsootr compile_fail E0002
+fn f() -> () { struct A { b: Int } }
+```
+
+```tsootr compile_fail E0002
+fn f() -> () { @derive(Eq) enum E { X } }
+```
+
+```tsootr compile_fail E0002
+fn f() -> () { trait T {} }
+```
+
+```tsootr compile_fail E0002
+struct A;
+fn f() -> () { impl A {} }
+```
+
+```tsootr compile_fail E0002
+fn f() -> () { type T = Int; }
+```
+
+```tsootr compile_fail E0002
+fn f() -> () { test "a" {} }
+```
+
 ### R0407 A nested function doesn't see the variables around it `7a956bf2`
 
 ```tsootr compile_fail E0124
