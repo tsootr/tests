@@ -118,6 +118,50 @@ fn f() -> () with Programs {}
 
 Planned.
 
+### R1049 Tasks can share what a capability stands for `066b1666`
+
+```tsootr compile_fail E0604
+capability trait Num { fn get(self) -> Int; }
+struct N { n: Rc<Int> }
+impl Num for N { fn get(self) -> Int => self.n.count(); }
+```
+
+```tsootr compile_fail E0604
+capability trait Num { fn get(self) -> Int; }
+struct N { n: Cell<Int> }
+impl Num for N { fn get(self) -> Int => self.n.read(fn(n) => n); }
+```
+
+```tsootr compile_fail E1002
+capability trait Num { fn next(mut self) -> Int; }
+```
+
+```tsootr
+import std/sync.{Atomic};
+capability trait Ids { fn next(self) -> Int; }
+struct Counter { n: Atomic<Int> }
+impl Ids for Counter {
+    fn next(self) -> Int {
+        loop {
+            val n = self.n.load();
+            if self.n.compare_swap(n, n + 1) is ok(_) { break n; }
+        }
+    }
+}
+fn shared(own ids: Ids) -> Int {
+    using Ids = ids {
+        scope {
+            val a = spawn { for _ in 0..100 { _ = Ids.next(); } };
+            for _ in 0..100 { _ = Ids.next(); }
+            a.join();
+        }
+        Ids.next()
+    }
+}
+println(shared(Counter { n: Atomic.new(0) }));
+// Output: 200
+```
+
 ## Requiring
 
 ### R1006 A function names the capabilities that it requires `67bca65d`
@@ -262,18 +306,19 @@ using A = N { n: 4 } { println(wrapped()); using A = N { n: A.a() + 1 } { printl
 // 5
 ```
 
-### R1014 `using` with a variable uses the variable itself `753b2057`
+### R1014 `using` with a variable uses the variable itself `17e7a6aa`
 
 ```tsootr
+import std/sync.{Atomic};
 capability trait A { fn a(self) -> Int; }
-struct N { n: Cell<Int> }
-impl A for N { fn a(self) -> Int { self.n.update(fn(mut n) { n += 1; }); self.n.read(fn(n) => n) } }
+struct N { n: Atomic<Int> }
+impl A for N { fn a(self) -> Int { self.n.store(self.n.load() + 1); self.n.load() } }
 fn keep(own n: N) -> fn() -> Int { using A = n { fn() => A.a() } }
 fn main() -> () {
-    val n = N { n: Cell.new(0) };
+    val n = N { n: Atomic.new(0) };
     using A = n { val _ = A.a(); val _ = A.a(); }
-    println(n.n.read(fn(x) => x));
-    val f = keep(N { n: Cell.new(5) });
+    println(n.n.load());
+    val f = keep(N { n: Atomic.new(5) });
     println("{f()} {f()}");
 }
 // Output:
@@ -303,23 +348,9 @@ test "moved" {
 }
 ```
 
-### R1017 A value with nothing to clean up is copied for the block `50f2fc60`
+### R1017 A value with nothing to clean up is copied for the block `abbb1a9f`
 
 Shown by the tests of R1016.
-
-```tsootr
-capability trait Count { fn next(mut self) -> Int; }
-struct Counter { n: Int }
-impl Count for Counter { fn next(mut self) -> Int { self.n += 1; self.n } }
-fn main() -> () {
-    val c = Counter { n: 0 };
-    using Count = c { println("{Count.next()} {Count.next()}"); }
-    println(c.n);
-}
-// Output:
-// 1 2
-// 0
-```
 
 ### R1018 A borrowed implementation can't be kept `912cd757`
 

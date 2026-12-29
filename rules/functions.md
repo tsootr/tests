@@ -924,6 +924,22 @@ fn f(g: fn(Int)) -> () {}
 fn f(g: fn() -> () with Stdio) -> () { g(); }
 ```
 
+### R0465 Behind a function type as a result, `with` belongs to the function `4063e791`
+
+```tsootr
+fn greeter(name: Str) -> fn() -> () with Stdio { println("made"); fn() => println("hi") }
+fn twice() -> fn() -> fn() -> () with Stdio => fn() => fn() => println("deep");
+fn main() -> () { greeter("Ada")(); twice()()(); }
+// Output:
+// made
+// hi
+// deep
+```
+
+```tsootr compile_fail E1002
+fn f() -> List<fn() -> () with Stdio> => [];
+```
+
 ### R0458 When a function fits a function type `c5345ae4`
 
 ```tsootr compile_fail E0201

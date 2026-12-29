@@ -465,7 +465,7 @@ val n = call(bad);
 
 ## `catch`
 
-### R0721 `e catch default` gives a value for an error `e7a30c58`
+### R0721 `e catch default` gives a value for an error `3752e3de`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -643,6 +643,25 @@ println("{g(1) catch 0} {g(0) catch { e => "{e}".len() + 7 }}");
 @derive(Error, Debug) @{ msg: "b" } struct B {}
 fn f() -> Int fails A => 1;
 fn g() -> Int fails A => f() catch { A => fail B {} };
+```
+
+### R0763 If there is never a value, the handler says the type `194dadec`
+
+```tsootr
+@derive(Error, Debug) @{ msg: "off" } struct Off {}
+fn serve(n: Int) -> Never fails Off { loop { if n > 0 { fail Off {}; } } }
+val code = serve(1) catch 3;
+println(code + 1);
+timeout(1ms) { loop { sleep(1ms); } } catch { TimedOut => println("late") };
+// Output:
+// 4
+// late
+```
+
+```tsootr compile_fail E0201
+@derive(Error, Debug) @{ msg: "off" } struct Off {}
+fn serve() -> Never fails Off { fail Off {}; }
+val code: Str = serve() catch 3;
 ```
 
 ### R0730 `e catch {}` ignores every error `cf2a1f88`
