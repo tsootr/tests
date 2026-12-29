@@ -634,7 +634,7 @@ fn f(n: Option<Int>) -> Int => match n { some(LOW) => 1, _ => 2 };
 fn g() -> Int => LOW;
 ```
 
-### R0238 Some places need a pattern that always matches `6869ff2c`
+### R0238 Some places need a pattern that always matches `bc857b4f`
 
 ```tsootr compile_fail E0208
 val some(x) = some(1);
@@ -653,6 +653,10 @@ println("{f(3) catch { .A(n) => n, .B => 0 }} {f(0) catch { .A(n) => n, .B => 0 
 // Output:
 // 1 1 2
 // 3 0
+```
+
+```tsootr compile_fail E0208
+test "rows" for some(n) in [some(1), none] { expect(n == 1); }
 ```
 
 ### R0239 Alternatives have the same names `da4b8c94`

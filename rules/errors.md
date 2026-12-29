@@ -414,6 +414,11 @@ fn twice(n: Int) -> Int => n * 2;
 test "inside another call" for x in [1] { val y: Int = f(1); expect_eq(twice(y), 2); }
 ```
 
+```tsootr compile_fail E0701
+fn fails_or_not(n: Int) -> Int fails Utf8Error => n;
+test "only the argument itself" { expect_ok(ok(fails_or_not(1))); }
+```
+
 ### R0718 A closure passes no error to the function around it `a2a67625`
 
 ```tsootr
@@ -518,7 +523,7 @@ for i in 0..2 { two(i) catch e { println(shown(e)); }; }
 
 Shown by the tests of R0724.
 
-### R0724 What an arm of `catch` can name `9530fc70`
+### R0724 What an arm of `catch` can name `b398e031`
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "low {missing}" } struct Low { missing: Int }
@@ -573,6 +578,19 @@ one() catch { Bad { value } => println(value) };
 @derive(Error, Debug) @{ msg: "bad {value}" } struct Bad<T> { value: T }
 fn two(n: Int) -> () fails Bad<Int>, Bad<Str> { if n == 0 { fail Bad { value: 3 } } fail Bad { value: "ab" }; }
 two(0) catch { Bad<Bool> { .. } => {}, _ => {} };
+```
+
+```tsootr
+import std/math/stats;
+import std/math/stats.{EmptyInput as Nothing};
+val none_given: List<Float> = [];
+println(stats.mean(none_given) catch { stats.EmptyInput => 1.0 });
+println(stats.mean(none_given) catch { stats.EmptyInput {} => 2.0 });
+println(stats.mean(none_given) catch { Nothing => 3.0 });
+// Output:
+// 1.0
+// 2.0
+// 3.0
 ```
 
 ### R0725 `Error` hides which error it holds `dc6d144d`

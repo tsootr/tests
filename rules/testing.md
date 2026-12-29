@@ -4,17 +4,33 @@ The rules `R24xx`. How an entry is found, and what the word at its end is for, i
 
 ## Declaring a test
 
-### R2401 `test "name" { … }` declares a test `8065a4a7`
+### R2401 `test "name" { … }` declares a test `d6dbc8e2`
 
 Tested by `modules_and_test_files` in `bootstrap/crates/testrun/tests/run.rs`, `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
+
+```tsootr compile_fail E0002
+test "" { expect(true); }
+```
+
+```tsootr compile_fail E0002
+test "g" for x in [1] { } test "" for x in [1] { expect(x == 1); }
+```
 
 ### R2402 A program doesn't contain its tests `653370bd`
 
 Tested by `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### R2403 `test group "name" { … }` holds tests `6377704a`
+### R2403 `test group "name" { … }` holds tests `0738b495`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`.
+
+```tsootr compile_fail E0002
+test group "g" { struct Inside { n: Int } test "a" { expect(true); } }
+```
+
+```tsootr compile_fail E0002
+test group "g" { val one: Int = 1; test "a" { expect(true); } }
+```
 
 ### R2404 The functions of a group are visible only in it `008aad7e`
 
@@ -210,9 +226,19 @@ Shown by the tests of R2432.
 
 ## Attributes of tests
 
-### R2434 The value of an attribute of a test is a literal `31490146`
+### R2434 The value of an attribute of a test is a literal `1eaafcad`
 
 Tested by `wrong_attributes` in `bootstrap/crates/testrun/tests/run.rs`.
+
+```tsootr compile_fail E1301
+@cases(0)
+test "never runs" for (x: Int) in any { expect(x == x); }
+```
+
+```tsootr compile_fail E1301
+@flaky(retries: 0)
+test "no second time" { expect(true); }
+```
 
 ### R2435 `@cases` is only for property tests `3a1801be`
 
@@ -234,6 +260,11 @@ fn f() -> () {}
 ```
 
 Shown by the tests of R2434.
+
+```tsootr compile_fail E1301
+@slow
+test group "g" { test "a" { expect(true); } }
+```
 
 ### R2437 What the attributes of tests do `5340a996`
 

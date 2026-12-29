@@ -612,11 +612,17 @@ test "a" with Stdio { println("a"); }
 
 Tested by `errors_in_declarations` in `bootstrap/crates/testrun/tests/run.rs`, `attributes` in `bootstrap/crates/testrun/tests/run.rs`.
 
-### R1033 An `@integration` test holds the real implementations `b1c65c1c`
+### R1033 An `@integration` test holds the real implementations `3e9b402f`
 
 ```tsootr
 @integration
 test "real files" with Fs { expect(!fs.exists("no/such/file")); }
+```
+
+```tsootr compile_fail E0125
+capability trait Printer { fn print(self) -> (); }
+@integration
+test "a real printer" with Printer { Printer.print(); }
 ```
 
 ### R1034 A closure keeps the implementations that it needs `f1822d6f`
