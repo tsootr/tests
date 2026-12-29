@@ -95,7 +95,7 @@ Tested by `imports` in `bootstrap/crates/driver/tests/modules.rs`, `import_error
 
 Tested by `imports` in `bootstrap/crates/driver/tests/modules.rs`.
 
-### R1216 An import that the file doesn't use is an error `04db9780`
+### R1216 An import that the file doesn't use is an error `34d8ecb8`
 
 Tested by `unused_imports` in `bootstrap/crates/resolve/tests/scopes.rs`, `imports` in `bootstrap/crates/driver/tests/modules.rs`.
 
