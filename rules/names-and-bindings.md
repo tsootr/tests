@@ -618,6 +618,29 @@ println(f("abc"));
 // Output: 3
 ```
 
+### R0152 The parts of an expression are looked at from left to right `f1861a2c`
+
+```tsootr
+fn app<A, B>(x: A, f: fn(A) -> B) -> B => f(x);
+println(app("abc", fn(x) => x.len()));
+// Output: 3
+```
+
+```tsootr compile_fail E0218
+fn app<A, B>(f: fn(A) -> B, x: A) -> B => f(x);
+println(app(fn(x) => x.len(), "abc"));
+```
+
+```tsootr
+fn app<A, B>(f: fn(A) -> B, x: A) -> B => f(x);
+println(app(fn(x: Str) => x.len(), "abc"));
+// Output: 3
+```
+
+```tsootr compile_fail E0201
+val xs = [1, 2.5];
+```
+
 ### R0134 Signatures and fields write their types `73136efa`
 
 ```tsootr compile_fail E0002
