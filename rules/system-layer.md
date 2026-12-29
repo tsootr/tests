@@ -52,7 +52,7 @@ Shown by the tests of R1908.
 
 Shown by the tests of R1908.
 
-### R1912 Each mark has a `Safety:` text `9aa08ca4`
+### R1912 Each mark has a `Safety:` text `6868ca66`
 
 Tested by `marks_of_system_code` in `bootstrap/crates/driver/tests/packages.rs`.
 

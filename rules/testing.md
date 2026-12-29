@@ -20,7 +20,7 @@ test "g" for x in [1] { } test "" for x in [1] { expect(x == 1); }
 
 Tested by `test_runs_the_package` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### R2403 `test group "name" { … }` holds tests `0738b495`
+### R2403 `test group "name" { … }` holds tests `39efcdf6`
 
 Tested by `declarations` in `bootstrap/crates/testrun/tests/run.rs`.
 
@@ -32,7 +32,11 @@ test group "g" { struct Inside { n: Int } test "a" { expect(true); } }
 test group "g" { val one: Int = 1; test "a" { expect(true); } }
 ```
 
-### R2404 The functions of a group are visible only in it `008aad7e`
+```tsootr compile_fail E0002
+test group "" { test "a" { expect(true); } }
+```
+
+### R2404 The functions of a group are visible only in it `3a58fd94`
 
 ```tsootr compile_fail E0124
 test group "g" { fn one() -> Int => 1; test "a" { expect(one() == 1); } }
@@ -41,6 +45,10 @@ test "b" { expect(one() == 1); }
 
 ```tsootr compile_fail E0124
 test group "g" { test group "h" { fn one() -> Int => 1; } test "a" { expect(one() == 1); } }
+```
+
+```tsootr compile_fail E1210
+test group "g" { fn one() -> Int => 1; fn one() -> Int => 2; test "a" { expect(one() == 1); } }
 ```
 
 ### R2405 The full name of a test has the names of its groups `dff4ee7e`
@@ -107,6 +115,10 @@ Tested by `assertions` in `bootstrap/crates/testrun/tests/run.rs`.
 
 ```tsootr compile_fail E0124
 test "names" { expect_match(some(1), some(n)); expect(n == 1); }
+```
+
+```tsootr compile_fail E0123
+test "names" { val n = 1; expect_match(some(2), some(n)); }
 ```
 
 ```tsootr
