@@ -366,7 +366,7 @@ match xs { [0, b] => {} }
 fn f(b: Bool) -> Int => match b { true => 1, b if !b => 2 };
 ```
 
-### R0225 An arm that can never run is an error `5470002b`
+### R0225 An arm that can never run is an error `e0ce52c5`
 
 ```tsootr compile_fail E0220
 fn f(o: Option<Int>) -> Int => match o { some(n) => n, none => 0, _ => 1 };
@@ -391,6 +391,29 @@ fn f(n: Int) -> Str => match n { 0..=9 => "a", 5..=10 => "b", 11 => "c", _ => "d
 fn g(p: (Int, Bool)) -> Str => match p { (0..=9, true) => "a", (3, false) => "b", _ => "c" };
 println("{f(9)} {f(10)} {f(11)} {f(12)} {g((3, true))} {g((3, false))}");
 // Output: a b c d a b
+```
+
+```tsootr compile_fail E0220
+println(match 3 { 1 | 1 => "a", _ => "b" });
+```
+
+```tsootr compile_fail E0220
+println("a" is "a" | "\u{61}");
+```
+
+```tsootr compile_fail E0220
+println(3 is 5..1);
+```
+
+```tsootr compile_fail E0220
+println(5 is 5..5);
+```
+
+```tsootr
+fn size(b: UInt8) -> Str => match b { 0..=99 => "small", 100..=255 => "large" };
+fn known(b: UInt8) -> Str => match b { 0..=99 => "small", 100..=255 => "large", _ => "never" };
+println("{size(7)} {known(200)}");
+// Output: small large
 ```
 
 ### R0226 The first arm that matches runs `2f256a3a`
@@ -437,7 +460,7 @@ val x = match n { 0 => 1, _ => "a" };
 
 ## Patterns
 
-### R0230 What a pattern matches `56f5b110`
+### R0230 What a pattern matches `7c551153`
 
 ```tsootr
 struct Rgb(Int, Int, Int);
@@ -480,7 +503,28 @@ println(match 7 { 1.. => "a", _ => "b" });
 println(match 7 { ..9 => "a", _ => "b" });
 ```
 
-### R0231 A pattern names every field or ends with `..` `779ad188`
+```tsootr compile_fail E0002
+println([1, 2, 3] is [.., 2, ..]);
+```
+
+```tsootr compile_fail E0201
+enum Pay { Cash, Card(Str) }
+println(Pay.Cash is .Cash());
+```
+
+```tsootr compile_fail E0201
+enum Pay { Cash, Card(Str) }
+enum Coin { Cash, Paper }
+println(Pay.Cash is Coin.Cash);
+```
+
+```tsootr
+val xs = [true, false, true, true];
+println(match xs { [] | [_] | [true, false] | [_, true, ..] | [.., false, _] => "a", _ => "b" });
+// Output: b
+```
+
+### R0231 A pattern names every field or ends with `..` `916e2af2`
 
 ```tsootr compile_fail E0210
 struct P { x: Int, y: Int }
@@ -490,6 +534,21 @@ val P { x } = P { x: 1, y: 2 };
 ```tsootr compile_fail E0210
 enum E { A(Int, Int), B }
 println(E.B is A(_));
+```
+
+```tsootr compile_fail E0210
+struct P { x: Int, y: Int }
+val P { x, x: a, .. } = P { x: 1, y: 2 };
+```
+
+```tsootr compile_fail E0002
+struct P { x: Int, y: Int }
+val P { .., x } = P { x: 1, y: 2 };
+```
+
+```tsootr compile_fail E0002
+enum E { A(Int, Int), B }
+println(E.B is A(.., 1));
 ```
 
 ```tsootr
