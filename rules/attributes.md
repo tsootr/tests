@@ -4,7 +4,7 @@ The rules `R13xx`. How an entry is found, and what the word at its end is for, i
 
 ## `comptime`
 
-### R1301 `comptime e` is evaluated during compilation `67e6bfb6`
+### R1301 `comptime e` is evaluated during compilation `aef59429`
 
 ```tsootr
 val TABLE: List<Int> = squares(4);
@@ -19,6 +19,14 @@ test "names of the module, parameters and own names" {
 }
 ```
 
+```tsootr compile_fail E0207
+fn f() -> Int { comptime { return 1; } }
+```
+
+```tsootr compile_fail E0207
+fn f() -> () { loop { comptime { break; }; } }
+```
+
 ### R1302 What compile-time code can name `c276d7b5`
 
 ```tsootr compile_fail E0410
@@ -27,7 +35,7 @@ fn f(n: Int) -> Int => comptime n + 1;
 
 Shown by the tests of R1301.
 
-### R1303 Any function without capabilities can run during compilation `f62037fe`
+### R1303 Any function without capabilities can run during compilation `b7e11bac`
 
 ```tsootr
 fn pure(n: Int) -> Int => n * 7;
@@ -41,11 +49,27 @@ val LOUD = loud();
 fn main() -> () { println(LOUD); }
 ```
 
-### R1304 `comptime.embed_file` puts a file into the program `8aac7764`
+```tsootr compile_fail E1001
+comptime fn loud() -> Int with Stdio { 1 }
+```
+
+```tsootr compile_fail E1001
+fn f() -> Int => comptime { println("x"); 1 };
+```
+
+### R1304 `comptime.embed_file` puts a file into the program `2d80e973`
 
 ```tsootr compile_fail E1309
 val TEXT: Str = comptime.embed_file("no such file.txt");
 fn main() -> () { println(TEXT); }
+```
+
+```tsootr compile_fail E1309
+fn f(path: Str) -> Str => comptime.embed_file(path);
+```
+
+```tsootr compile_fail E0204
+fn main() -> () { val x: Str = comptime.embed_text("a.txt"); }
 ```
 
 Tested by `embed` in `bootstrap/crates/driver/tests/modules.rs`.
@@ -214,7 +238,7 @@ println(down(50));
 
 ## Reflection
 
-### R1316 The name of a type is a value of `Type` `140b85db`
+### R1316 The name of a type is a value of `Type` `1a9d71c8`
 
 ```tsootr
 struct User { id: Int }
@@ -226,6 +250,11 @@ println(comptime of_copy<User>());
 // Output:
 // [User Struct, Int Primitive, List<Str> Struct, Named Trait]
 // User Struct
+```
+
+```tsootr compile_fail E0201
+comptime fn name_of(t: Type) -> Str => t.name();
+fn main() -> () { println(comptime name_of(List)); }
 ```
 
 ### R1317 Types are values only during compilation `1bc375cc`
@@ -809,7 +838,7 @@ derive Values(ty: Type) -> Impl attrs { n: Int = 5 } { val name = "n"; val x = t
 
 ## Template literals
 
-### R1358 A tag before a text makes a template literal `ea28b8b9`
+### R1358 A tag before a text makes a template literal `f371c7de`
 
 ```tsootr
 import std/term;
@@ -819,6 +848,11 @@ println(term"a {1}".width());
 
 ```tsootr compile_fail E0124
 fn main() -> () { val x = nothing"x"; }
+```
+
+```tsootr compile_fail E0604
+struct Plain {}
+fn main() -> () { val x = Plain"x"; }
 ```
 
 ### R1359 The text of a template is checked during compilation `3f50b689`
