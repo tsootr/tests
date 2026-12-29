@@ -718,6 +718,13 @@ fn main() -> () { accepted(1); }
 
 ### R1350 A use of something deprecated is reported `045dcf06`
 
+```tsootr
+@deprecated("use `second`") fn first(n: Int) -> Int => n;
+fn second(n: Int) -> Int => n;
+println(first(1) + second(2));
+// Output: 3
+```
+
 Tested by `attributes_of_the_compiler` in `bootstrap/crates/types/tests/bodies.rs`.
 
 ### R1351 `@internal` stands only on something `pub` `d30ab80c`

@@ -188,6 +188,16 @@ test "deep recursion" {
 fn sum(n: Int) -> Int => if n == 0 { 0 } else { n + sum(n - 1) };
 ```
 
+```tsootr
+@tailrec
+fn all_even(n: Int, xs: List<Int>) -> Bool => n == xs.len() || xs[n] % 2 == 0 && all_even(n + 1, xs);
+
+test "the right side of `&&` and `||`" {
+    val xs: List<Int> = (0..100_000).map(fn(n) => n * 2).collect();
+    expect(all_even(0, xs));
+}
+```
+
 Shown by the tests of R0409.
 
 ### R0411 The variables are destroyed before the jump `1b46c4a8`

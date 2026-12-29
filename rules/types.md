@@ -334,7 +334,7 @@ test "numbers of variants" {
 enum WithData { A(Int) }
 ```
 
-### R0521 The number of a variant `d00f961c`
+### R0521 The number of a variant `8767bdd6`
 
 ```tsootr
 @repr(Int) enum Step { A, B, C = 7, D }
@@ -358,6 +358,10 @@ println("{Side.from_int(-2) is some(.Left)} {Side.from_int(3) is none}");
 ```tsootr compile_fail E0002
 val LIMIT: Int = 5;
 @repr(Int) enum Flags { A = LIMIT }
+```
+
+```tsootr compile_fail E0202
+@repr(Int) enum Last { A = 9223372036854775807, B }
 ```
 
 Shown by the tests of R0520.
