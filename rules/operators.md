@@ -130,6 +130,14 @@ println("{p} {q} {i.0} {o is some(_)} {f.0} {w.0 == 2s} {l.0} {s.0} {ids.0.len()
 // Output: a.txt a1.txt -4 true true true x 9 2 1
 ```
 
+```tsootr
+struct Mark(UInt8);
+impl From<UInt8> for Mark { fn from(own b: UInt8) -> Mark => Mark(b); }
+val m: Mark = b'a';
+println(m.0);
+// Output: 97
+```
+
 ### R2109 A literal becomes the type inside an `Option` `bdb74e2d`
 
 Shown by the tests of R2108.

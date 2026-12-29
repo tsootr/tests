@@ -632,13 +632,18 @@ println(app(fn(x) => x.len(), "abc"));
 ```
 
 ```tsootr
-fn app<A, B>(f: fn(A) -> B, x: A) -> B => f(x);
-println(app(fn(x: Str) => x.len(), "abc"));
+fn last<A, B>(f: fn(A) -> B, x: A) -> B => f(x);
+println(last(fn(x: Str) => x.len(), "abc"));
 // Output: 3
 ```
 
 ```tsootr compile_fail E0201
 val xs = [1, 2.5];
+```
+
+```tsootr compile_fail E0201
+val n = 1;
+_ = if true { [52] } else { n };
 ```
 
 ### R0134 Signatures and fields write their types `73136efa`

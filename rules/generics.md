@@ -246,6 +246,10 @@ fn both<T, U = Str>(t: T) -> () {}
 both<Int>(1);
 ```
 
+```tsootr compile_fail E0201
+val n = Int<Str>.MAX;
+```
+
 ### R2319 Only functions and types take type arguments `bb5a62ec`
 
 ```tsootr compile_fail E0201
@@ -406,6 +410,15 @@ type Of<T> = Shown<T>;
 fn f<T: Show>(x: Shown<T>, y: Of<Int>) -> Str => "{x.x}{y.x}";
 println(f(Shown { x: "a" }, Shown { x: 1 }));
 // Output: a1
+```
+
+```tsootr
+struct Cell2<T> { value: T }
+type Row<T> = Cell2<List<T>>;
+val a = Row { value: [1] };
+val b = Row<Str> { value: [] };
+println("{a.value} {b.value.len()}");
+// Output: [1] 0
 ```
 
 ### R2325 Each list of type arguments has its own copy `103604e4`
