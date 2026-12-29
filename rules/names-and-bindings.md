@@ -646,6 +646,20 @@ val n = 1;
 _ = if true { [52] } else { n };
 ```
 
+### R0153 A result that nothing uses can be `()` `7c48a4bd`
+
+```tsootr
+fn make<T: Default>() -> T => T.default();
+make();
+println("made");
+// Output: made
+```
+
+```tsootr compile_fail E0218
+fn none_of<T>() -> List<T> => [];
+none_of();
+```
+
 ### R0134 Signatures and fields write their types `73136efa`
 
 ```tsootr compile_fail E0002

@@ -503,7 +503,7 @@ println("{f(2) catch 0} {f(0) catch -1} {g(1)} {h(2, 3)}");
 // Output: 4 -1 2 6
 ```
 
-### R0429 The full form writes every type `ce8665b9`
+### R0429 The full form writes what the closure gives `e286f603`
 
 ```tsootr compile_fail E0702
 @derive(Error, Debug) @{ msg: "a" } struct A {}
@@ -518,7 +518,11 @@ val f = fn(n: Int) -> Int { "a" };
 val f = fn(n) -> Int { 1 };
 ```
 
-Shown by the tests of R0430.
+```tsootr
+fn apply(f: fn(Int) -> Int) -> Int => f(1);
+println(apply(fn(n) -> Int { n + 1 }));
+// Output: 2
+```
 
 ### R0430 The short form infers its types `b7f27ddf`
 
