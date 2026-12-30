@@ -653,8 +653,13 @@ fn f(own o: Option<D>) -> () {
 struct D(Str);
 fn take(own d: D) -> Str => d.0;
 fn f(own o: Option<D>) -> Str => match o { some(d) if d.0 == "a" => take(d), some(d) => "other {d.0}", none => "" };
+// A name with `mut` takes its part only when the guard is true.
+fn g(own o: Option<D>) -> Str => match o { some(mut d) if d.0 == "a" => { d.0 += "!"; take(d) }, some(d) => take(d), none => "" };
 println(f(some(D("a"))) + " " + f(some(D("b"))));
-// Output: a other b
+println(g(some(D("a"))) + " " + g(some(D("b"))));
+// Output:
+// a other b
+// a! b
 ```
 
 ## Parameters
