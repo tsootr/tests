@@ -252,6 +252,21 @@ fn take(own xs: List<Int>) -> Bool => true;
 contract a(xs: List<Int>) = take(xs);
 ```
 
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Bool => true;
+fn f(own xs: List<Int>) -> () requires take(xs) {}
+```
+
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Bool => true;
+struct S { xs: List<Int>, invariant take(xs), }
+```
+
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Bool => true;
+fn f() -> List<Int> ensures take(result) { [1] }
+```
+
 ### R1714 A contract doesn't call itself `1176995a`
 
 ```tsootr compile_fail E1703

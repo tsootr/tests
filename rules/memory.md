@@ -372,6 +372,15 @@ println(xs.len());
 
 Shown by the tests of R0313.
 
+```tsootr compile_fail E0302
+capability trait Log { fn log(self, line: Str) -> (); }
+struct Lines { name: Str, lines: List<Str> }
+impl Log for Lines { fn log(self, line: Str) -> () {} }
+val l = Lines { name: "b", lines: [] };
+using Log = Lines { name: "c", ..l } { Log.log("d"); }
+println(l.lines.len());
+```
+
 ### R0323 A value that can't be copied is moved by its first owner `2241f26a`
 
 ```tsootr compile_fail E0301
@@ -380,6 +389,38 @@ fn take(own d: D) -> () {}
 val d = D("a");
 take(d);
 println(d.0);
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+val d = D("a");
+defer println(d.0);
+take(d);
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+fn f(own d: D, c: Bool) -> () {
+    defer { take(d); }
+    if c { take(d); }
+}
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+fn main() -> () {
+    fn inner(own d: D) -> Int { take(d); d.0.len() }
+    println(inner(D("a")));
+}
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+val n = comptime { val d = D("a"); take(d); d.0.len() };
 ```
 
 ### R0324 In a loop, the next pass comes later `7f66a716`
@@ -829,6 +870,31 @@ println(f());
 // Output:
 // a true a
 // 1
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+fn maybe(d: Option<D>) -> () {}
+val d = D("a");
+maybe(some(d));
+take(d);
+```
+
+```tsootr compile_fail E0301
+struct D(Str);
+fn take(own d: D) -> () {}
+fn keep(own d: Option<D>) -> () {}
+val d = D("a");
+keep(d);
+take(d);
+```
+
+```tsootr compile_fail E0310
+struct D(Str);
+fn both(a: Option<D>, mut b: D) -> () { b.0 = "b"; }
+mut d = D("a");
+both(d, &d);
 ```
 
 ## Borrows
@@ -2231,6 +2297,20 @@ fn main() -> () { { defer println("inner"); println("a"); } println("b"); }
 // Output:
 // a
 // inner
+// b
+```
+
+```tsootr
+struct D(Str);
+fn f(own a: D, own b: D) -> () with Stdio {
+    defer println(a.0);
+    val old = a;
+    a = b;
+    println(old.0);
+}
+fn main() -> () { f(D("a"), D("b")); }
+// Output:
+// a
 // b
 ```
 
