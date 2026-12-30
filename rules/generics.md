@@ -102,11 +102,24 @@ println("{m.weigh() + 1} {label(m)}!");
 // Output: 5 4!
 ```
 
-### R2308 Two bounds with the same associated type are ambiguous `15cc1f07`
+### R2308 Two bounds with the same associated type are ambiguous `d309c29f`
 
 ```tsootr compile_fail E0601
 trait Join<R = Self> { type Out = Self; fn join(self, other: R) -> Self.Out; }
 fn g<T: Join + Join<Int>>(t: T) -> () { _ = t.join(4); }
+```
+
+```tsootr
+fn both<T: Add + Sub>(a: T, b: T) -> () {
+    val sum = a + b;
+    val rest = a - b;
+}
+both(1, 2);
+```
+
+```tsootr
+fn twice<T: Add<Output = T> + Sub>(a: T) -> T => a + a;
+assert(twice(2) == 4);
 ```
 
 ### R2309 `Money.Out` needs one answer `a32885ae`
