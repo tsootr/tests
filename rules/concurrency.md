@@ -259,6 +259,23 @@ scope { spawn { _ = take(zs); }; }
 println(zs);
 ```
 
+```tsootr
+struct F { n: Int }
+fn use_up(own f: F) -> Int => f.n;
+val f = F { n: 1 }; val g = F { n: 2 };
+scope { spawn { val inner = scope { spawn { use_up(f) }.join() }; println(inner); }; }
+scope { spawn use_up(g); }
+// Output: 1
+```
+
+```tsootr compile_fail E0303
+struct F { n: Int }
+fn take(own f: F) -> Int => f.n;
+val fs = [F { n: 1 }];
+scope { spawn take(fs[0]); }
+println(fs.len());
+```
+
 ### R0918 A task borrows no variable of its scope `9611620e`
 
 ```tsootr
@@ -300,6 +317,10 @@ fn start(s: Spawner, xs: List<Int>) -> () with Stdio { s.spawn { println("{xs.le
 scope { mut n = 1; spawn { n += 1; }; }
 ```
 
+```tsootr compile_fail E0305
+scope { val s = 1; for i in 0..2 { mut n = s; spawn { scope { spawn { n += 1; }; } }; } }
+```
+
 ### R0922 Only the tasks of a scope use its `Task` and `Spawner` `49bd9c89`
 
 ```tsootr
@@ -337,6 +358,34 @@ scope { spawn { _ = xs.len(); }; spawn { xs.push(1); }; }
 ```tsootr compile_fail E0901
 mut n = 0;
 scope { spawn { n += 1; }; spawn { println(n); }; }
+```
+
+```tsootr
+mut ns = [[1], [2]];
+match &ns {
+    [mut a, mut b] => scope { spawn { a.push(3); }; spawn { b.push(4); }; },
+    _ => {}
+}
+println(ns);
+// Output: [[1, 3], [2, 4]]
+```
+
+```tsootr compile_fail E0901
+mut ns = [[1], [2]];
+match &ns {
+    [mut a, ..] => scope { spawn { a.push(3); }; spawn { a.push(4); }; },
+    _ => {}
+}
+```
+
+```tsootr compile_fail E0901
+mut n = 0;
+_ = race { spawn { n += 1; 1 }; spawn { n } };
+```
+
+```tsootr compile_fail E0901
+mut xs = [0];
+scope { spawn { xs.push(1); }; scope { spawn { _ = xs.len(); }; } }
 ```
 
 ### R0924 What a task borrows, the scope doesn't change `7f770971`
@@ -578,6 +627,26 @@ println("{r.is_err()} {n.load()}");
 // true 0
 ```
 
+```tsootr
+@derive(Error, Debug) @{ msg: "a" } struct Early {}
+fn stops() -> Int fails Early => fail Early {};
+struct F { n: Int }
+fn grow(mut f: F) -> () { f.n += 1; }
+mut f = F { n: 1 };
+scope {
+    errdefer println("cancelled");
+    val n = (0..3).filter(fn(i) => i < f.n).count();
+    println(n);
+    spawn { _ = try stops(); };
+    sleep(10s);
+} catch { _ => grow(&f) };
+println(f.n);
+// Output:
+// 1
+// cancelled
+// 2
+```
+
 ### R0939 A failed task cleans up first `9ba5a942`
 
 ```tsootr
@@ -628,6 +697,26 @@ println(match r { ok(_) => "fine", err(p) => p.message });
 // e1 1
 // caught e2
 // why
+```
+
+```tsootr
+struct D(Str);
+impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
+@derive(Error, Debug) @{ msg: "bad" } struct Bad {}
+fn late() -> () fails Bad with Clock { sleep(10ms); fail Bad {}; }
+fn at_end() -> D fails Bad with Stdio, Clock { scope { spawn late(); D("a") } }
+fn early() -> D fails Bad with Stdio, Clock { scope { spawn late(); return D("b"); } }
+fn in_loop() -> D fails Bad with Stdio, Clock { loop { scope { spawn late(); break D("c"); } } }
+fn main() -> () with Stdio, Clock {
+    for f in [at_end, early, in_loop] { println("{Result.of(f).is_ok()}"); }
+}
+// Output:
+// drop a
+// false
+// drop b
+// false
+// drop c
+// false
 ```
 
 ### R0941 A task of a `Spawner` deals with its errors itself `6b09046f`
@@ -812,6 +901,14 @@ println(f());
 
 Shown by the tests of R0950.
 
+```tsootr compile_fail E0301
+struct F { n: Int }
+fn take(own f: F) -> Int => f.n;
+val f = F { n: 1 };
+_ = timeout(1s) { take(f) } catch 0;
+println(f.n);
+```
+
 ### R0952 `timeout` requires `Clock` `830ab7d4`
 
 ```tsootr compile_fail E1001
@@ -839,6 +936,12 @@ fn late(n: Int, d: Duration) -> Int fails A with Clock { sleep(d); if n < 0 { fa
 fn f(a: Int, b: Int) -> Int fails A with Clock => try race { spawn late(a, 1ms); spawn late(b, 100ms) };
 println("{f(1, 2) catch 0} {f(-1, 2) catch 0} {f(-1, -2) catch { e => e.n * 10 }}");
 // Output: 1 2 -10
+```
+
+```tsootr
+race { spawn { 1 }; spawn { sleep(10s); 2 } };
+println("done");
+// Output: done
 ```
 
 ### R0955 A `race` contains only `spawn` `0cf1edd7`
@@ -1045,6 +1148,13 @@ select {
 // drop1 
 ```
 
+```tsootr compile_fail E0301
+struct F { n: Int }
+val (tx, rx) = channel<F>(capacity: 1);
+val f = F { n: 1 };
+select { _ = tx.send(f) catch {} => {}, default => println(f.n) }
+```
+
 ### R0977 The pattern in an arm of `select` always matches `6dfa4c51`
 
 ```tsootr compile_fail E0208
@@ -1115,6 +1225,11 @@ parallel for i in 0..4 { n += i; }
 ```tsootr compile_fail E0901
 mut out = [0; 4];
 parallel for i in 0..4 { out[0] = i; }
+```
+
+```tsootr compile_fail E0901
+mut out = [0; 4];
+parallel for x in [1, 2] { out[x] = 1; }
 ```
 
 ### R0972 A loop that changes `out[i]` uses `out` for nothing else `53eb90f2`
