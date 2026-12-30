@@ -691,6 +691,21 @@ mut xs = [1];
 both(&xs, fn() { xs.push(1); });
 ```
 
+```tsootr compile_fail E0310
+fn two(f: fn() -> (), g: fn() -> ()) -> () { f(); g(); }
+mut n = 0;
+two(fn() { n += 1; }, fn() { _ = n; });
+```
+
+```tsootr
+fn run(f: fn() -> ()) -> () { f(); }
+fn take(own xs: List<Int>) -> Int => xs.len();
+mut xs = [1];
+run(fn() { run(fn() { xs.push(2); }); });
+println(take(xs));
+// Output: 2
+```
+
 ### R0439 A closure that doesn't escape can change variables `85f0510c`
 
 ```tsootr
@@ -765,6 +780,19 @@ println(f());
 ```tsootr compile_fail E0124
 val a = 1; val b = 2;
 val f = fn[a]() => a + b;
+```
+
+```tsootr compile_fail E0302
+val xs = [1];
+val f = fn[xs]() => xs.len();
+println(f() + xs.len());
+```
+
+```tsootr
+val xs = [1];
+val f = fn[xs = xs.copy()]() => xs.len();
+println(f() + xs.len());
+// Output: 2
 ```
 
 ### R0443 A capture list has each name once `80220db3`
