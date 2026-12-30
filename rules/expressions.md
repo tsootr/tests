@@ -775,6 +775,32 @@ println(all);
 // Output: a b [[1], [2]]
 ```
 
+### R0278 `for x in it` takes an iterator `8a64bc7f`
+
+```tsootr
+val r = 1..=3;
+for n in r.copy() { print("{n} "); }
+for n in r { print("{n} "); }
+println("");
+// Output: 1 2 3 1 2 3 
+```
+
+```tsootr compile_fail E0302
+val r = 0..3;
+for n in r { println(n); }
+println(r.start);
+```
+
+```tsootr compile_fail E0301
+val it = [1, 2].iter();
+for n in it { println(n); }
+for n in it { println(n); }
+```
+
+```tsootr compile_fail E0303
+fn sum(r: Range<Int>) -> Int { mut s = 0; for n in r { s += n; } s }
+```
+
 ### R0246 `for mut` over another value has a variable `8a725257`
 
 ```tsootr
