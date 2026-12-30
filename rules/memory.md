@@ -1052,6 +1052,15 @@ struct A { m: Map<Int, Int> }
 impl A { subscript(self, i: Int) -> Option<Int> { yield self.m[i]; } }
 ```
 
+```tsootr compile_fail E0212
+struct N { n: Int }
+struct A { n: Int }
+impl A {
+    subscript(self, lent: N) -> N { yield lent; }
+    subscript(self, i: Int, j: Int) -> Int { val mine = N { n: i }; yield self[mine].n; }
+}
+```
+
 ### R0361 A name of a pattern stands for the part that it names `ccdf3e6c`
 
 ```tsootr

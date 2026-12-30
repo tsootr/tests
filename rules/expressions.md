@@ -1076,6 +1076,7 @@ val tasks = [empty; 3];
 ### R0270 An index outside a collection panics `370a08d5`
 
 ```tsootr
+struct P { name: Str }
 fn at(i: Int) -> Int { val xs = [1, 2, 3]; xs[i] }
 fn arr(i: Int) -> Int { val xs: [Int; 2] = [1, 2]; xs[i] }
 fn byte(i: Int) -> Int { val b = "ab".to_bytes(); Int(b[i]) }
@@ -1086,6 +1087,7 @@ test "indices outside" {
     expect_panics(fn() { _ = at(-1); }, "index");
     expect_panics(fn() { _ = arr(2); }, "index");
     expect_panics(fn() { _ = byte(2); }, "index");
+    expect_panics(fn() { val names = [P { name: "a" }]; names[1].name; }, "index");
 }
 // Output: 3 2 97 1 true
 ```
