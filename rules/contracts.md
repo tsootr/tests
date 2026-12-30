@@ -262,11 +262,6 @@ fn take(own xs: List<Int>) -> Bool => true;
 struct S { xs: List<Int>, invariant take(xs), }
 ```
 
-```tsootr compile_fail E0303
-fn take(own xs: List<Int>) -> Bool => true;
-fn f() -> List<Int> ensures take(result) { [1] }
-```
-
 ### R1714 A contract doesn't call itself `1176995a`
 
 ```tsootr compile_fail E1703
@@ -347,15 +342,20 @@ test "contracts" {
 }
 ```
 
-### R1719 `result` is the value that the function returned `3fac8fca`
+### R1719 `result` is the value that the function returned `2033b0b7`
 
 ```tsootr compile_fail E0124
 fn f(n: Int) -> Int requires result > 0 => n;
 ```
 
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Bool => true;
+fn f() -> List<Int> ensures take(result) { [1] }
+```
+
 Shown by the tests of R1720.
 
-### R1720 `old(e)` is the value from the start of the function `f8a28bd6`
+### R1720 `old(e)` is the value from the start of the function `997112ac`
 
 ```tsootr
 struct Bag { items: List<Int> }
@@ -381,6 +381,11 @@ fn f(n: Int) -> Int requires old(n) > 0 => n;
 
 ```tsootr compile_fail E0203
 fn f(n: Int) -> Int ensures old() == result => n;
+```
+
+```tsootr compile_fail E0303
+fn take(own xs: List<Int>) -> Bool => true;
+fn f(xs: List<Int>) -> () ensures take(old(xs.copy())) {}
 ```
 
 ### R1721 `old(e)` uses only parameters `e3651a74`
