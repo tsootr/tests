@@ -408,7 +408,7 @@ val xs = [1];
 for _ in 0..2 { take(xs); }
 ```
 
-### R0325 A value moved in one branch is moved after it `7f91a7ac`
+### R0325 A value moved in one branch is moved after it `c70c20e4`
 
 ```tsootr compile_fail E0301
 struct D(Str);
@@ -433,6 +433,26 @@ struct D(Str);
 fn take(own d: D) -> () {}
 fn f(own d: D, c: Bool) -> () { if c { take(d); } else { take(d); } }
 f(D("a"), true);
+```
+
+```tsootr
+struct D(Str);
+impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
+fn take(own d: D) -> () with Stdio { println("take"); }
+fn f(own d: D, c: Bool) -> () with Stdio {
+    if c { take(d); }
+    println("after the `if`");
+}
+fn main() -> () {
+    f(D("a"), true);
+    f(D("b"), false);
+}
+// Output:
+// take
+// drop a
+// after the `if`
+// after the `if`
+// drop b
 ```
 
 ### R0326 Only an owner can give a value away `77b8535e`
