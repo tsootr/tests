@@ -1290,12 +1290,30 @@ println("{p.a} {p.b}");
 // Output: 2 1
 ```
 
-### R0374 Two elements of a collection count as the same value `6a9334b7`
+### R0374 Two elements of a collection count as the same value `3925b2f8`
 
 ```tsootr compile_fail E0311
 fn both(mut a: Int, mut b: Int) -> () {}
 mut xs = [1, 2];
 both(&xs[0], &xs[1]);
+```
+
+```tsootr
+fn swap_names(mut a: Str, mut b: Str) -> () { val old = a; a = b; b = old; }
+mut xs = ["one", "two", "three"];
+match &xs { [mut first, .., mut last] => { swap_names(&first, &last); first += "!"; last += "?"; } _ => {} }
+println(xs);
+// Output: [three!, two, one?]
+```
+
+```tsootr compile_fail E0310
+mut xs = [["a"], ["b"]];
+match &xs { [mut a, mut b] => { xs[0].push("c"); a.push("d"); b.push("e"); } _ => {} }
+```
+
+```tsootr compile_fail E0310
+mut xs = [["a"], ["b"]];
+match &xs { [all @ [mut a, ..], ..] => { a = "c"; println(all); a = "d"; } _ => {} }
 ```
 
 ### R0375 Exclusivity is checked within one function `4960fc0a`
