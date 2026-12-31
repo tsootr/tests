@@ -744,6 +744,9 @@ val _x = 1;
 val _x = 2;
 if true { val _x = 3; println(_x); }
 println(_x);
+// Output:
+// 3
+// 2
 ```
 
 ### R0137 Blocks beside each other can use the same name `332de065`
