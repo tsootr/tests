@@ -695,7 +695,7 @@ val b = 1;
 val b = b + 1;
 ```
 
-### R0136 A visible name of the function can't be declared again `b3ae600f`
+### R0136 A visible name of the function can't be declared again `5a66a19a`
 
 ```tsootr compile_fail E0123
 val x = 1;
@@ -737,6 +737,13 @@ println(some((1, 2)) is some((a, a)));
 
 ```tsootr compile_fail E0123
 val both = (1, 2) is (a, a) && a == 1;
+```
+
+```tsootr
+val _x = 1;
+val _x = 2;
+if true { val _x = 3; println(_x); }
+println(_x);
 ```
 
 ### R0137 Blocks beside each other can use the same name `332de065`
