@@ -100,9 +100,9 @@ Tested by `check_takes_files_and_workspaces` in `bootstrap/crates/driver/tests/c
 
 Tested by `arguments_environment_and_exit` in `bootstrap/crates/driver/tests/cli.rs`.
 
-### R2924 `tsootr run` and a built program do the same `370d491e`
+### R2924 `tsootr run` and a built program do the same `fdf87133`
 
-Tested by `both_ways_are_compared` in `bootstrap/crates/testrun/tests/docs.rs`.
+Tested by `both_ways_are_compared` in `bootstrap/crates/testrun/tests/docs.rs`, and in `lang` by `tools/compare`, which builds each program.
 
 ### R2925 `--contracts` chooses the contracts that are checked `2445a636`
 
