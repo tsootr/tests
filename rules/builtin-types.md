@@ -91,9 +91,9 @@ test "they panic" {
 // Output: 2
 ```
 
-### R2210 A release build warns about `todo` `59018494`
+### R2210 A release build warns about `todo` `0e9dc16f`
 
-Planned.
+Tested by `release_builds` in `bootstrap/crates/driver/tests/cli.rs`.
 
 ### R2211 `assert` panics when its condition is false `9894ccdc`
 
