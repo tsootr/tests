@@ -4,7 +4,7 @@ The rules `R29xx`. How an entry is found, and what the word at its end is for, i
 
 ## `tsootr.toml`
 
-### R2901 The sections of `tsootr.toml` `1199ab64`
+### R2901 The sections of `tsootr.toml` `053f5de9`
 
 Tested by `manifest_errors` in `bootstrap/crates/resolve/tests/packages.rs`, `field_types` in `bootstrap/crates/resolve/tests/packages.rs`, `workspace_without_a_package` in `bootstrap/crates/driver/tests/cli.rs`.
 
