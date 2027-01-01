@@ -1196,7 +1196,7 @@ struct A { xs: List<List<Int>>, reads: Int }
 impl A { subscript(mut self, i: Int) -> List<Int> { yield self.xs[i]; self.xs.push([i]); } }
 fn sum(a: List<Int>, b: List<Int>) -> Int => a[0] + b[0];
 mut a = A { xs: [[1], [2]], reads: 0 };
-println(sum(a.xs[0], a[1]));
+println(sum(a[0], a[1]));
 ```
 
 ### R0363 A `subscript` lends no right that it doesn't have `4357b4de`
