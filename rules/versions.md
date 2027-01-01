@@ -36,11 +36,11 @@ Not testable: it is a definition.
 
 Tested by `frozen_programs` in `bootstrap/crates/driver/tests/frozen.rs`.
 
-### R3008 The core is broken only for a mistake in the language `7c98036c`
+### R3008 The core is broken only for a mistake in the language `2508ddf6`
 
 Not testable: it says how a decision is made.
 
-### R3009 A new keyword or prelude name needs an edition `4e86b2c0`
+### R3009 A new keyword or prelude name needs an edition `53935e84`
 
 Not testable: it is a promise about later versions.
 
