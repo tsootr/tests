@@ -8,7 +8,7 @@
 /// The number of an entry of a `Table<T, N>`. An `Id<Task>` can't be used for a
 /// table of pages.
 @derive(Plain)
-export(package) struct Id<T> { at: Int, age: Int }
+export opaque struct Id<T> { at: Int, age: Int }
 
 // A derive would ask for a `T` that can be compared and shown.
 impl<T> Eq for Id<T> {
@@ -19,7 +19,7 @@ impl<T> Debug for Id<T> {
 }
 
 /// Up to `N` values.
-export(package) struct Table<T, comptime N: Int> {
+export opaque struct Table<T, comptime N: Int> {
     places: [Option<T>; N],
     /// How many entries each place had before. No other entry gets the same `Id`.
     ages: [Int; N],
@@ -92,7 +92,7 @@ impl<T, comptime N: Int> Table<T, N> {
     @no_alloc
     fn after(self, id: Id<T>) -> Option<Id<T>> => self.used_from(id.at + 1);
 
-    fn used_from(self, start: Int) -> Option<Id<T>> {
+    helper fn used_from(self, start: Int) -> Option<Id<T>> {
         for at in start..N {
             if self.places[at].is_some() { return some(Id { at, age: self.ages[at] }); }
         }
@@ -106,7 +106,7 @@ impl<T, comptime N: Int> Table<T, N> {
 ///
 /// An entry is in a queue at most once. An entry that leaves the table has to
 /// leave its queue first: `has` and `take` still name it.
-export(package) struct Queue<T, comptime N: Int> {
+export opaque struct Queue<T, comptime N: Int> {
     ids: [Option<Id<T>>; N],
     /// The places before and behind each one, or -1.
     before: [Int; N],
