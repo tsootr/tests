@@ -1156,13 +1156,47 @@ println(a.o);
 // Output: some([9, 2])
 ```
 
-### R0362 What a `subscript` lends can change when its base can `e4d3e622`
+### R0362 What a `subscript` lends can change when its base can `e7522d34`
 
 ```tsootr compile_fail E0120
 struct A { n: Int }
 impl A { subscript(self, i: Int) -> Int { yield self.n; } }
 val a = A { n: 1 };
 a[0] = 2;
+```
+
+Reading with `mut self` needs a value that can change too.
+
+```tsootr
+struct A { xs: List<Int>, reads: Int }
+impl A { subscript(mut self, i: Int) -> Int { yield self.xs[i]; self.reads += 1; } }
+mut a = A { xs: [1, 2], reads: 0 };
+println(a[0] + a[1]);
+println(a.reads);
+// Output:
+// 3
+// 2
+```
+
+```tsootr compile_fail E0120
+struct A { xs: List<Int>, reads: Int }
+impl A { subscript(mut self, i: Int) -> Int { yield self.xs[i]; self.reads += 1; } }
+val a = A { xs: [1, 2], reads: 0 };
+println(a[0]);
+```
+
+```tsootr compile_fail E0120
+struct A { xs: List<Int>, reads: Int }
+impl A { subscript(mut self, i: Int) -> Int { yield self.xs[i]; self.reads += 1; } }
+fn first(a: A) -> Int => a[0];
+```
+
+```tsootr compile_fail E0310
+struct A { xs: List<List<Int>>, reads: Int }
+impl A { subscript(mut self, i: Int) -> List<Int> { yield self.xs[i]; self.xs.push([i]); } }
+fn sum(a: List<Int>, b: List<Int>) -> Int => a[0] + b[0];
+mut a = A { xs: [[1], [2]], reads: 0 };
+println(sum(a.xs[0], a[1]));
 ```
 
 ### R0363 A `subscript` lends no right that it doesn't have `4357b4de`
