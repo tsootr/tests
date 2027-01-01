@@ -4,10 +4,10 @@ import ~/store.{Note, NoteError, NoteStore};
 
 /// What a client sends to add a note.
 @derive(Data)
-pub struct NewNote { pub text: Str }
+export(package) struct NewNote { text: Str }
 
 /// Everything that the service answers.
-pub fn routes() -> Router with NoteStore => Router.new()
+export(package) fn routes() -> Router with NoteStore => Router.new()
     .get("/notes", list_notes)
     .post("/notes", add_note)
     .get("/notes/:id", get_note)

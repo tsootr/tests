@@ -1,5 +1,5 @@
 @derive(Plain, Eq, Debug)
-pub enum Method { Get, Post, Patch, Delete }
+export(package) enum Method { Get, Post, Patch, Delete }
 
 impl Method {
     fn parse(s: Str) -> Option<Method> => match s {
@@ -13,20 +13,18 @@ impl Method {
 
 /// A request, such as `PATCH /tasks/3?state=done`.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Request { method: Method, path: List<Str>, query: Map<Str, Str> }
+export(package) struct Request { method: Method, path: List<Str>, query: Map<Str, Str> }
 
 /// An answer: a status and lines of text.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Response { status: Int, body: Str }
+export(package) struct Response { status: Int, body: Str }
 
 impl Show for Response {
     fn show(self) -> Str => "{self.status} {self.body}";
 }
 
 @derive(Error, Copy, Eq, Debug)
-pub enum RequestError {
+export(package) enum RequestError {
     @{ msg: "`{line}` isn't a request" }
     Malformed(line: Str),
     @{ msg: "nothing at {path}" }
@@ -36,7 +34,7 @@ pub enum RequestError {
 }
 
 impl Request {
-    pub fn parse(line: Str) -> Request fails RequestError {
+    fn parse(line: Str) -> Request fails RequestError {
         guard line.split_once(" ") is some((word, target)) else { fail .Malformed(line: line); }
         val method = Method.parse(word) ?? fail .Malformed(line: line);
         val (path, query) = target.split_once("?") ?? (target, "");
@@ -50,7 +48,7 @@ impl Request {
     }
 
     /// The value of a parameter, read as a `T`.
-    pub fn value<T: Parse>(self, name: Str) -> Option<T> fails RequestError {
+    fn value<T: Parse>(self, name: Str) -> Option<T> fails RequestError {
         val text = try self.query[name];
         text.parse<T>() catch { _ => fail .BadValue(name: name, text: text) }
     }

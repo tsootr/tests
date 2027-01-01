@@ -9,7 +9,7 @@ import ~/report.{Summary};
 /// logstat: summaries of the access logs of a Tsootr web service.
 @derive(Cli, Eq, Debug)
 @cli(version: "0.1.0")
-pub enum Command {
+export(package) enum Command {
     /// Requests, errors and response times.
     Summary(Input),
     /// The paths with the most requests.
@@ -20,7 +20,7 @@ pub enum Command {
 
 /// The options every command takes.
 @derive(Cli, Eq, Debug)
-pub struct Input {
+export(package) struct Input {
     /// Log files to read; standard input when none is given.
     @cli(positional) files: List<Path> = [],
     /// Only requests whose path starts with this.
@@ -30,24 +30,24 @@ pub struct Input {
 }
 
 @derive(Eq, Debug)
-pub enum Format { Table, Json }
+export(package) enum Format { Table, Json }
 
 @derive(Cli, Eq, Debug)
-pub struct TopArgs {
+export(package) struct TopArgs {
     @cli(flatten) input: Input,
     /// How many paths to show.
     @cli(short: 'n') limit: Int = 10,
 }
 
 @derive(Cli, Eq, Debug)
-pub struct CheckArgs {
+export(package) struct CheckArgs {
     @cli(flatten) input: Input,
     /// The largest share of failed (5xx) requests accepted, in percent.
     max_errors: Float = 1.0,
 }
 
 @derive(Error, Eq, Debug)
-pub enum ReportError {
+export(package) enum ReportError {
     @{ msg: "no requests found in the input" }
     NoRequests,
 
@@ -61,7 +61,7 @@ fn main() -> () fails Error {
 
 /// Runs one command. `main` only parses the command line, so tests can
 /// call `run` with the capabilities they choose.
-pub fn run(cmd: Command) -> () fails Error with Fs, Stdio {
+export(package) fn run(cmd: Command) -> () fails Error with Fs, Stdio {
     match cmd {
         .Summary(input) => {
             val reqs = try load(input);
@@ -100,7 +100,7 @@ fn summarize(reqs: Requests) -> Summary fails ReportError {
 }
 
 /// The summary, or an error when more than `max_errors` percent of the requests failed.
-pub fn check(reqs: Requests, max_errors: Float) -> Summary fails ReportError {
+export(package) fn check(reqs: Requests, max_errors: Float) -> Summary fails ReportError {
     val summary = try summarize(reqs);
     guard summary.error_rate() <= max_errors else {
         fail .TooManyErrors(rate: summary.error_rate(), max: max_errors);

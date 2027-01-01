@@ -2,7 +2,7 @@ import ~/store.{StoreError};
 
 /// Answers one kind of request. The parts of the path that a route leaves
 /// open are in `args`.
-pub type Handler = fn(Request, List<Str>) -> Response fails RequestError, StoreError;
+export(package) type Handler = fn(Request, List<Str>) -> Response fails RequestError, StoreError;
 
 struct Route {
     method: Method,
@@ -12,13 +12,13 @@ struct Route {
 }
 
 /// Finds the handler of a request.
-pub struct Router { routes: List<Route> }
+export(package) struct Router { routes: List<Route> }
 
 impl Router {
-    pub fn new() -> Router => Router { routes: [] };
+    fn new() -> Router => Router { routes: [] };
 
     /// The router with one more route.
-    pub fn on(own self, method: Method, path: Str, own handler: Handler) -> Router {
+    fn on(own self, method: Method, path: Str, own handler: Handler) -> Router {
         self.routes.push(Route {
             method,
             path: path.split("/").filter(fn(p) => !p.is_empty()),
@@ -27,7 +27,7 @@ impl Router {
         self
     }
 
-    pub fn answer(self, req: Request) -> Response fails RequestError, StoreError {
+    fn answer(self, req: Request) -> Response fails RequestError, StoreError {
         for route in self.routes {
             if route.method != req.method { continue; }
             if route.matches(req.path) is some(args) { return try route.handler(req, args); }

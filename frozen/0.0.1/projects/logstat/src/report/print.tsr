@@ -1,7 +1,7 @@
 import std/term;
 import std/term.{Table};
 
-pub fn print_summary(s: Summary, skipped: Int) -> () with Stdio {
+export(package) fn print_summary(s: Summary, skipped: Int) -> () with Stdio {
     val errors = "{s.errors} ({s.error_rate():.1} %)";
     term.println(term"requests  {s.requests}");
     term.println(term"errors    {if s.errors == 0 { errors.green() } else { errors.red() }}");
@@ -12,7 +12,7 @@ pub fn print_summary(s: Summary, skipped: Int) -> () with Stdio {
     }
 }
 
-pub fn print_top(rows: List<PathStats>) -> () with Stdio {
+export(package) fn print_top(rows: List<PathStats>) -> () with Stdio {
     mut t = Table.new(["Path", "Requests", "Errors", "p95 ms"])
         .align(1, .Right).align(2, .Right).align(3, .Right)
         .max_width(0, 60);

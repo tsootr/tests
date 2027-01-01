@@ -1,20 +1,20 @@
-pub val WIDTH = 64;
-pub val HEIGHT = 32;
+export(package) val WIDTH = 64;
+export(package) val HEIGHT = 32;
 
 /// The picture: 64 columns and 32 rows of points that are on or off. A row is
 /// one number, and its highest bit is the point on the left.
 @derive(Copy, Eq, Debug)
-pub struct Screen { rows: [UInt64; HEIGHT] }
+export(package) struct Screen { rows: [UInt64; HEIGHT] }
 
 impl Screen {
-    pub fn new() -> Screen => Screen { rows: [0; HEIGHT] };
+    fn new() -> Screen => Screen { rows: [0; HEIGHT] };
 
-    pub fn is_on(self, x: Int, y: Int) -> Bool => self.rows[y] << x >> WIDTH - 1 == 1;
+    fn is_on(self, x: Int, y: Int) -> Bool => self.rows[y] << x >> WIDTH - 1 == 1;
 
     /// Changes the points that are set in `sprite`, 8 in a row. Gives whether
     /// one of them was on before. The place wraps around the edges, but what
     /// sticks out of the screen there is cut off.
-    pub fn draw(mut self, x: Int, y: Int, sprite: List<Byte>) -> Bool {
+    fn draw(mut self, x: Int, y: Int, sprite: List<Byte>) -> Bool {
         val (left, top) = (x % WIDTH, y % HEIGHT);
         mut hit = false;
         for (i, line) in sprite.enumerate() {

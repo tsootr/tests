@@ -1,7 +1,7 @@
 import ~/store.{Changes, State, StoreError, Task, TaskId, TaskStore};
 
 /// Every route of the service.
-pub fn routes() -> Router with TaskStore {
+export(package) fn routes() -> Router with TaskStore {
     Router.new()
         .on(.Get, "/tasks", list)
         .on(.Post, "/tasks", create)
@@ -14,7 +14,7 @@ pub fn routes() -> Router with TaskStore {
 }
 
 /// Answers a line of text. Every failure becomes a response.
-pub fn handle(router: Router, line: Str) -> Response {
+export(package) fn handle(router: Router, line: Str) -> Response {
     respond(router, line) catch {
         e @ .NoRoute(..) => Response { status: 404, body: "{e}" },
         e @ .NotFound(..) => Response { status: 404, body: "{e}" },

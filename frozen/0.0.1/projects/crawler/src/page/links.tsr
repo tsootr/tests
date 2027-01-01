@@ -1,8 +1,8 @@
 /// The links of a page, found one at a time.
-pub struct Links { text: Str, at: Int }
+export(package) struct Links { text: Str, at: Int }
 
 impl Links {
-    pub fn of(html: Str) -> Links => Links { text: html, at: 0 };
+    fn of(html: Str) -> Links => Links { text: html, at: 0 };
 
     /// The text up to `end`, which is skipped.
     fn until(mut self, end: Str) -> Option<Str> {
@@ -23,7 +23,7 @@ impl Iterator for Links {
 }
 
 /// What stands between `<title>` and `</title>`.
-pub fn title(html: Str) -> Option<Str> {
+export(package) fn title(html: Str) -> Option<Str> {
     mut text = Links.of(html);
     try text.until("<title>");
     text.until("</title>")

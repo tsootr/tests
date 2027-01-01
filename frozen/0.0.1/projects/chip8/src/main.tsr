@@ -10,7 +10,7 @@ import ~/program;
 /// chip8: runs programs for CHIP-8, a very small machine from 1977.
 @derive(Cli, Eq, Debug)
 @cli(version: "0.1.0")
-pub enum Command {
+export(package) enum Command {
     /// Runs a program and draws its pictures in the terminal.
     Run(RunArgs),
     /// Shows the instructions of a program.
@@ -18,7 +18,7 @@ pub enum Command {
 }
 
 @derive(Cli, Eq, Debug)
-pub struct RunArgs {
+export(package) struct RunArgs {
     /// The program: a .ch8 file, or a .hex file with commented code.
     @cli(positional) file: Path,
     /// A file with the keys to press.
@@ -34,7 +34,7 @@ pub struct RunArgs {
 }
 
 @derive(Cli, Eq, Debug)
-pub struct ListArgs {
+export(package) struct ListArgs {
     /// The program: a .ch8 or .hex file.
     @cli(positional) file: Path,
 }
@@ -44,7 +44,7 @@ fn main() -> () fails Error {
 }
 
 /// Runs one command. Tests call it with the capabilities they choose.
-pub fn run(cmd: Command) -> () fails Error with Fs, Stdio, Clock {
+export(package) fn run(cmd: Command) -> () fails Error with Fs, Stdio, Clock {
     match cmd {
         .Run(args) => try play(args),
         .List(args) => {

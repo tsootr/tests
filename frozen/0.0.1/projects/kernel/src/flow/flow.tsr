@@ -10,13 +10,13 @@ import std/sys;
 import ~/once.{Held, Locks, locks, Single};
 
 /// How many flows a program can have besides the first one, for each `T`.
-pub val MOST: Int = 16;
+export(package) val MOST: Int = 16;
 
 /// With the first one.
 val PLACES: Int = MOST + 1;
 
 /// The size of each stack.
-pub val STACK: Int = 32768;
+export(package) val STACK: Int = 32768;
 
 /// The part of a stack below its limit, which the runtime uses.
 val REST: Int = 8192;
@@ -24,7 +24,7 @@ val REST: Int = 8192;
 /// The number of a flow whose lock is that of `T`. 0 is the one that started
 /// the program.
 @derive(Plain)
-pub struct Flow<T> { at: Int, age: Int }
+export(package) struct Flow<T> { at: Int, age: Int }
 
 impl<T> Eq for Flow<T> {
     fn eq(self, other: Flow<T>) -> Bool => self.at == other.at && self.age == other.age;
@@ -85,7 +85,7 @@ fn stack<T>(at: Int) -> UInt {
 impl<T: Single> Flow<T> {
     /// The one that runs. Its lock shows that no switch happens meanwhile.
     @no_alloc
-    pub fn running(lock: Held<T>) -> Flow<T> {
+    fn running(lock: Held<T>) -> Flow<T> {
         _ = lock;
         // Safety: the caller has the lock.
         @system {
@@ -102,7 +102,7 @@ impl<T: Single> Flow<T> {
     /// ready. Panics when there are `MOST` already, or when the program
     /// has flows of another value: neither would know which stack runs.
     @no_alloc
-    pub fn add(lock: Held<T>, own f: fn(own Held<T>) -> Never) -> Flow<T> {
+    fn add(lock: Held<T>, own f: fn(own Held<T>) -> Never) -> Flow<T> {
         _ = lock;
         // Safety: the caller has the lock, and nobody uses the stack of a free
         // place. `first` never returns, so nobody has to be its caller.
@@ -137,7 +137,7 @@ impl<T: Single> Flow<T> {
     /// nobody could give that one back. A `drop` or `defer` that runs because of
     /// a panic must not switch.
     @no_alloc
-    pub fn switch(self, own lock: Held<T>) -> Held<T> {
+    fn switch(self, own lock: Held<T>) -> Held<T> {
         // Safety: the caller has the lock.
         @system {
             val from = sys.lend_at(flows<T>(), fn(mut all) => all.running);
@@ -149,7 +149,7 @@ impl<T: Single> Flow<T> {
     /// Ends the running flow, and goes on with this one, which gets the lock.
     /// What the ended flow still owns isn't destroyed.
     @no_alloc
-    pub fn finish(self, own lock: Held<T>) -> Never {
+    fn finish(self, own lock: Held<T>) -> Never {
         // The next flow gives it back.
         // Safety: the caller has the lock. The stack is in use until the switch,
         // but nothing else runs before.

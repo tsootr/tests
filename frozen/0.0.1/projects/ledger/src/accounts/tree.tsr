@@ -3,7 +3,7 @@ import ~/money.{Money};
 
 /// An account and those below it: `expenses:food` is below `expenses`.
 @derive(Default, Eq, Debug)
-pub struct Account {
+export(package) struct Account {
     /// What was put in this account and in those below it.
     total: Money,
     /// The accounts right below this one, by their names.
@@ -12,7 +12,7 @@ pub struct Account {
 
 impl Account {
     /// The tree of every account that the transactions name.
-    pub fn from_transactions(all: List<Transaction>) -> Account {
+    fn from_transactions(all: List<Transaction>) -> Account {
         mut root = Account.default();
         for t in all { for p in t.postings { root.add(p.account.split(":"), at: 0, amount: p.amount); } }
         root
@@ -28,21 +28,21 @@ impl Account {
     }
 
     /// The total of the account with a full name.
-    pub fn total_of(self, name: Str) -> Option<Money> {
+    fn total_of(self, name: Str) -> Option<Money> {
         val (first, rest) = name.split_once(":") ?? (name, "");
         guard self.children[first] is some(child) else { return none; }
         if rest.is_empty() { child.total } else { child.total_of(rest) }
     }
 
     /// Removes the accounts whose total is zero.
-    pub fn prune(mut self) -> () {
+    fn prune(mut self) -> () {
         for mut (_, c) in self.children { c.prune(); }
         self.children.retain(fn(_, c) => !c.total.is_zero() || !c.children.is_empty());
     }
 
     /// Calls `see` with the depth, the name and the total of each account,
     /// in the order of the names.
-    pub fn walk(self, see: fn(Int, Str, Money) -> ()) -> () => self.walk_from(0, see);
+    fn walk(self, see: fn(Int, Str, Money) -> ()) -> () => self.walk_from(0, see);
 
     fn walk_from(self, depth: Int, see: fn(Int, Str, Money) -> ()) -> () {
         for name in self.children.keys().to_list().sorted() {

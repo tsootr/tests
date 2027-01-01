@@ -4,7 +4,7 @@ import ~/journal.{SyntaxError};
 import ~/report;
 
 @derive(Copy, Eq, Debug)
-pub enum Command {
+export(package) enum Command {
     /// The total of every account.
     Balance(file: Str),
     /// The postings to one account.
@@ -14,7 +14,7 @@ pub enum Command {
 }
 
 @derive(Error, Eq, Debug)
-pub enum UsageError {
+export(package) enum UsageError {
     @{ msg: "usage: ledger balance|register|check <file> [account]" }
     Usage,
     @{ msg: "no command `{name}`" }
@@ -36,7 +36,7 @@ fn parse_args(args: List<Str>) -> Command fails UsageError {
 }
 
 /// Runs one command and gives what it prints.
-pub fn run(args: List<Str>) -> Str fails UsageError, FileError, SyntaxError with Files {
+export(package) fn run(args: List<Str>) -> Str fails UsageError, FileError, SyntaxError with Files {
     match try parse_args(args) {
         .Balance(file) => {
             mut tree = Account.from_transactions(try load(file));

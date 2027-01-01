@@ -2,16 +2,14 @@ import ~/money.{Money};
 
 /// One line of a transaction: an amount that goes to an account.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Posting { account: Str, amount: Money }
+export(package) struct Posting { account: Str, amount: Money }
 
 /// Amounts that move between accounts. Their sum is zero.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Transaction { line: Int, date: Str, payee: Str, postings: List<Posting> }
+export(package) struct Transaction { line: Int, date: Str, payee: Str, postings: List<Posting> }
 
 @derive(Copy, Eq, Debug)
-pub enum Problem {
+export(package) enum Problem {
     BadDate(text: Str),
     MissingPayee,
     BadAmount(text: Str),
@@ -36,5 +34,4 @@ impl Show for Problem {
 /// A mistake in a file, and the line where it is.
 @derive(Copy, Error, Eq, Debug)
 @{ msg: "line {line}: {problem}" }
-@open
-pub struct SyntaxError { line: Int, problem: Problem }
+export(package) struct SyntaxError { line: Int, problem: Problem }

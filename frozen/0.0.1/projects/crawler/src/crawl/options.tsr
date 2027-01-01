@@ -1,6 +1,5 @@
 /// How to crawl.
-@open
-pub struct Options {
+export(package) struct Options {
     workers: Int = 4,
     /// How many links away from the start a page can be.
     depth: Int = 3,

@@ -1,13 +1,12 @@
 /// The number of a task.
-pub type TaskId = Int;
+export(package) type TaskId = Int;
 
 @derive(Plain, Eq, Debug)
-pub enum State { Open, Done }
+export(package) enum State { Open, Done }
 
 /// One thing to do.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Task {
+export(package) struct Task {
     id: TaskId,
     title: Str,
     state: State = .Open,
@@ -19,8 +18,7 @@ pub struct Task {
 
 /// The changes to a task. What is `none` stays as it is.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Changes {
+export(package) struct Changes {
     title: Option<Str> = none,
     state: Option<State> = none,
     tags: Option<List<Str>> = none,
@@ -29,7 +27,7 @@ pub struct Changes {
 }
 
 @derive(Error, Copy, Eq, Debug)
-pub enum StoreError {
+export(package) enum StoreError {
     @{ msg: "no task {id}" }
     NotFound(id: TaskId),
     @{ msg: "task {id} has version {current}, not {seen}" }

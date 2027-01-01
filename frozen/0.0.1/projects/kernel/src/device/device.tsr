@@ -19,125 +19,125 @@ fn write<T: Plain>(mut raw: T, x: T) -> () {
 }
 
 @repr(C)
-pub struct Register8 { raw: UInt8 }
+export(package) struct Register8 { raw: UInt8 }
 
 impl Register8 {
-    pub fn get(mut self) -> UInt8 => read(&self.raw);
+    fn get(mut self) -> UInt8 => read(&self.raw);
 
-    pub fn set(mut self, x: UInt8) -> () {
+    fn set(mut self, x: UInt8) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct ReadOnly8 { raw: UInt8 }
+export(package) struct ReadOnly8 { raw: UInt8 }
 
 impl ReadOnly8 {
-    pub fn get(mut self) -> UInt8 => read(&self.raw);
+    fn get(mut self) -> UInt8 => read(&self.raw);
 }
 
 @repr(C)
-pub struct WriteOnly8 { raw: UInt8 }
+export(package) struct WriteOnly8 { raw: UInt8 }
 
 impl WriteOnly8 {
-    pub fn set(mut self, x: UInt8) -> () {
+    fn set(mut self, x: UInt8) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct Register16 { raw: UInt16 }
+export(package) struct Register16 { raw: UInt16 }
 
 impl Register16 {
-    pub fn get(mut self) -> UInt16 => read(&self.raw);
+    fn get(mut self) -> UInt16 => read(&self.raw);
 
-    pub fn set(mut self, x: UInt16) -> () {
+    fn set(mut self, x: UInt16) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct ReadOnly16 { raw: UInt16 }
+export(package) struct ReadOnly16 { raw: UInt16 }
 
 impl ReadOnly16 {
-    pub fn get(mut self) -> UInt16 => read(&self.raw);
+    fn get(mut self) -> UInt16 => read(&self.raw);
 }
 
 @repr(C)
-pub struct WriteOnly16 { raw: UInt16 }
+export(package) struct WriteOnly16 { raw: UInt16 }
 
 impl WriteOnly16 {
-    pub fn set(mut self, x: UInt16) -> () {
+    fn set(mut self, x: UInt16) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct Register32 { raw: UInt32 }
+export(package) struct Register32 { raw: UInt32 }
 
 impl Register32 {
-    pub fn get(mut self) -> UInt32 => read(&self.raw);
+    fn get(mut self) -> UInt32 => read(&self.raw);
 
-    pub fn set(mut self, x: UInt32) -> () {
+    fn set(mut self, x: UInt32) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct ReadOnly32 { raw: UInt32 }
+export(package) struct ReadOnly32 { raw: UInt32 }
 
 impl ReadOnly32 {
-    pub fn get(mut self) -> UInt32 => read(&self.raw);
+    fn get(mut self) -> UInt32 => read(&self.raw);
 }
 
 @repr(C)
-pub struct WriteOnly32 { raw: UInt32 }
+export(package) struct WriteOnly32 { raw: UInt32 }
 
 impl WriteOnly32 {
-    pub fn set(mut self, x: UInt32) -> () {
+    fn set(mut self, x: UInt32) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct Register64 { raw: UInt }
+export(package) struct Register64 { raw: UInt }
 
 impl Register64 {
-    pub fn get(mut self) -> UInt => read(&self.raw);
+    fn get(mut self) -> UInt => read(&self.raw);
 
-    pub fn set(mut self, x: UInt) -> () {
+    fn set(mut self, x: UInt) -> () {
         write(&self.raw, x);
     }
 }
 
 @repr(C)
-pub struct ReadOnly64 { raw: UInt }
+export(package) struct ReadOnly64 { raw: UInt }
 
 impl ReadOnly64 {
-    pub fn get(mut self) -> UInt => read(&self.raw);
+    fn get(mut self) -> UInt => read(&self.raw);
 }
 
 @repr(C)
-pub struct WriteOnly64 { raw: UInt }
+export(package) struct WriteOnly64 { raw: UInt }
 
 impl WriteOnly64 {
-    pub fn set(mut self, x: UInt) -> () {
+    fn set(mut self, x: UInt) -> () {
         write(&self.raw, x);
     }
 }
 
 /// Where a device is. The registers of a `D` are lent from here.
-pub struct Device<D> { at: UInt }
+export(package) struct Device<D> { at: UInt }
 
 impl<D> Device<D> {
     /// Safety: a device with the registers of `D` is at this address as long as
     /// the program runs, without a cache, and no other `Device` is there. What it
     /// can be told to do changes no memory that belongs to something else.
     @system
-    pub fn at(address: UInt) -> Device<D> => Device { at: address };
+    fn at(address: UInt) -> Device<D> => Device { at: address };
 
     @no_alloc
-    pub fn lend<R, E: Error>(mut self, f: fn(mut D) -> R fails E) -> R fails E {
+    fn lend<R, E: Error>(mut self, f: fn(mut D) -> R fails E) -> R fails E {
         // Safety: whoever made this value answers for the address, and `self` is
         // lent as long as the registers are.
         @system { try sys.lend_at(sys.PtrMut<D>.at(self.at), f) }
@@ -145,54 +145,54 @@ impl<D> Device<D> {
 }
 
 /// A port of the processor with 8 bits.
-pub struct Port8 { number: UInt16 }
+export(package) struct Port8 { number: UInt16 }
 
 impl Port8 {
     /// Safety: a device has this port, and allows every read and write. None of
     /// them changes memory that belongs to something else.
     @system
-    pub fn at(number: UInt16) -> Port8 => Port8 { number };
+    fn at(number: UInt16) -> Port8 => Port8 { number };
 
     // Safety: whoever made this value answers for the port.
-    pub fn get(mut self) -> UInt8 => @system { sys.port_read<UInt8>(self.number) };
+    fn get(mut self) -> UInt8 => @system { sys.port_read<UInt8>(self.number) };
 
-    pub fn set(mut self, x: UInt8) -> () {
+    fn set(mut self, x: UInt8) -> () {
         // Safety: as for `get`.
         @system { sys.port_write<UInt8>(self.number, x); }
     }
 }
 
 /// A port of the processor with 16 bits.
-pub struct Port16 { number: UInt16 }
+export(package) struct Port16 { number: UInt16 }
 
 impl Port16 {
     /// Safety: a device has this port, and allows every read and write. None of
     /// them changes memory that belongs to something else.
     @system
-    pub fn at(number: UInt16) -> Port16 => Port16 { number };
+    fn at(number: UInt16) -> Port16 => Port16 { number };
 
     // Safety: whoever made this value answers for the port.
-    pub fn get(mut self) -> UInt16 => @system { sys.port_read<UInt16>(self.number) };
+    fn get(mut self) -> UInt16 => @system { sys.port_read<UInt16>(self.number) };
 
-    pub fn set(mut self, x: UInt16) -> () {
+    fn set(mut self, x: UInt16) -> () {
         // Safety: as for `get`.
         @system { sys.port_write<UInt16>(self.number, x); }
     }
 }
 
 /// A port of the processor with 32 bits.
-pub struct Port32 { number: UInt16 }
+export(package) struct Port32 { number: UInt16 }
 
 impl Port32 {
     /// Safety: a device has this port, and allows every read and write. None of
     /// them changes memory that belongs to something else.
     @system
-    pub fn at(number: UInt16) -> Port32 => Port32 { number };
+    fn at(number: UInt16) -> Port32 => Port32 { number };
 
     // Safety: whoever made this value answers for the port.
-    pub fn get(mut self) -> UInt32 => @system { sys.port_read<UInt32>(self.number) };
+    fn get(mut self) -> UInt32 => @system { sys.port_read<UInt32>(self.number) };
 
-    pub fn set(mut self, x: UInt32) -> () {
+    fn set(mut self, x: UInt32) -> () {
         // Safety: as for `get`.
         @system { sys.port_write<UInt32>(self.number, x); }
     }

@@ -9,10 +9,10 @@ import std/sys;
 
 import ~/once.{Cpu, Once, Processor, Single};
 
-pub val PAGE: UInt = 4096;
+export(package) val PAGE: UInt = 4096;
 
 /// What the processor does with tables of pages. A test has one of its own.
-pub trait Machine: Cpu {
+export(package) trait Machine: Cpu {
     /// Looks up this page again.
     @no_alloc
     fn forget_page(at: UInt) -> ();
@@ -49,7 +49,7 @@ impl Machine for Processor {
 
 /// The free pages. The first number of each is the physical address of the next
 /// one, or 0.
-pub struct Frames<M> { first: UInt, free: Int, window: UInt, root: UInt }
+export(package) struct Frames<M> { first: UInt, free: Int, window: UInt, root: UInt }
 
 impl<M: Machine> Single for Frames<M> {
     type On = M;
@@ -57,7 +57,7 @@ impl<M: Machine> Single for Frames<M> {
 
 /// A page of the physical memory, which belongs to whoever has this value. When
 /// it is destroyed, the page is free.
-pub struct Frame<M: Machine> { at: UInt }
+export(package) struct Frame<M: Machine> { at: UInt }
 
 /// Starts the memory of a kernel, without pages.
 ///
@@ -66,7 +66,7 @@ pub struct Frame<M: Machine> { at: UInt }
 /// program and its stacks in the upper half of the addresses, and stays as it is.
 /// The processor knows pages that can't be run.
 @system
-pub fn start_frames<M: Machine>(window: UInt) -> () {
+export(package) fn start_frames<M: Machine>(window: UInt) -> () {
     Once<Frames<M>>.start(Frames { first: 0, free: 0, window, root: M.root() });
 }
 
@@ -74,20 +74,20 @@ pub fn start_frames<M: Machine>(window: UInt) -> () {
 ///
 /// Safety: nothing else uses them, and `at` is a multiple of 4096 above 0.
 @system
-pub fn add_frames<M: Machine>(at: UInt, count: Int) -> () {
+export(package) fn add_frames<M: Machine>(at: UInt, count: Int) -> () {
     for i in 0..count { _ = Frame<M> { at: at + UInt(i) * PAGE }; }
 }
 
 /// How many pages are free.
 @no_alloc
-pub fn free_frames<M: Machine>() -> Int => Once<Frames<M>>.lend(fn(mut f) => f.free);
+export(package) fn free_frames<M: Machine>() -> Int => Once<Frames<M>>.lend(fn(mut f) => f.free);
 
 fn window<M: Machine>() -> UInt => Once<Frames<M>>.lend(fn(mut f) => f.window);
 
 impl<M: Machine> Frame<M> {
     /// A free page, filled with zeros.
     @no_alloc
-    pub fn new() -> Option<Frame<M>> {
+    fn new() -> Option<Frame<M>> {
         val at = Once<Frames<M>>.lend(fn(mut f) {
             val at = f.first;
             if at != 0 {
@@ -104,11 +104,11 @@ impl<M: Machine> Frame<M> {
     }
 
     /// Its physical address, such as for a device.
-    pub fn address(self) -> UInt => self.at;
+    fn address(self) -> UInt => self.at;
 
     /// Lends the content.
     @no_alloc
-    pub fn lend<R, E: Error>(mut self, f: fn(mut [UInt; 512]) -> R fails E) -> R fails E {
+    fn lend<R, E: Error>(mut self, f: fn(mut [UInt; 512]) -> R fails E) -> R fails E {
         // Safety: the page belongs to `self`, and every number is right.
         @system { try sys.lend_at(sys.PtrMut<[UInt; 512]>.at(self.at + window<M>()), f) }
     }
@@ -130,10 +130,10 @@ impl<M: Machine> Drop for Frame<M> {
 
 /// What a program can do with a page. It can always read it.
 @derive(Plain, Eq, Debug)
-pub struct Rights { pub write: Bool, pub run: Bool }
+export(package) struct Rights { write: Bool, run: Bool }
 
 @derive(Error, Eq, Debug)
-pub enum MapError {
+export(package) enum MapError {
     /// The address isn't that of a page in the lower half.
     @{ msg: "no page of a program has this address" }
     NoPage,
@@ -145,7 +145,7 @@ pub enum MapError {
 
 /// The addresses of one program: which page is at which address in the lower
 /// half. The upper half is that of the kernel, the same in every space.
-pub struct Space<M: Machine> { root: Frame<M> }
+export(package) struct Space<M: Machine> { root: Frame<M> }
 
 val PRESENT: UInt = 1;
 val WRITE: UInt = 2;
@@ -169,7 +169,7 @@ fn entry(window: UInt, table: UInt, i: Int) -> sys.PtrMut<UInt> {
 impl<M: Machine> Space<M> {
     /// An empty one, or `none` when no page is free.
     @no_alloc
-    pub fn new() -> Option<Space<M>> {
+    fn new() -> Option<Space<M>> {
         mut root = try Frame<M>.new();
         val kernel = Once<Frames<M>>.lend(fn(mut f) => f.root + f.window);
         root.lend(fn(mut all) {
@@ -182,7 +182,7 @@ impl<M: Machine> Space<M> {
     /// Lets a program see `frame` at the address `at`. When that fails, the page
     /// is free again.
     @no_alloc
-    pub fn map(mut self, at: UInt, own frame: Frame<M>, rights: Rights) -> () fails MapError {
+    fn map(mut self, at: UInt, own frame: Frame<M>, rights: Rights) -> () fails MapError {
         if at % PAGE != 0 || at >= 1 << 47 { fail .NoPage; }
         // Safety: every table belongs to this space, and the new page moves into
         // it. The processor keeps nothing about an address without a page.
@@ -210,7 +210,7 @@ impl<M: Machine> Space<M> {
     /// Takes the page at `at` away and gives it back, or `none` when there is
     /// none.
     @no_alloc
-    pub fn unmap(mut self, at: UInt) -> Option<Frame<M>> {
+    fn unmap(mut self, at: UInt) -> Option<Frame<M>> {
         if at % PAGE != 0 || at >= 1 << 47 { return none; }
         // Safety: every table belongs to this space. The page leaves it, and the
         // processor forgets it before anybody else gets it.
@@ -234,7 +234,7 @@ impl<M: Machine> Space<M> {
     /// The processor uses these addresses from now on, until another space is
     /// used or this one is destroyed.
     @no_alloc
-    pub fn start(mut self) -> () {
+    fn start(mut self) -> () {
         // Safety: the upper half has the kernel, as in every space.
         @system { M.use_root(self.root.at); }
     }

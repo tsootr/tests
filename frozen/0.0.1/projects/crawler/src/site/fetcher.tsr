@@ -1,12 +1,12 @@
 import ~/page.{Url};
 
 /// Gets pages from somewhere.
-pub capability trait Fetcher {
+export(package) capability trait Fetcher {
     fn fetch(self, url: Url) -> Str fails FetchError with Clock;
 }
 
 @derive(Error, Copy, Eq, Debug)
-pub enum FetchError {
+export(package) enum FetchError {
     @{ msg: "not found" }
     NotFound,
     /// It may work the next time.

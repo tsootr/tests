@@ -3,8 +3,7 @@ import ~/logs.{Request};
 
 /// The numbers `logstat summary` prints.
 @derive(Data, Eq, Debug)
-@open
-pub struct Summary {
+export(package) struct Summary {
     requests: Int,
     /// Requests answered with a `5xx` status: the service failed.
     errors: Int,
@@ -17,10 +16,10 @@ pub struct Summary {
 
 impl Summary {
     /// The share of failed requests, in percent.
-    pub fn error_rate(self) -> Float => 100.0 * Float(self.errors) / Float(self.requests);
+    fn error_rate(self) -> Float => 100.0 * Float(self.errors) / Float(self.requests);
 }
 
-pub fn summarize(reqs: List<Request>) -> Summary fails stats.EmptyInput {
+export(package) fn summarize(reqs: List<Request>) -> Summary fails stats.EmptyInput {
     val times = reqs.map(fn(r) => r.duration_ms);
     mut by_class: Map<Str, Int> = ["2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0];
     for r in reqs {
@@ -39,8 +38,7 @@ pub fn summarize(reqs: List<Request>) -> Summary fails stats.EmptyInput {
 
 /// One row of `logstat top`.
 @derive(Data, Eq, Debug)
-@open
-pub struct PathStats {
+export(package) struct PathStats {
     path: Str,
     requests: Int,
     errors: Int,
@@ -48,7 +46,7 @@ pub struct PathStats {
 }
 
 /// The `limit` paths with the most requests, the busiest first.
-pub fn top_paths(reqs: List<Request>, limit: Int) -> List<PathStats> {
+export(package) fn top_paths(reqs: List<Request>, limit: Int) -> List<PathStats> {
     mut rows: List<PathStats> = [];
     for (path, group) in reqs.group_by(fn(r) => r.path) {
         rows.push(PathStats {
