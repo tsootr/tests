@@ -5,9 +5,9 @@
 // value must be `Send`.
 //
 // You never write `impl Send`: the compiler decides. Numbers, strings, lists,
-// maps, `Arc`, `Mutex`, `Atomic`, channels and your own types are `Send` when
+// maps, `SyncSharedPtr`, `Mutex`, `Atomic`, channels and your own types are `Send` when
 // all their fields are. The exceptions are the single-task sharing types,
-// `Rc`, `Weak` and `Cell`, and every type that contains one: they are faster
+// `SharedPtr`, `WeakPtr` and `CheckedPtr`, and every type that contains one: they are faster
 // because they skip synchronisation, so they must stay in one task.
 //
 // Derivable: no (automatic).   Methods: none (a marker trait).
@@ -26,17 +26,17 @@ fn fetch(url: Str) -> Page => Page { url, body: "<html>…</html>" };
 fn main() -> () {
     val urls = ["/a", "/b", "/c"];
 
-    // Shared, read-only data for every task: `Arc` (Send), not `Rc` (not Send).
-    val prefix = Arc.new("https://example.com");
+    // Shared, read-only data for every task: `SyncSharedPtr` (Send), not `SharedPtr` (not Send).
+    val prefix = SyncSharedPtr.new("https://example.com");
 
-    // Shared, mutable data for every task: `Arc<Mutex<…>>` and `Arc<Atomic<…>>`.
-    val pages = Arc.new(Mutex.new(List<Page>.new()));
-    val fetched = Arc.new(Atomic<Int>.new(0));
+    // Shared, mutable data for every task: `SyncSharedPtr<Mutex<…>>` and `SyncSharedPtr<Atomic<…>>`.
+    val pages = SyncSharedPtr.new(Mutex.new(List<Page>.new()));
+    val fetched = SyncSharedPtr.new(Atomic<Int>.new(0));
 
     scope {
         for url in urls {
             spawn {
-                val page = fetch("{prefix}{url}");     // `prefix`: Arc, OK
+                val page = fetch("{prefix}{url}");     // `prefix`: SyncSharedPtr, OK
                 pages.lock(fn(mut list) => list.push(page.copy()));
                 fetched.add(1);
             }
@@ -47,17 +47,17 @@ fn main() -> () {
 
     // What the compiler rejects:
     //
-    // val counter = Rc.new(Cell.new(0));
+    // val counter = SharedPtr.new(CheckedPtr.new(0));
     // scope {
     //     spawn { counter.update(fn(mut n) => n += 1); }
-    //     ^^^^^ error[E0902]: `Rc<Cell<Int>>` can't be sent to another task
-    //           = note: `Rc` counts its owners without synchronisation
-    //           = help: use `Arc<Atomic<Int>>` for a counter shared between tasks
+    //     ^^^^^ error[E0902]: `SharedPtr<CheckedPtr<Int>>` can't be sent to another task
+    //           = note: `SharedPtr` counts its owners without synchronisation
+    //           = help: use `SyncSharedPtr<Atomic<Int>>` for a counter shared between tasks
     // }
 }
 
 test "results from several tasks are collected safely" {
-    val total = Arc.new(Atomic<Int>.new(0));
+    val total = SyncSharedPtr.new(Atomic<Int>.new(0));
     scope {
         for n in [1, 2, 3, 4] {
             spawn { total.add(n); }

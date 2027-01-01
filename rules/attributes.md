@@ -153,10 +153,10 @@ val COUNT = 1;
 fn main() -> () { COUNT = 2; }
 ```
 
-### R1311 What a constant can't contain `fa4a4725`
+### R1311 What a constant can't contain `d65108b2`
 
 ```tsootr compile_fail E1304
-val SHARED = Rc.new(1);
+val SHARED = SharedPtr.new(1);
 fn main() -> () { println(SHARED); }
 ```
 
@@ -168,7 +168,7 @@ fn main() -> () { _ = NOISY; }
 ```
 
 ```tsootr compile_fail E1304
-fn main() -> () { val c: Cell<Int> = comptime Cell.new(1); _ = c; }
+fn main() -> () { val c: CheckedPtr<Int> = comptime CheckedPtr.new(1); _ = c; }
 ```
 
 ```tsootr compile_fail E1304

@@ -383,17 +383,17 @@ enum Plain { A = 1 }
 
 Shown by the tests of R0520.
 
-### R0525 A type can't contain itself `c97e1f71`
+### R0525 A type can't contain itself `7a6bc7c6`
 
 ```tsootr
-enum Tree { Leaf, Node(Box<Tree>, Int, Box<Tree>), Many(List<Tree>), Named(Map<Str, Tree>) }
+enum Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>), Many(List<Tree>), Named(Map<Str, Tree>) }
 fn sum(t: Tree) -> Int => match t {
     .Leaf => 0,
     .Node(a, n, b) => sum(a) + n + sum(b),
     .Many(all) => all.map(sum).sum(),
     .Named(m) => m.len(),
 };
-println(sum(.Many([.Node(Box.new(.Leaf), 2, Box.new(.Leaf)), .Leaf])));
+println(sum(.Many([.Node(SinglePtr.new(.Leaf), 2, SinglePtr.new(.Leaf)), .Leaf])));
 // Output: 2
 ```
 

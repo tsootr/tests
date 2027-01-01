@@ -41,16 +41,16 @@ fn f(o: Option<Int>) -> Int => o;
 
 ```tsootr
 fn text_or(s: Option<Str>) -> Str => s ?? "none";
-fn shared_or(n: Option<Rc<Int>>) -> Rc<Int> => n ?? Rc.new(0);
+fn shared_or(n: Option<SharedPtr<Int>>) -> SharedPtr<Int> => n ?? SharedPtr.new(0);
 fn same(s: Option<Str>) -> Option<Str> => s;
 fn text_of(own x: Str) -> Str => text_or(x);
-fn shared_of(own x: Rc<Int>) -> Rc<Int> => shared_or(x);
+fn shared_of(own x: SharedPtr<Int>) -> SharedPtr<Int> => shared_or(x);
 fn same_of(own x: Str) -> Option<Str> => same(x);
-val kept = Rc.new(4);
+val kept = SharedPtr.new(4);
 val shared = shared_of(kept);
 println("{text_of("a")} {same_of("b")} {shared} {shared.count()}");
 discard(kept);
-println("{shared.count()} {text_or(Rc.new("c"))}");
+println("{shared.count()} {text_or(SharedPtr.new("c"))}");
 // Output:
 // a some(b) 4 2
 // 1 c

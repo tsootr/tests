@@ -251,13 +251,13 @@ fn dup<T: Copy>(x: T) -> T => x.copy();
 scope { val t = spawn { 1 }; _ = dup(t); }
 ```
 
-### R0315 Texts and shared values are copied implicitly `e9d2cc2e`
+### R0315 Texts and shared values are copied implicitly `bd935962`
 
 ```tsootr
 fn take<T>(own x: T) -> () {}
 val s = "text";
-val r = Rc.new([1]);
-val a = Arc.new([1]);
+val r = SharedPtr.new([1]);
+val a = SyncSharedPtr.new([1]);
 val o = some("text");
 val t = ("text", 1);
 val b = "text".to_bytes();
@@ -280,7 +280,7 @@ println(s);
 
 Shown by the tests of R0315.
 
-### R0317 An implicit copy shares what is on the heap `a01cc870`
+### R0317 An implicit copy shares what is on the heap `7691f66c`
 
 Not testable: a program sees no difference, except in the time that it takes.
 
@@ -1165,7 +1165,7 @@ val a = A { n: 1 };
 a[0] = 2;
 ```
 
-### R0363 A `subscript` lends no right that it doesn't have `4eb736b2`
+### R0363 A `subscript` lends no right that it doesn't have `4357b4de`
 
 ```tsootr compile_fail E0120
 struct A { n: Int }
@@ -1176,9 +1176,9 @@ a[xs].push(2);
 ```
 
 ```tsootr compile_fail E0120
-struct A { xs: Rc<List<Int>> }
+struct A { xs: SharedPtr<List<Int>> }
 impl A { subscript(self, i: Int) -> Int { yield self.xs[i]; } }
-mut a = A { xs: Rc.new([1]) };
+mut a = A { xs: SharedPtr.new([1]) };
 a[0] = 2;
 ```
 
@@ -1233,7 +1233,7 @@ println(a.slots);
 ### R0367 The code after `yield` runs when the access ends `49e0ee6b`
 
 ```tsootr
-type Log = Rc<Cell<List<Str>>>;
+type Log = SharedPtr<CheckedPtr<List<Str>>>;
 struct A { n: Int, log: Log }
 impl A {
     subscript(self, i: Int) -> Int {
@@ -1248,7 +1248,7 @@ fn use_it(n: Int, log: Log, bad: Bool) -> () {
     if bad { panic("bad"); }
 }
 fn main() -> () {
-    val log = Rc.new(Cell.new(List<Str>.new()));
+    val log = SharedPtr.new(CheckedPtr.new(List<Str>.new()));
     val a = A { n: 1, log };
     use_it(a[0], log, false);
     match isolate(fn() { use_it(a[0], log, true); }) { ok(_) => {}, err(p) => println(p.message) }
@@ -1262,9 +1262,9 @@ fn main() -> () {
 ### R0368 `return` in a `subscript` gives no value `b3a97eb4`
 
 ```tsootr
-struct Tells { n: Int, after: Cell<Int> }
+struct Tells { n: Int, after: CheckedPtr<Int> }
 impl Tells { subscript (self, i: Int) -> Int { yield self.n; if i == 0 { return; } _ = self.after.replace(i); } }
-val t = Tells { n: 3, after: Cell.new(7) };
+val t = Tells { n: 3, after: CheckedPtr.new(7) };
 println(t[0]);
 println(t.after.replace(7));
 println(t[1]);
@@ -1763,7 +1763,7 @@ println("end");
 
 ```tsootr
 val t = (D("1"), [D("2"), D("3")], D("4"));
-val b = Box.new((D("5"), D("6")));
+val b = SinglePtr.new((D("5"), D("6")));
 println("end");
 // Output:
 // end
@@ -2162,11 +2162,11 @@ fn main() -> () {
 ### R2014 Destroying a value never uses up the stack `6d3d0e74`
 
 ```tsootr
-struct Node { next: Option<Box<Node>> }
+struct Node { next: Option<SinglePtr<Node>> }
 struct Inner { all: List<Inner> }
 fn main() -> () {
     mut a = Node { next: none };
-    for _ in 0..200000 { a = Node { next: some(Box.new(a)) }; }
+    for _ in 0..200000 { a = Node { next: some(SinglePtr.new(a)) }; }
     mut b = Inner { all: [] };
     for _ in 0..200000 { b = Inner { all: [b] }; }
     discard(a);
@@ -2398,13 +2398,13 @@ Shown by the tests of R2024.
 
 ## Shared values
 
-### R2026 `Rc` and `Arc` share a value `d2cb0a57`
+### R2026 `SharedPtr` and `SyncSharedPtr` share a value `0f8c86c9`
 
 ```tsootr
-val a = Rc.new([1, 2]);
+val a = SharedPtr.new([1, 2]);
 val b = a;
 println("{a.len()} {b.len()} {a.count()}");
-val c = Arc.new([1]);
+val c = SyncSharedPtr.new([1]);
 val d = c;
 println("{c.count()} {d.len()}");
 // Output:
@@ -2412,49 +2412,49 @@ println("{c.count()} {d.len()}");
 // 2 1
 ```
 
-### R2027 A shared value can't change `3dbf12de`
+### R2027 A shared value can't change `cfbd763c`
 
 ```tsootr compile_fail E0120
-mut a = Rc.new([1]);
+mut a = SharedPtr.new([1]);
 a.push(2);
 ```
 
 ```tsootr compile_fail E0120
-mut a = Arc.new([1]);
+mut a = SyncSharedPtr.new([1]);
 a.push(2);
 ```
 
 ```tsootr compile_fail E0120
 struct P { n: Int }
-mut r = Rc.new(P { n: 1 });
+mut r = SharedPtr.new(P { n: 1 });
 r.n = 2;
 ```
 
-### R2028 A shared value changes only through a type that guards it `72aacc81`
+### R2028 A shared value changes only through a type that guards it `bd859bec`
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
-val c = Rc.new(Cell.new(1));
+val c = SharedPtr.new(CheckedPtr.new(1));
 val d = c;
 d.update(fn(mut x) => x = 5);
-val m = Arc.new(Mutex.new([1]));
+val m = SyncSharedPtr.new(Mutex.new([1]));
 val n = m;
 n.lock(fn(mut xs) => xs.push(2));
-val a = Arc.new(Atomic.new(1));
+val a = SyncSharedPtr.new(Atomic.new(1));
 _ = a.add(2);
 c.update(fn(mut x) => print("{x} "));
 println("{m.lock(fn(mut xs) => xs.len())} {a.load()}");
 // Output: 5 2 3
 ```
 
-### R2058 `make_mut` changes the value of one owner `dae09f08`
+### R2058 `make_mut` changes the value of one owner `483b2a86`
 
 ```tsootr
-mut a = Rc.new([1]);
+mut a = SharedPtr.new([1]);
 a.make_mut(fn(mut xs) => xs.push(2));
 val b = a;
 a.make_mut(fn(mut xs) => xs.push(3));
-mut c = Arc.new([1]);
+mut c = SyncSharedPtr.new([1]);
 val d = c;
 c.make_mut(fn(mut xs) => xs.push(2));
 println("{a.len()} {b.len()} {c.len()} {d.len()}");
@@ -2462,38 +2462,38 @@ println("{a.len()} {b.len()} {c.len()} {d.len()}");
 ```
 
 ```tsootr compile_fail E0120
-val a = Rc.new([1]);
+val a = SharedPtr.new([1]);
 a.make_mut(fn(mut xs) => xs.push(2));
 ```
 
 ```tsootr compile_fail E0604
 struct D(Str);
-mut a = Rc.new(D("a"));
+mut a = SharedPtr.new(D("a"));
 a.make_mut(fn(mut d) => { d.0 = "b"; });
 ```
 
-### R2029 `Rc` isn't `Send` `f63578b3`
+### R2029 `SharedPtr` isn't `Send` `b5f15d7f`
 
 ```tsootr compile_fail E0604
 fn send<T: Send>(x: T) -> () {}
-send(Rc.new(1));
+send(SharedPtr.new(1));
 ```
 
-### R2030 `Arc<T>` is `Send` when `T` is `a2277533`
+### R2030 `SyncSharedPtr<T>` is `Send` when `T` is `bfbed2eb`
 
 ```tsootr compile_fail E0604
 fn send<T: Send>(x: T) -> () {}
-send(Arc.new(Rc.new(1)));
+send(SyncSharedPtr.new(SharedPtr.new(1)));
 ```
 
 ```tsootr
 fn send<T: Send>(x: T) -> () {}
-send(Arc.new(1));
+send(SyncSharedPtr.new(1));
 ```
 
-## Reading through `Box`, `Rc` and `Arc`
+## Reading through `SinglePtr`, `SharedPtr` and `SyncSharedPtr`
 
-### R2031 A wrapper is read like the value inside `2a43e447`
+### R2031 A wrapper is read like the value inside `1afd95c6`
 
 ```tsootr
 trait Shape { fn area(self) -> Int; }
@@ -2502,10 +2502,10 @@ impl Shape for Sq { fn area(self) -> Int => self.side * self.side; }
 fn area(s: Shape) -> Int => s.area();
 fn side(s: Sq) -> Int => s.side;
 fn maybe(s: Option<Str>) -> Str => s ?? "none";
-val b = Box.new(Sq { side: 2 });
-val r = Rc.new([1, 2]);
-val a = Arc.new(3);
-println("{area(b)} {side(b)} {b.side} {b.area()} {maybe(Rc.new("x"))}");
+val b = SinglePtr.new(Sq { side: 2 });
+val r = SharedPtr.new([1, 2]);
+val a = SyncSharedPtr.new(3);
+println("{area(b)} {side(b)} {b.side} {b.area()} {maybe(SharedPtr.new("x"))}");
 println("{r[1]} {a + 1} {r.len()} {a == 3}");
 for x in r { print("{x} "); }
 match b { Sq { side } => println(side) }
@@ -2515,53 +2515,53 @@ match b { Sq { side } => println(side) }
 // 1 2 2
 ```
 
-### R2032 The value inside may also be converted `71200975`
+### R2032 The value inside may also be converted `a85134ca`
 
 ```tsootr compile_fail E0201
 fn set(mut o: Option<Str>) -> () { o = none; }
-mut r = Rc.new("x");
+mut r = SharedPtr.new("x");
 set(&r);
 ```
 
 Shown by the tests of R2031.
 
-### R2033 A pattern that is only a name matches the wrapper `8b23983c`
+### R2033 A pattern that is only a name matches the wrapper `e44eed89`
 
 ```tsootr
-enum E { Num(Int), Add(Box<E>, Box<E>) }
+enum E { Num(Int), Add(SinglePtr<E>, SinglePtr<E>) }
 fn eval(e: E) -> Int => match e {
     .Num(n) => n,
     .Add(.Num(a), rest) => a + eval(rest),
     .Add(a, b) => eval(a) + eval(b),
 };
-println(eval(.Add(Box.new(.Num(1)), Box.new(.Num(2)))));
-val r = Rc.new(5);
+println(eval(.Add(SinglePtr.new(.Num(1)), SinglePtr.new(.Num(2)))));
+val r = SharedPtr.new(5);
 match r { x => println(x.count()) }
 // Output:
 // 3
 // 1
 ```
 
-### R2034 Each part of a pattern is read through `fb79f41d`
+### R2034 Each part of a pattern is read through `58342c08`
 
 Shown by the tests of R2033.
 
-### R2035 A method of the wrapper comes first `9a8e32c8`
+### R2035 A method of the wrapper comes first `58204585`
 
 ```tsootr
-val r = Rc.new([1]);
-val s: Rc<List<Int>> = r.copy();
+val r = SharedPtr.new([1]);
+val s: SharedPtr<List<Int>> = r.copy();
 println(r.count());
 // Output: 2
 ```
 
-### R2036 The value in a `Box` can be changed in place `a87b708b`
+### R2036 The value in a `SinglePtr` can be changed in place `d279d6bd`
 
 ```tsootr
 struct P { n: Int }
 impl P { fn up(mut self) -> () { self.n += 1; } }
 fn add(mut p: P) -> () { p.n += 10; }
-mut b = Box.new(P { n: 1 });
+mut b = SinglePtr.new(P { n: 1 });
 b.n = 2;
 b.up();
 add(&b);
@@ -2571,13 +2571,13 @@ println(b.n);
 
 ```tsootr compile_fail E0120
 struct P { n: Int }
-val b = Box.new(P { n: 1 });
+val b = SinglePtr.new(P { n: 1 });
 b.n = 2;
 ```
 
 ```tsootr
 struct Lists { xs: List<Int> }
-mut b = Box.new(Lists { xs: [1] });
+mut b = SinglePtr.new(Lists { xs: [1] });
 b.xs.push(2);
 println(b.xs);
 // Output: [1, 2]
@@ -2588,21 +2588,21 @@ println(b.xs);
 ```tsootr compile_fail E0303
 struct P { xs: List<Int> }
 fn take(own xs: List<Int>) -> () {}
-fn f(own b: Box<P>) -> () { take(b.xs); }
+fn f(own b: SinglePtr<P>) -> () { take(b.xs); }
 ```
 
-### R2038 An `own` parameter doesn't accept a wrapper `e5595fb6`
+### R2038 An `own` parameter doesn't accept a wrapper `206e32f7`
 
 ```tsootr compile_fail E0201
 fn take(own xs: List<Int>) -> () {}
-take(Box.new([1]));
+take(SinglePtr.new([1]));
 ```
 
-### R2039 `into_inner` takes the value out of a `Box` `087bab09`
+### R2039 `into_inner` takes the value out of a `SinglePtr` `4647e2b8`
 
 ```tsootr
 fn take(own xs: List<Int>) -> Int => xs.len();
-println(take(Box.new([1]).into_inner()));
+println(take(SinglePtr.new([1]).into_inner()));
 // Output: 1
 ```
 
@@ -2611,9 +2611,9 @@ println(take(Box.new([1]).into_inner()));
 ```tsootr
 fn same<T>(own x: T) -> T => x;
 fn count<T>(x: T) -> List<T> => [];
-val r = Rc.new(1);
+val r = SharedPtr.new(1);
 println(same(r).count());
-val xs: List<Rc<Int>> = count(r);
+val xs: List<SharedPtr<Int>> = count(r);
 println(xs.len());
 // Output:
 // 2
@@ -2642,7 +2642,7 @@ Tested by `refused` in `bootstrap/crates/driver/tests/no_alloc.rs`, `accepted` i
 
 Shown by the tests of R2044.
 
-### R2046 An implicit copy doesn't count `9e361264`
+### R2046 An implicit copy doesn't count `b78985e2`
 
 Shown by the tests of R2044.
 

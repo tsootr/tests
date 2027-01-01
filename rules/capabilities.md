@@ -122,13 +122,13 @@ Planned.
 
 ```tsootr compile_fail E0604
 capability trait Num { fn get(self) -> Int; }
-struct N { n: Rc<Int> }
+struct N { n: SharedPtr<Int> }
 impl Num for N { fn get(self) -> Int => self.n.count(); }
 ```
 
 ```tsootr compile_fail E0604
 capability trait Num { fn get(self) -> Int; }
-struct N { n: Cell<Int> }
+struct N { n: CheckedPtr<Int> }
 impl Num for N { fn get(self) -> Int => self.n.read(fn(n) => n); }
 ```
 

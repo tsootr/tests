@@ -27,7 +27,7 @@ impl Cpu for Processor {
 }
 
 /// A type with one value: `impl Single for ReadyQueue {}`. It is `Send`, because
-/// interrupts and every flow use the value: an `Rc` that is copied out of it
+/// interrupts and every flow use the value: a `SharedPtr` that is copied out of it
 /// could be counted wrongly.
 pub trait Single: Send {
     type On: Cpu = Processor;

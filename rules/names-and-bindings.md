@@ -505,12 +505,12 @@ val a = 1;
 f(&a);
 ```
 
-### R0126 A type that guards its value changes it through a `val` `e84b9785`
+### R0126 A type that guards its value changes it through a `val` `0d385c36`
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
 struct P { n: Int }
-val c = Cell.new(1);
+val c = CheckedPtr.new(1);
 c.update(fn(mut n) { n = 2; });
 val a = Atomic.new(1);
 a.store(5);

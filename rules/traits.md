@@ -459,7 +459,7 @@ println("{copied} {drop(1)}");
 
 ## Which method a call runs
 
-### R0628 The order of the search `d6d93cd6`
+### R0628 The order of the search `bcd99b65`
 
 Shown by the tests of R0632.
 
@@ -497,7 +497,7 @@ Shown by the tests of R0632.
 ```tsootr
 pub trait Named { fn name(self) -> Str; }
 impl Named for Int { fn name(self) -> Str => "int"; }
-println("{1.name()} {Box.new(1).name()} {Rc.new(1).name()}");
+println("{1.name()} {SinglePtr.new(1).name()} {SharedPtr.new(1).name()}");
 // Output: int int int
 ```
 

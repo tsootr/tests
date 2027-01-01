@@ -53,8 +53,8 @@ scope as s { start(s); }
 ```
 
 ```tsootr
-fn count(s: Spawner, n: Arc<List<Int>>) -> Int { val t = s.spawn { n.len() }; t.join() }
-println(scope as s { count(s, Arc.new([1, 2])) });
+fn count(s: Spawner, n: SyncSharedPtr<List<Int>>) -> Int { val t = s.spawn { n.len() }; t.join() }
+println(scope as s { count(s, SyncSharedPtr.new([1, 2])) });
 // Output: 2
 ```
 
@@ -416,72 +416,72 @@ println(ls);
 
 ## `Send`
 
-### R0926 Only a `Send` value goes from one task to another `a2d3c9a2`
+### R0926 Only a `Send` value goes from one task to another `a8fec288`
 
 ```tsootr compile_fail E0902
-val r = Rc.new(1);
+val r = SharedPtr.new(1);
 scope { spawn { _ = r.count(); }; }
 ```
 
 ```tsootr compile_fail E0902
-fn f(own r: Rc<Int>) -> () {}
-scope { spawn f(Rc.new(1).copy()); val t = spawn { Rc.new(1) }; _ = t.join(); }
+fn f(own r: SharedPtr<Int>) -> () {}
+scope { spawn f(SharedPtr.new(1).copy()); val t = spawn { SharedPtr.new(1) }; _ = t.join(); }
 ```
 
 ```tsootr compile_fail E0902
-val (tx, rx) = channel<Rc<Int>>(capacity: 1);
-scope { spawn { tx.send(Rc.new(1)) catch {}; }; }
+val (tx, rx) = channel<SharedPtr<Int>>(capacity: 1);
+scope { spawn { tx.send(SharedPtr.new(1)) catch {}; }; }
 ```
 
 ```tsootr compile_fail E0902
-struct P { r: Rc<Int> }
-val p = P { r: Rc.new(1) };
+struct P { r: SharedPtr<Int> }
+val p = P { r: SharedPtr.new(1) };
 scope { spawn { _ = p.r.count(); }; }
 ```
 
 ```tsootr
-fn owners(own r: Rc<Int>) -> Int => r.count();
-println(scope { spawn { owners(Rc.new(1)) }.join() });
-val (rc_tx, rc_rx) = channel<Rc<Int>>(capacity: 1);
-rc_tx.send(Rc.new(5)) catch {};
+fn owners(own r: SharedPtr<Int>) -> Int => r.count();
+println(scope { spawn { owners(SharedPtr.new(1)) }.join() });
+val (rc_tx, rc_rx) = channel<SharedPtr<Int>>(capacity: 1);
+rc_tx.send(SharedPtr.new(5)) catch {};
 if rc_rx.recv() is some(r) { println(r); }
 // Output:
 // 1
 // 5
 ```
 
-### R0927 Most types are `Send` `83b02b1c`
+### R0927 Most types are `Send` `f3ca30a3`
 
 ```tsootr
 fn sent<T: Send>(x: T) -> Int => 1;
-println(sent(1) + sent("a") + sent([1]) + sent(Arc.new([1])) + sent(some((1, "a"))) + sent(Box.new(1)));
+println(sent(1) + sent("a") + sent([1]) + sent(SyncSharedPtr.new([1])) + sent(some((1, "a"))) + sent(SinglePtr.new(1)));
 // Output: 6
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-val x = sent(Rc.new(1));
+val x = sent(SharedPtr.new(1));
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-fn f(w: Weak<Int>) -> Int => sent(w);
+fn f(w: WeakPtr<Int>) -> Int => sent(w);
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-val x = sent(Cell.new(1));
+val x = sent(CheckedPtr.new(1));
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-val x = sent([some(Rc.new(1))]);
+val x = sent([some(SharedPtr.new(1))]);
 ```
 
 ### R0928 The compiler decides which types are `Send` `6c02dcf9`
 
 ```tsootr compile_fail E0609
-struct P { r: Rc<Int> }
+struct P { r: SharedPtr<Int> }
 impl Send for P {}
 ```
 
@@ -504,7 +504,7 @@ Shown by the tests of R0931, R0932.
 ### R0931 A closure that isn't `Send` can't be kept `7ff55f76`
 
 ```tsootr
-val r = Rc.new([1, 2]);
+val r = SharedPtr.new([1, 2]);
 fn call(f: fn() -> Int) -> Int => f();
 val f = fn() => r.len();
 println("{f()} {call(f)}");
@@ -513,16 +513,16 @@ println("{f()} {call(f)}");
 
 ```tsootr compile_fail E0902
 struct Keep { f: fn() -> Int }
-fn g() -> () { val r = Rc.new([1]); val k = Keep { f: fn() => r.len() }; }
+fn g() -> () { val r = SharedPtr.new([1]); val k = Keep { f: fn() => r.len() }; }
 ```
 
 ```tsootr compile_fail E0902
-fn g() -> () { val r = Rc.new([1]); val fs = [fn() => r.len()]; }
+fn g() -> () { val r = SharedPtr.new([1]); val fs = [fn() => r.len()]; }
 ```
 
 ```tsootr compile_fail E0902
 fn keep(own f: fn() -> Int) -> () {}
-fn g() -> () { val r = Rc.new([1]); keep(fn() => r.len()); }
+fn g() -> () { val r = SharedPtr.new([1]); keep(fn() => r.len()); }
 ```
 
 ### R0932 A task can use a function parameter only with `own` `6624e4e7`
@@ -556,8 +556,8 @@ fn run(own s: Shape) -> Int => scope { val t = spawn { s.area() }; t.join() };
 ### R0934 An `Error` is always `Send` `052e9baf`
 
 ```tsootr compile_fail E0902
-@derive(Error, Debug) @{ msg: "a" } struct A { r: Rc<Int> }
-fn f() -> () fails Error { fail A { r: Rc.new(1) }; }
+@derive(Error, Debug) @{ msg: "a" } struct A { r: SharedPtr<Int> }
+fn f() -> () fails Error { fail A { r: SharedPtr.new(1) }; }
 ```
 
 ## Errors in tasks
@@ -753,9 +753,9 @@ scope { val t = spawn { sleep(1ms); }; t.cancel(); t.join(); }
 
 ```tsootr
 import std/sync.{Atomic};
-struct D(Arc<Atomic<Int>>);
+struct D(SyncSharedPtr<Atomic<Int>>);
 impl Drop for D with Clock { fn drop(mut self) -> () { sleep(1ms); self.0.add(10); } }
-val log = Arc.new(Atomic.new(0));
+val log = SyncSharedPtr.new(Atomic.new(0));
 val (up, is_up) = channel<Int>(capacity: 1);
 scope {
     val t = spawn {
@@ -883,7 +883,7 @@ fn f(d: Duration, work: Duration, n: Atomic<Int>) -> Int fails TimedOut with Clo
 fn g() -> Int fails TimedOut, A with Clock => try timeout(10s) { try bad() };
 println("{f(1ms, 10s, n) catch { TimedOut => -1 }} {n.load()} {f(10s, 1ms, n) catch { TimedOut => -1 }}");
 println(g() catch { A => -2, TimedOut => -1 });
-val r = Rc.new([1, 2]);
+val r = SharedPtr.new([1, 2]);
 println(timeout(10s) { r.len() } catch { TimedOut => 0 });
 // Output:
 // -1 0 5
@@ -1201,7 +1201,7 @@ Shown by the tests of R0968.
 ### R0970 What a parallel loop uses is `Send` `c13aaf7e`
 
 ```tsootr compile_fail E0902
-val r = Rc.new(1);
+val r = SharedPtr.new(1);
 parallel for i in 0..3 { _ = r.count(); }
 ```
 
@@ -1263,10 +1263,10 @@ println(d);
 
 ## Shared values
 
-### R0974 Tasks share a value through an `Arc` `de0a0d70`
+### R0974 Tasks share a value through a `SyncSharedPtr` `871847d2`
 
 ```tsootr compile_fail E0120
-val a = Arc.new([1]);
+val a = SyncSharedPtr.new([1]);
 a.push(2);
 ```
 
@@ -1276,7 +1276,7 @@ Shown by the tests of R0975.
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
-val list = Arc.new(Mutex.new([0])); val n = Arc.new(Atomic.new(0));
+val list = SyncSharedPtr.new(Mutex.new([0])); val n = SyncSharedPtr.new(Atomic.new(0));
 scope { for i in 1..4 { spawn { list.lock(fn(mut l) { l.push(i); }); n.add(i); }; } }
 println("{list.lock(fn(l) => l.len())} {n.load()}");
 // Output: 4 6
