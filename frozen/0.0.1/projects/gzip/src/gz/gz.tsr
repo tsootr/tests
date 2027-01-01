@@ -4,7 +4,7 @@ import std/fs.{Path};
 import std/interop.{CStr, Handle, ZeroInside};
 
 @derive(Error, Eq, Debug)
-pub enum GzError {
+export(package) enum GzError {
     @{ msg: "cannot open `{path}`" }
     Open(path: Path),
     @{ msg: "{text}" }
@@ -25,15 +25,15 @@ fn open(path: Path, mode: Str) -> Handle<GzFile> fails GzError, ZeroInside with 
 }
 
 /// Reads a compressed file. A file that isn't compressed is read as it is.
-pub struct Reader { file: Handle<GzFile> }
+export(package) struct Reader { file: Handle<GzFile> }
 
 impl Reader {
-    pub fn open(path: Path) -> Reader fails GzError, ZeroInside with Fs {
+    fn open(path: Path) -> Reader fails GzError, ZeroInside with Fs {
         Reader { file: try open(path, "rb") }
     }
 
     /// The next bytes, at most `most`. There are none at the end of the file.
-    pub fn read(mut self, most: Int = 65536) -> Bytes fails GzError {
+    fn read(mut self, most: Int = 65536) -> Bytes fails GzError {
         mut buf = BytesBuilder.zeros(most);
         val n = gzread(self.file, &buf);
         // A file that ends too early gives 0, like the end of a whole one.
@@ -43,7 +43,7 @@ impl Reader {
     }
 
     /// The rest of the file.
-    pub fn read_all(mut self) -> Bytes fails GzError {
+    fn read_all(mut self) -> Bytes fails GzError {
         mut all = BytesBuilder.new();
         loop {
             val part = try self.read();
@@ -60,12 +60,12 @@ impl Drop for Reader {
 }
 
 /// Writes a compressed file.
-pub struct Writer { file: Option<Handle<GzFile>> }
+export(package) struct Writer { file: Option<Handle<GzFile>> }
 
 impl Writer {
     /// Replaces the file if there is one. A higher level, up to 9, takes more
     /// time and less space.
-    pub fn create(path: Path, level: Int = 6) -> Writer
+    fn create(path: Path, level: Int = 6) -> Writer
         fails    GzError, ZeroInside
         with     Fs
         requires level in 0..=9
@@ -73,14 +73,14 @@ impl Writer {
         Writer { file: some(try open(path, "wb{level}")) }
     }
 
-    pub fn write(mut self, data: Bytes) -> () fails GzError {
+    fn write(mut self, data: Bytes) -> () fails GzError {
         guard self.file is some(file) else { return; }
         if !data.is_empty() && gzwrite(file, data) == 0 { try check(file); }
     }
 
     /// Writes what zlib still holds. Without this call `drop` does the same,
     /// and an error stays unnoticed.
-    pub fn finish(own self) -> () fails GzError {
+    fn finish(own self) -> () fails GzError {
         guard self.file.take() is some(file) else { return; }
         val n = gzclose(file);
         if n != 0 { fail GzError.Data("error {n} of zlib at the end of the file"); }
@@ -94,4 +94,4 @@ impl Drop for Writer {
 }
 
 /// The checksum that the format uses.
-pub fn crc32(data: Bytes) -> UInt32 => UInt32(crc32_z(0, data));
+export(package) fn crc32(data: Bytes) -> UInt32 => UInt32(crc32_z(0, data));

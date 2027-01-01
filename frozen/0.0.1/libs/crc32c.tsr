@@ -48,11 +48,11 @@ fn make_tables() -> [[UInt32; 256]; 4] {
 /// println("{crc32c(b"123456789"):08x}");
 /// // Output: e3069283
 /// ```
-pub fn crc32c(data: Bytes) -> UInt32 => update(0, data);
+export(package) fn crc32c(data: Bytes) -> UInt32 => update(0, data);
 
 /// Continues a CRC with more data, for data that arrives in pieces:
 /// `update(crc32c(a), b)` is the CRC of `a` followed by `b`.
-pub fn update(crc: UInt32, data: Bytes) -> UInt32 {
+export(package) fn update(crc: UInt32, data: Bytes) -> UInt32 {
     mut c = ~crc;
     val full = data.len() - data.len() % 4;
     for block in data.slice(0..full).chunks_exact(4) {

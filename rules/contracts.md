@@ -62,7 +62,7 @@ contract positive(n: Int) -> Bool = n > 0;
 ### 4. A contract may have type parameters and bounds, and may be pub, like a function. `6e627d79`
 
 ```tsootr
-pub contract sorted<T: Ord + Copy>(xs: List<T>) = xs.windows(2).all(fn(w) => w[0] <= w[1]);
+export contract sorted<T: Ord + Copy>(xs: List<T>) = xs.windows(2).all(fn(w) => w[0] <= w[1]);
 
 test "contracts" {
     expect(sorted([1, 2]));

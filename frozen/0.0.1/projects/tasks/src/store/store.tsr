@@ -1,7 +1,7 @@
 import std/sync.{Mutex};
 
 /// Where the tasks are kept.
-pub capability trait TaskStore {
+export(package) capability trait TaskStore {
     fn create(self, title: Str, tags: List<Str>) -> Task fails StoreError;
     fn get(self, id: TaskId) -> Task fails StoreError;
     fn update(self, id: TaskId, changes: Changes) -> Task fails StoreError;
@@ -17,10 +17,10 @@ struct Tables { tasks: Map<TaskId, Task>, tags: TagIndex, next: TaskId }
 struct TagIndex { ids: Map<Str, List<TaskId>> }
 
 /// Tasks in memory, which several clients can use at the same time.
-pub struct MemStore { tables: Mutex<Tables>, limit: Int }
+export(package) struct MemStore { tables: Mutex<Tables>, limit: Int }
 
 impl MemStore {
-    pub fn new(limit: Int = 1000) -> MemStore {
+    fn new(limit: Int = 1000) -> MemStore {
         MemStore {
             tables: Mutex.new(Tables { tasks: [:], tags: TagIndex { ids: [:] }, next: 1 }),
             limit,
@@ -28,7 +28,7 @@ impl MemStore {
     }
 
     /// The tasks with a tag, the oldest first.
-    pub fn tagged(self, tag: Str) -> List<TaskId> => self.tables.lock(
+    fn tagged(self, tag: Str) -> List<TaskId> => self.tables.lock(
         fn(t) => t.tags.ids[tag] ?? [],
     );
 }

@@ -3,7 +3,7 @@ import std/http.{Problem};
 import std/sync.{Mutex};
 
 @derive(Data, Copy, Eq, Debug)
-pub struct Note { pub id: Int, pub text: Str }
+export(package) struct Note { id: Int, text: Str }
 
 impl Show for Note {
     fn show(self) -> Str => "{self.id}  {self.text}";
@@ -11,7 +11,7 @@ impl Show for Note {
 
 /// Why the service refuses a request. `status` is the one of the response.
 @derive(Error, Problem, Eq, Debug)
-pub enum NoteError {
+export(package) enum NoteError {
     @{ status: 404, msg: "there is no note {id}" }
     NotFound(id: Int),
 
@@ -23,7 +23,7 @@ pub enum NoteError {
 }
 
 /// Where the notes are kept.
-pub capability trait NoteStore {
+export(package) capability trait NoteStore {
     fn add(self, text: Str) -> Note fails NoteError;
     fn get(self, id: Int) -> Note fails NoteError;
     fn remove(self, id: Int) -> () fails NoteError;
@@ -34,12 +34,12 @@ pub capability trait NoteStore {
 val MOST: Int = 500;
 
 /// Notes in memory: they are gone when the program ends.
-pub struct MemNotes { kept: Mutex<Kept> }
+export(package) struct MemNotes { kept: Mutex<Kept> }
 
 struct Kept { notes: Map<Int, Note>, next: Int }
 
 impl MemNotes {
-    pub fn new() -> MemNotes => MemNotes { kept: Mutex.new(Kept { notes: [:], next: 1 }) };
+    fn new() -> MemNotes => MemNotes { kept: Mutex.new(Kept { notes: [:], next: 1 }) };
 }
 
 impl NoteStore for MemNotes {

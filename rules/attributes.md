@@ -226,8 +226,8 @@ fn main() -> () { val f = fields; }
 
 ```tsootr
 trait Drawn {}
-@open @derive(Debug)
-pub struct P2<T> { x: T, y: T }
+@derive(Debug)
+export struct P2<T> { x: T, y: T }
 impl Drawn for P2<Int> {}
 enum Dir { Up, Down(n: Int) }
 comptime fn kinds() -> List<TypeKind> => [kind(P2<Int>), kind(Dir), kind(Drawn), kind(Bool), kind(Duration)];
@@ -245,8 +245,8 @@ println(comptime [same(P2<Int>, P2<Int>), same(P2<Int>, P2<Str>)]);
 // Output:
 // [Struct, Enum, Trait, Primitive, Primitive]
 // [Tuple, Array, Function]
-// P2<Int> P2 2 0 [Int] myapp [open, derive] true
-// P2<Str> P2 2 0 [Str] myapp [open, derive] false
+// P2<Int> P2 2 0 [Int] myapp [derive] true
+// P2<Str> P2 2 0 [Str] myapp [derive] false
 // Dir Dir 0 2 [] myapp [] false
 // [true, false]
 ```
@@ -254,10 +254,10 @@ println(comptime [same(P2<Int>, P2<Int>), same(P2<Int>, P2<Str>)]);
 ### 3. A Field has name: Str, ty: Type, is_pub: Bool and has_default: Bool. `a45b5270`
 
 ```tsootr
-struct Port { pub number: Int = 8080, name: Str }
-struct Pair2(Int, Str);
+export struct Port { number: Int = 8080, name: Str }
+export opaque struct Pair2(Int, Str);
 enum Shape { Dot, Circle(r: Int), Rect(Int, Int) }
-comptime fn about(t: Type) -> List<Str> => t.fields().map(fn(f) => "{f.name} {f.ty} {f.is_pub} {f.has_default}");
+comptime fn about(t: Type) -> List<Str> => t.fields().map(fn(f) => "{f.name} {f.ty} {f.is_open} {f.has_default}");
 comptime fn variants(t: Type) -> List<Str> => t.variants().map(fn(v) => "{v.name} {v.fields.len()}");
 println(comptime about(Port));
 println(comptime about(Pair2));
@@ -273,7 +273,7 @@ derive Made(ty: Type) -> Impl { val code = ty.fields()[0].default(); quote { imp
 @derive(Made) struct Defaults { n: Int = 40 + 2 }
 println("{Sums.Rect(1, 2).sum()} {Sums.Dot.sum()} {Defaults.number()}");
 // Output:
-// [number Int true true, name Str false false]
+// [number Int true true, name Str true false]
 // [0 Int false false, 1 Str false false]
 // [Dot 0, Circle 1, Rect 2]
 // 3 0 42

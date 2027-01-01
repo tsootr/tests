@@ -2,23 +2,22 @@
 /// has a line for each change: `40 down 6` presses the key 6 before picture
 /// 40. `#` starts a comment.
 @derive(Copy, Eq, Debug)
-pub struct Recording { changes: List<Change> }
+export(package) struct Recording { changes: List<Change> }
 
 /// A key that goes down or up.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Change { frame: Int, key: Int, down: Bool }
+export(package) struct Change { frame: Int, key: Int, down: Bool }
 
 @derive(Error, Copy, Eq, Debug)
-pub enum RecordingError {
+export(package) enum RecordingError {
     @{ msg: "line {line}: expected a line such as `40 down 6`" }
     NotAChange(line: Int),
 }
 
 impl Recording {
-    pub fn empty() -> Recording => Recording { changes: [] };
+    fn empty() -> Recording => Recording { changes: [] };
 
-    pub fn parse(text: Str) -> Recording fails RecordingError {
+    fn parse(text: Str) -> Recording fails RecordingError {
         mut changes = [];
         for (n, line) in text.lines().enumerate() {
             val (words, _) = line.split_once("#") ?? (line, "");
@@ -29,7 +28,7 @@ impl Recording {
     }
 
     /// The changes before a picture.
-    pub fn at(self, frame: Int) -> List<Change> => self.changes.filter(fn(c) => c.frame == frame);
+    fn at(self, frame: Int) -> List<Change> => self.changes.filter(fn(c) => c.frame == frame);
 }
 
 fn change(line: Str) -> Option<Change> {

@@ -9,7 +9,7 @@ struct Job { url: Url, depth: Int }
 struct Visit { job: Job, page: Result<Str, FetchError> }
 
 /// Visits every page of the site that can be reached from `start`, each once.
-pub fn crawl(start: Url, options: Options) -> Report fails FetchError with Clock, Fetcher {
+export(package) fn crawl(start: Url, options: Options) -> Report fails FetchError with Clock, Fetcher {
     val (jobs, todo) = channel<Job>(capacity: options.workers);
     val (done, visits) = channel<Visit>(capacity: options.workers);
     mut report = Report.new();

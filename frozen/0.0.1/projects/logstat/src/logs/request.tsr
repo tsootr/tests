@@ -5,8 +5,7 @@ import std/io.{IoError};
 
 /// One request, read from one line of an access log.
 @derive(Copy, Eq, Debug)
-@open
-pub struct Request {
+export(package) struct Request {
     method: Str,
     path: Str,
     status: Int,
@@ -26,15 +25,14 @@ struct Line {
 }
 
 /// The request a log line records, or `none` for any other line.
-pub fn parse_line(line: Str) -> Option<Request> {
+export(package) fn parse_line(line: Str) -> Option<Request> {
     val l = json.decode<Line>(line) catch { _ => return none };
     guard l.msg == "request" else { return none; }
     Request { method: l.method, path: l.path, status: l.status, duration_ms: l.duration_ms }
 }
 
 /// The requests found in the inputs, and how many lines weren't requests.
-@open
-pub struct Requests {
+export(package) struct Requests {
     items: List<Request>,
     skipped: Int,
 }
@@ -51,7 +49,7 @@ impl Requests {
 
 /// Reads every file in order, or standard input when `files` is empty.
 /// Lines are read one at a time, so a file never has to fit in memory as text.
-pub fn read(files: List<Path>) -> Requests fails FsError, IoError, Utf8Error with Fs, Stdio {
+export(package) fn read(files: List<Path>) -> Requests fails FsError, IoError, Utf8Error with Fs, Stdio {
     mut out = Requests { items: [], skipped: 0 };
     if files.is_empty() {
         mut input = io.stdin();

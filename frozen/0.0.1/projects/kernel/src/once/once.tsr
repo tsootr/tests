@@ -5,7 +5,7 @@ import std/sys;
 
 /// How a processor keeps interrupts away. A test has one of its own, because
 /// only a kernel can use the real one.
-pub trait Cpu {
+export(package) trait Cpu {
     /// Says whether they were on.
     @no_alloc
     fn interrupts_off() -> Bool;
@@ -15,7 +15,7 @@ pub trait Cpu {
 }
 
 /// The processor that runs the program.
-pub struct Processor {}
+export(package) struct Processor {}
 
 impl Cpu for Processor {
     fn interrupts_off() -> Bool => sys.interrupts_off();
@@ -29,7 +29,7 @@ impl Cpu for Processor {
 /// A type with one value: `impl Single for ReadyQueue {}`. It is `Send`, because
 /// interrupts and every flow use the value: a `SharedPtr` that is copied out of it
 /// could be counted wrongly.
-pub trait Single: Send {
+export(package) trait Single: Send {
     type On: Cpu = Processor;
 }
 
@@ -42,7 +42,7 @@ struct State<T> { is: UInt }
 
 /// How many locks of the processor are held, and whether interrupts were on
 /// before the first.
-pub(pkg) struct Locks<C> { pub held: Int, pub were_on: Bool }
+export(package) struct Locks<C> { held: Int, were_on: Bool }
 
 /// Where the value is. Nothing may look at it before `start` wrote it, and then
 /// only who has the lock.
@@ -53,7 +53,7 @@ fn place<T>() -> sys.PtrMut<T> {
 
 /// Safety: interrupts are off.
 @system
-pub(pkg) fn locks<C>() -> sys.PtrMut<Locks<C>> {
+export(package) fn locks<C>() -> sys.PtrMut<Locks<C>> {
     // Safety: zeros mean that no lock is held.
     @system { sys.PtrMut.at(sys.static_of<Locks<C>>()) }
 }
@@ -82,12 +82,12 @@ fn leave<C: Cpu>() -> () {
 }
 
 /// The one value of the type `T`.
-pub struct Once<T> {}
+export(package) struct Once<T> {}
 
 impl<T: Single> Once<T> {
     /// Puts the value in. Panics when there is one already.
     @no_alloc
-    pub fn start(own x: T) -> () {
+    fn start(own x: T) -> () {
         // Safety: nothing else uses the place while its state is `IN_USE`.
         @system {
             val before = sys.atomic_compare_swap<UInt>(state_of<T>(), expected: EMPTY, new: IN_USE);
@@ -99,7 +99,7 @@ impl<T: Single> Once<T> {
 
     /// Lends the value to `f`. No interrupt comes until `f` ends.
     @no_alloc
-    pub fn lend<R, E: Error>(f: fn(mut T) -> R fails E) -> R fails E {
+    fn lend<R, E: Error>(f: fn(mut T) -> R fails E) -> R fails E {
         mut held = Once<T>.hold();
         try held.lend(f)
     }
@@ -107,7 +107,7 @@ impl<T: Single> Once<T> {
     /// Takes the lock until the result is destroyed. Panics when it is held
     /// already: on one processor, waiting for it would never end.
     @no_alloc
-    pub fn hold() -> Held<T> {
+    fn hold() -> Held<T> {
         enter<T.On>();
         // Safety: the state is only used in one step.
         val before = @system {
@@ -129,14 +129,14 @@ fn state_of<T>() -> UInt {
 
 /// The lock of the one `T`. It can be moved to another function, or kept while
 /// the processor goes to another task.
-pub struct Held<T: Single> {
+export(package) struct Held<T: Single> {
     /// Only this module can make one.
     taken: (),
 }
 
 impl<T: Single> Held<T> {
     @no_alloc
-    pub fn lend<R, E: Error>(mut self, f: fn(mut T) -> R fails E) -> R fails E {
+    fn lend<R, E: Error>(mut self, f: fn(mut T) -> R fails E) -> R fails E {
         // Safety: who has the lock is the only one that uses the value, and
         // `self` is lent as long as the value is.
         @system { try sys.lend_at(place<T>(), f) }

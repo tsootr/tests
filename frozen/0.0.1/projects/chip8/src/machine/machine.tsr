@@ -1,5 +1,5 @@
 /// Where programs begin. The place before was for the interpreter.
-pub val START = 0x200;
+export(package) val START = 0x200;
 
 val MEMORY = 4096;
 
@@ -29,7 +29,7 @@ val DIGITS: [[Byte; 5]; 16] = [
 /// A mistake in the program that the machine runs. `at` is the address of the
 /// instruction.
 @derive(Error, Copy, Eq, Debug)
-pub enum MachineError {
+export(package) enum MachineError {
     @{ msg: "the program has {size} bytes, and only {most} fit" }
     TooLarge(size: Int, most: Int),
     @{ msg: "{at:03X}: {word:04X} is not an instruction" }
@@ -45,8 +45,8 @@ pub enum MachineError {
 /// A CHIP-8 machine, with the habits of the first one from 1977. It uses no
 /// capability: the same program, keys and seed always give the same pictures.
 @derive(Copy, Eq, Debug)
-pub struct Machine {
-    pub screen: Screen,
+export(package) struct Machine {
+    screen: Screen,
     memory: [Byte; MEMORY],
     /// The variables V0 to VF. Some instructions leave a flag in VF.
     v: [Byte; 16],
@@ -66,7 +66,7 @@ pub struct Machine {
 impl Machine {
     /// A machine with `program` in its memory. `seed` decides which random
     /// numbers it gives.
-    pub fn new(program: Bytes, seed: Int = 1) -> Machine fails MachineError {
+    fn new(program: Bytes, seed: Int = 1) -> Machine fails MachineError {
         val most = MEMORY - START;
         guard program.len() <= most else { fail .TooLarge(size: program.len(), most); }
         mut memory: [Byte; MEMORY] = [0; MEMORY];
@@ -91,24 +91,24 @@ impl Machine {
     }
 
     /// Presses or releases a key, 0 to 15.
-    pub fn set_key(mut self, key: Int, down: Bool) -> () {
+    fn set_key(mut self, key: Int, down: Bool) -> () {
         self.keys[key] = down;
     }
 
     /// Whether the machine beeps.
-    pub fn is_beeping(self) -> Bool => self.sound > 0;
+    fn is_beeping(self) -> Bool => self.sound > 0;
 
     /// Runs up to `speed` instructions: what happens between two pictures, 60
     /// times a second. Drawing waits for the next picture, as on the first
     /// machine, so programs can rely on it for their speed.
-    pub fn frame(mut self, speed: Int) -> () fails MachineError {
+    fn frame(mut self, speed: Int) -> () fails MachineError {
         self.delay = self.delay.saturating_sub(1);
         self.sound = self.sound.saturating_sub(1);
         for _ in 0..speed { if try self.step() is .Draw(..) { break; } }
     }
 
     /// Runs one instruction, and gives it.
-    pub fn step(mut self) -> Op fails MachineError {
+    fn step(mut self) -> Op fails MachineError {
         val at = self.next;
         guard at + 1 < MEMORY else { fail .Outside(at, address: at + 1); }
         val word = UInt16(self.memory[at]) << 8 | UInt16(self.memory[at + 1]);

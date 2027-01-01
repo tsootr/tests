@@ -25,26 +25,14 @@ struct P { x: Int, x: Str }
 ### 2. A field, named or positional, is private to the module unless it is marked pub or … `e76a9e9c`
 
 ```tsootr
-pub struct User { pub name: Str, age: Int }
-pub fn user() -> User => User { name: "a", age: 1 };
+export struct User { name: Str, age: Int }
+export fn user() -> User => User { name: "a", age: 1 };
 println("{user().name} {user().age}");
 // Output: a 1
 ```
 
-```tsootr compile_fail E1202
-import ~/users.{user};
-println(user().age);
-```
-
-```tsootr compile_fail E1202
-import ~/users.{user, User};
-val User { name, age } = user();
-```
-
-```tsootr compile_fail E1202
-import ~/users.{user};
-mut u = user();
-u.age = 2;
+```tsootr compile_fail E0002
+struct User { export name: Str }
 ```
 
 ### 3. A struct literal T { field: value, … } gives every field that has no default, each at … `b871633e`
@@ -78,28 +66,19 @@ println(p.tags.len() + q.tags.len());
 ### 4. Outside the struct's module, a literal can't be written when the struct has a private … `8753e83b`
 
 ```tsootr
-pub struct User { pub name: Str, age: Int = 0 }
-pub struct Open { pub name: Str }
-```
-
-```tsootr compile_fail E1202
-import ~/users.{User};
-val u = User { name: "a", age: 1 };
-```
-
-```tsootr compile_fail E1202
-import ~/users.{User};
-val u = User { name: "a" };
+export struct User { name: Str, age: Int = 0 }
+println(User { name: "a" }.age);
+// Output: 0
 ```
 
 ### 5. A tuple struct struct UserId(Int); has positional fields, read as .0, .1, …. `0e26ff46`
 
 ```tsootr
-pub struct UserId(Int);
-pub struct Pair(Int, Str);
-@open pub struct Free(Int);
+export opaque struct UserId(Int);
+export opaque struct Pair(Int, Str);
+export struct Free(Int);
 struct Marker;
-pub fn id() -> UserId => UserId(1);
+export fn id() -> UserId => UserId(1);
 val p = Pair(1, "b");
 val m = Marker;
 println("{id().0} {p.0} {p.1}");
@@ -146,17 +125,7 @@ val Point(x, y) = Point { x: 1, y: 2 };
 ```
 
 ```tsootr compile_fail E0002
-struct UserId(pub Int);
-```
-
-```tsootr compile_fail E1202
-import ~/ids.{UserId};
-val u = UserId(1);
-```
-
-```tsootr compile_fail E1202
-import ~/ids.{id};
-println(id().0);
+struct UserId(export Int);
 ```
 
 ### 6. A struct with one field is a distinct type from that field's type: no conversion between … `c88eb54b`
@@ -191,8 +160,8 @@ val n: Name = s;
 ### 7. @open on a pub or pub(pkg) struct gives every field, named or positional, the visibility … `dbb7159b`
 
 ```tsootr
-@open pub struct P { x: Int }
-@open pub struct T(Int);
+export struct P { x: Int }
+export struct T(Int);
 ```
 
 ```tsootr compile_fail E0201
@@ -222,15 +191,15 @@ println(P { x: 1 }.z);
 ### 9. @open is an error (E1203) on a struct without pub or pub(pkg), on a struct with a field … `bc7dd665`
 
 ```tsootr compile_fail E1203
-@open struct P { x: Int }
+opaque struct P { x: Int }
 ```
 
 ```tsootr compile_fail E1203
-@open pub struct P { pub x: Int }
+export(package) readonly struct P { x: Int }
 ```
 
 ```tsootr compile_fail E1203
-@open pub struct P { x: Int, invariant x > 0, }
+export struct P { x: Int, invariant x > 0, }
 ```
 
 ## Enums
@@ -327,9 +296,9 @@ struct A { s: Slot<[A; 2]> }
 ### 1. Methods are declared in impl T { … }. `f60d6578`
 
 ```tsootr
-pub struct P { x: Int }
-impl P { fn a(self) -> Int => self.x; }
-impl P { fn b(self) -> Int => self.a() + 1; }
+export opaque struct P { x: Int }
+impl P { helper fn a(self) -> Int => self.x; }
+impl P { helper fn b(self) -> Int => self.a() + 1; }
 println(P { x: 1 }.b());
 // Output: 2
 ```
@@ -945,7 +914,7 @@ xs.push(3);
 ### 2. Otherwise, a method of a trait that the type implements and that is in scope is chosen: a … `fae5b18a`
 
 ```tsootr
-pub trait Named { fn name(self) -> Str; }
+export trait Named { fn name(self) -> Str; }
 impl Named for Int { fn name(self) -> Str => "int"; }
 println("{1.name()} {SinglePtr.new(1).name()} {SharedPtr.new(1).name()}");
 // Output: int int int

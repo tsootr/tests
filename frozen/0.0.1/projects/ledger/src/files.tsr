@@ -1,17 +1,17 @@
 /// Where the files come from. `main` and the tests provide `MemFiles`.
-pub capability trait Files {
+export(package) capability trait Files {
     fn read(self, path: Str) -> Str fails FileError;
 }
 
 @derive(Error, Eq, Debug)
 @{ msg: "no file `{path}`" }
-pub struct FileError { path: Str }
+export(package) struct FileError { path: Str }
 
 /// Files that exist only in memory.
-pub struct MemFiles { files: Map<Str, Str> }
+export(package) struct MemFiles { files: Map<Str, Str> }
 
 impl MemFiles {
-    pub fn of(own files: Map<Str, Str>) -> MemFiles => MemFiles { files };
+    fn of(own files: Map<Str, Str>) -> MemFiles => MemFiles { files };
 }
 
 impl Files for MemFiles {

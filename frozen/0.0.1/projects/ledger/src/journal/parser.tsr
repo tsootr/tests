@@ -9,7 +9,7 @@ struct Open { line: Int, date: Str, payee: Str, drafts: List<Draft> }
 struct Parser { done: List<Transaction>, open: Option<Open> }
 
 /// Reads every transaction of `text`.
-pub fn parse(text: Str) -> List<Transaction> fails SyntaxError {
+export(package) fn parse(text: Str) -> List<Transaction> fails SyntaxError {
     mut p = Parser { done: [], open: none };
     for i, line in text.lines().enumerate() { try p.line(i + 1, line); }
     try p.close();
@@ -17,7 +17,7 @@ pub fn parse(text: Str) -> List<Transaction> fails SyntaxError {
 }
 
 /// Every mistake of `text`, not only the first.
-pub fn mistakes(text: Str) -> List<SyntaxError> {
+export(package) fn mistakes(text: Str) -> List<SyntaxError> {
     mut p = Parser { done: [], open: none };
     mut found = [];
     for i, line in text.lines().enumerate() { p.line(i + 1, line) catch { e => found.push(e) }; }

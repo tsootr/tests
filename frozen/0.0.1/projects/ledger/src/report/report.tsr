@@ -3,14 +3,14 @@ import ~/journal.{Transaction};
 import ~/money.{Money};
 
 /// The tree of accounts, with the total of each.
-pub fn balance(tree: Account) -> Str {
+export(package) fn balance(tree: Account) -> Str {
     mut rows = [];
     tree.walk(fn(depth, name, total) => rows.push(["  ".repeat(depth) + name, "{total}"]));
     table(rows)
 }
 
 /// Every posting to `account` or to one below it, and the sum so far.
-pub fn register(all: List<Transaction>, account: Str) -> Str {
+export(package) fn register(all: List<Transaction>, account: Str) -> Str {
     mut sum = Money.default();
     mut rows = [];
     for t in all {

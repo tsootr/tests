@@ -1,15 +1,15 @@
 /// An amount of money, in cents.
 @derive(Plain, Default, Eq, Ord, Debug)
-pub struct Money { cents: Int }
+export(package) struct Money { cents: Int }
 
 impl Money {
-    pub fn from_cents(cents: Int) -> Money => Money { cents };
+    fn from_cents(cents: Int) -> Money => Money { cents };
 
-    pub fn is_zero(self) -> Bool => self.cents == 0;
+    fn is_zero(self) -> Bool => self.cents == 0;
 
     /// `12`, `12.5` or `-12.50`. `none` for other texts, and for amounts that
     /// are too large.
-    pub fn parse(s: Str) -> Option<Money> {
+    fn parse(s: Str) -> Option<Money> {
         val (negative, digits) = match s.strip_prefix("-") {
             some(rest) => (true, rest),
             none => (false, s),

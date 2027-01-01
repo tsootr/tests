@@ -26,7 +26,7 @@ impl From<Fahrenheit> for Celsius {
 
 // 2. TryFrom: checking input once, at the edge of the service. After the
 //    conversion, an `Email` value is always valid, so later code never re-checks.
-//    In a library it would be `pub` but not `@open`: other modules can't write
+//    In a library it would be `export opaque`: other packages can't write
 //    `Email("junk")`, so `try_from` is the only way to build one.
 @derive(Eq, Debug)
 struct Email(Str);

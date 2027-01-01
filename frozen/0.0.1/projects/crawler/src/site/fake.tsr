@@ -3,7 +3,7 @@ import std/sync.{Mutex};
 import ~/page.{Url};
 
 /// What a page of a `FakeSite` does.
-pub enum Answer {
+export(package) enum Answer {
     Html(Str),
     /// Is busy the first `times` times.
     Flaky(times: Int, html: Str),
@@ -13,19 +13,19 @@ pub enum Answer {
 }
 
 /// Pages in memory.
-pub struct FakeSite {
+export(package) struct FakeSite {
     pages: Map<Str, Answer>,
     /// How often each page was asked for.
     visits: Mutex<Map<Str, Int>>,
 }
 
 impl FakeSite {
-    pub fn new(own pages: Map<Str, Answer>) -> FakeSite => FakeSite {
+    fn new(own pages: Map<Str, Answer>) -> FakeSite => FakeSite {
         pages,
         visits: Mutex.new([:]),
     };
 
-    pub fn visits(self, path: Str) -> Int => self.visits.lock(fn(v) => v[path] ?? 0);
+    fn visits(self, path: Str) -> Int => self.visits.lock(fn(v) => v[path] ?? 0);
 }
 
 impl Fetcher for FakeSite {
