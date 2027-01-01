@@ -251,7 +251,7 @@ println("end");
 ```tsootr
 struct D(Str);
 impl Drop for D with Stdio { fn drop(mut self) -> () { println("drop {self.0}"); } }
-enum E { No, One(D), Two(b: D, a: D) }
+variant E { No, One(D), Two(b: D, a: D) }
 fn f(own e: E) -> () with Stdio { println("f"); }
 f(.No);
 f(.One(D("1")));
@@ -274,15 +274,15 @@ println("end");
 ```
 
 ```tsootr
-enum E2 { A(D), B }
-impl Drop for E2 with Stdio { fn drop(mut self) -> () { println("enum"); } }
+variant E2 { A(D), B }
+impl Drop for E2 with Stdio { fn drop(mut self) -> () { println("variant"); } }
 val a = E2.A(D("x"));
 val b = E2.B;
 println("end");
 // Output:
 // end
-// enum
-// enum
+// variant
+// variant
 // drop x
 ```
 

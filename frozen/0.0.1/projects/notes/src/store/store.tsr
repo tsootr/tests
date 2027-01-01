@@ -11,7 +11,7 @@ impl Show for Note {
 
 /// Why the service refuses a request. `status` is the one of the response.
 @derive(Error, Problem, Eq, Debug)
-export(package) enum NoteError {
+export(package) variant NoteError {
     @{ status: 404, msg: "there is no note {id}" }
     NotFound(id: Int),
 

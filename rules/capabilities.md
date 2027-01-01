@@ -293,14 +293,14 @@ fn f() -> P => P;
 
 ```tsootr compile_fail E1001
 trait Say { fn say(self) -> (); }
-enum E { A, B(Int) }
+variant E { A, B(Int) }
 impl Say for E with Stdio { fn say(self) -> () { println(1); } }
 fn f() -> E => E.A;
 ```
 
 ```tsootr compile_fail E1001
 trait Say { fn say(self) -> (); }
-enum E { A, B(Int) }
+variant E { A, B(Int) }
 impl Say for E with Stdio { fn say(self) -> () { println(1); } }
 fn f() -> E => .B(2);
 ```

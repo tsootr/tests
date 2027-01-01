@@ -88,7 +88,7 @@ println("{id().0} {p.0} {p.1}");
 ```tsootr
 struct Rgb(Int, Int, Int);
 struct Named<T>(Str, T);
-enum Shape { Dot(Rgb), Empty }
+variant Shape { Dot(Rgb), Empty }
 val Rgb(red, _, blue) = Rgb(1, 2, 3);
 fn kind(c: Rgb) -> Str => match c {
     Rgb(0, ..) => "no red",
@@ -207,7 +207,7 @@ export struct P { x: Int, invariant x > 0, }
 ### 1. An enum declares variants, separated by commas. `2136cd7e`
 
 ```tsootr
-@derive(Debug) enum Shape { Empty, Circle(r: Int), Rect(Int, Int), }
+@derive(Debug) variant Shape { Empty, Circle(r: Int), Rect(Int, Int), }
 println("{Shape.Empty:?} {Shape.Circle(r: 1):?} {Shape.Rect(1, 2):?}");
 // Output: Empty Circle(r: 1) Rect(1, 2)
 ```
@@ -215,7 +215,7 @@ println("{Shape.Empty:?} {Shape.Circle(r: 1):?} {Shape.Rect(1, 2):?}");
 ### 2. A variant is written Type.Variant(…), or .Variant(…) where the expected type is known. `04b90660`
 
 ```tsootr
-enum Shape { Empty, Circle(r: Int) }
+variant Shape { Empty, Circle(r: Int) }
 fn size(s: Shape) -> Int => match s { .Empty => 0, Circle(r) => r };
 val s: Shape = .Circle(r: 3);
 println("{size(s)} {size(Shape.Empty)} {size(.Circle(r: 4))}");
@@ -223,16 +223,16 @@ println("{size(s)} {size(Shape.Empty)} {size(.Circle(r: 4))}");
 ```
 
 ```tsootr compile_fail E0204
-enum Shape { Empty }
+variant Shape { Empty }
 val s = Shape.Square;
 ```
 
 ```tsootr compile_fail E1210
-enum Shape { A, A }
+variant Shape { A, A }
 ```
 
 ```tsootr compile_fail E1210
-enum Shape { A(x: Int, x: Int) }
+variant Shape { A(x: Int, x: Int) }
 ```
 
 ### 3. With @repr(Int), an enum whose variants carry no data stores each variant as an integer, … `4b394dc9`
@@ -240,9 +240,9 @@ enum Shape { A(x: Int, x: Int) }
 ```tsootr
 @derive(Eq, Debug)
 @repr(Int)
-enum Level { Off, Low = 10, High }
+variant Level { Off, Low = 10, High }
 
-test "numbers of variants" {
+test "numbers of cases" {
     expect(Level.Off.to_int() == 0);
     expect(Level.High.to_int() == 11);
     expect(Level.from_int(10) == some(.Low));
@@ -252,22 +252,22 @@ test "numbers of variants" {
 
 ```tsootr compile_fail E1210
 @repr(Int)
-enum Twice { A = 1, B = 0, C }
+variant Twice { A = 1, B = 0, C }
 ```
 
 ```tsootr compile_fail E1301
-enum Plain { A = 1 }
+variant Plain { A = 1 }
 ```
 
 ```tsootr compile_fail E1301
 @repr(Int)
-enum WithData { A(Int) }
+variant WithData { A(Int) }
 ```
 
 ### 4. A recursive struct or enum reaches itself only through a type that stores its value … `8a20c800`
 
 ```tsootr
-enum Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>), Many(List<Tree>), Named(Map<Str, Tree>) }
+variant Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>), Many(List<Tree>), Named(Map<Str, Tree>) }
 fn sum(t: Tree) -> Int => match t {
     .Leaf => 0,
     .Node(a, n, b) => sum(a) + n + sum(b),
@@ -279,7 +279,7 @@ println(sum(.Many([.Node(SinglePtr.new(.Leaf), 2, SinglePtr.new(.Leaf)), .Leaf])
 ```
 
 ```tsootr compile_fail E0216
-enum Tree { Leaf, Node(Tree, Tree) }
+variant Tree { Leaf, Node(Tree, Tree) }
 ```
 
 ```tsootr compile_fail E0216
@@ -399,7 +399,7 @@ impl A { val f: Int = 1; }
 ```
 
 ```tsootr compile_fail E1210
-enum E { New }
+variant E { New }
 impl E { fn New() -> E => .New; }
 ```
 
@@ -484,7 +484,7 @@ struct Pair<T> { a: T, b: T }
 
 ```tsootr compile_fail E1301
 @repr(C)
-enum Color { Red, Green }
+variant Color { Red, Green }
 ```
 
 ### 6. The bytes of the padding have no defined value. `207ed71f`
@@ -1246,7 +1246,7 @@ fn f(x: Same) -> Str => x.name();
 
 ```tsootr
 struct Pair<A, B: Show> { a: A, b: B }
-enum Maybe<T> { No, Yes(T) }
+variant Maybe<T> { No, Yes(T) }
 trait Conv<T> { fn conv(self) -> T; }
 type Twice<T> = Pair<T, T>;
 impl<A, B: Show> Pair<A, B> { fn text(self) -> Str => "{self.b}"; }
@@ -1351,7 +1351,7 @@ struct A<T = Int> { x: T }
 ```
 
 ```tsootr compile_fail E0002
-enum A<T = Int> { X(T) }
+variant A<T = Int> { X(T) }
 ```
 
 ```tsootr compile_fail E0002
@@ -1405,12 +1405,12 @@ val m = n<Int>;
 ```
 
 ```tsootr compile_fail E0201
-enum Box2<T> { Full(T), Empty }
+variant Box2<T> { Full(T), Empty }
 val b = Box2.Full<Int>(3);
 ```
 
 ```tsootr
-enum Box2<T> { Full(T), Empty }
+variant Box2<T> { Full(T), Empty }
 val b = Box2<Int>.Full(3);
 println(b is .Full(3));
 // Output: true
@@ -1489,7 +1489,7 @@ val s = Shown { x: A };
 
 ```tsootr compile_fail E0604
 struct A;
-enum Maybe<T: Show> { No, Yes(T) }
+variant Maybe<T: Show> { No, Yes(T) }
 val s = Maybe.Yes(A);
 ```
 

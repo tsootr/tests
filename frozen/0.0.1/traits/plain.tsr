@@ -19,7 +19,7 @@ struct Point {
 }
 
 @derive(Plain, Eq, Debug)
-enum Direction { North, East, South, West }
+variant Direction { North, East, South, West }
 
 fn moved(p: Point, d: Direction) -> Point => match d {
     .North => Point { x: p.x, y: p.y + 1.0 },

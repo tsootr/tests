@@ -5,7 +5,7 @@
 // when some fields must not take part in the comparison.
 //
 // Derivable: yes.   Required method: fn eq(self, other: Self) -> Bool
-// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-enums.md#attributes-and-derive, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md
+// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-variants.md#attributes-and-derive, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md
 
 // 1. Derived: field-by-field equality.
 @derive(Eq, Debug, Copy)

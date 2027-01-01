@@ -9,7 +9,7 @@ import ~/report.{Summary};
 /// logstat: summaries of the access logs of a Tsootr web service.
 @derive(Cli, Eq, Debug)
 @cli(version: "0.1.0")
-export(package) enum Command {
+export(package) variant Command {
     /// Requests, errors and response times.
     Summary(Input),
     /// The paths with the most requests.
@@ -30,7 +30,7 @@ export(package) struct Input {
 }
 
 @derive(Eq, Debug)
-export(package) enum Format { Table, Json }
+export(package) variant Format { Table, Json }
 
 @derive(Cli, Eq, Debug)
 export(package) struct TopArgs {
@@ -47,7 +47,7 @@ export(package) struct CheckArgs {
 }
 
 @derive(Error, Eq, Debug)
-export(package) enum ReportError {
+export(package) variant ReportError {
     @{ msg: "no requests found in the input" }
     NoRequests,
 

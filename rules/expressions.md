@@ -333,8 +333,8 @@ println("{f(4)} {f(7)} {f(20)}");
 ### 3. Variant names in patterns resolve against the type of the scrutinee, so they are written … `7c69a462`
 
 ```tsootr
-enum Card { Visa(Int), Cash }
-enum Pay { Visa(Str), Cash }
+variant Card { Visa(Int), Cash }
+variant Pay { Visa(Str), Cash }
 fn f(own c: Card, own p: Pay) -> Str => match (c, p) { (Visa(n), Visa(s)) => "{n}{s}", (Cash, _) => "cash", (_, .Cash) => "other" };
 println("{f(.Visa(1), .Visa("a"))} {f(.Cash, .Cash)} {f(.Visa(1), .Cash)}");
 // Output: 1a cash other
@@ -397,7 +397,7 @@ for some(x) in [some(1)] { println(x); }
 ```
 
 ```tsootr
-@derive(Error, Debug) enum Bad { @{ msg: "a" } A(n: Int), @{ msg: "b" } B }
+@derive(Error, Debug) variant Bad { @{ msg: "a" } A(n: Int), @{ msg: "b" } B }
 fn f(n: Int) -> Int fails Bad { if n > 0 { fail .A(n: n); } fail .B }
 val (a, _) = (1, 2);
 for (i, x) in [(1, 2)] { println("{a} {i} {x}"); }
@@ -449,9 +449,9 @@ fn g() -> Int => LOW;
 ### 3. A name may stand for a different part of the value in each alternative, as s does in … `87ccf53e`
 
 ```tsootr
-enum Line { Name(Str), Entry(Int, Str) }
+variant Line { Name(Str), Entry(Int, Str) }
 fn take(own l: Line) -> Str => match l { Name(s) | Entry(_, s) => s };
-@derive(Error, Debug) enum Bad { @{ msg: "a" } A(s: Str), @{ msg: "b" } B(n: Int, s: Str) }
+@derive(Error, Debug) variant Bad { @{ msg: "a" } A(s: Str), @{ msg: "b" } B(n: Int, s: Str) }
 fn f() -> Int fails Bad => fail .B(1, "four");
 println("{take(.Name("x"))} {take(.Entry(1, "y"))} {f() catch { .A(s) | .B(_, s) => s.len() }}");
 mut l = Line.Entry(1, "z");
@@ -463,19 +463,19 @@ println(take(l));
 ```
 
 ```tsootr
-enum Num { One(Int), Two(Int, Int) }
+variant Num { One(Int), Two(Int, Int) }
 fn last(n: Num) -> Int { guard n is One(a) | Two(_, a) else { return 0; } a }
 println("{last(.One(1))} {last(.Two(1, 2))}");
 // Output: 1 2
 ```
 
 ```tsootr compile_fail E0604
-enum Line { Name(Str), Entry(Int, Str) }
+variant Line { Name(Str), Entry(Int, Str) }
 fn f(l: Line) -> Bool => l is Name(s) | Entry(_, s) && s == "";
 ```
 
 ```tsootr compile_fail E0209
-enum Num { One(Int), Two(Int, Int) }
+variant Num { One(Int), Two(Int, Int) }
 mut n = Num.One(1);
 if &n is One(mut a) | Two(_, mut a) { a += 1; }
 ```

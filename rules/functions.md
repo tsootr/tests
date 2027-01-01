@@ -159,7 +159,7 @@ println("{f(1, 2, 3)} {f(1, c: 3, b: 2)} {f(c: 3, a: 1, b: 2)}");
 ```
 
 ```tsootr
-enum E { Big(size: Int, most: Int) }
+variant E { Big(size: Int, most: Int) }
 fn g(a: Int, b: Int, c: Int = 9) -> Int => a * 100 + b * 10 + c;
 val most = 3;
 if E.Big(size: 2, most) is E.Big(x, y) { println("{x} {y}"); }
@@ -276,7 +276,7 @@ val x = f(a: 1, a: 3);
 
 ```tsootr
 struct Id(Int);
-enum E { One(Int), Two }
+variant E { One(Int), Two }
 fn f(n: Int) -> Int => n;
 val g = f;
 val i = Id(3);
@@ -295,7 +295,7 @@ val x = P(2);
 ```
 
 ```tsootr compile_fail E0205
-enum E { One(Int), Two }
+variant E { One(Int), Two }
 val x = E.Two(1);
 ```
 
@@ -304,7 +304,7 @@ val x = E.Two(1);
 ### 1. A parameter marked comptime takes a value known during compilation: a literal, a … `9d85aa5c`
 
 ```tsootr
-enum Mode { Up, Down }
+variant Mode { Up, Down }
 struct Lim { n: Int }
 struct Account {}
 impl Account { val LIMIT: Int = 6; }
@@ -363,7 +363,7 @@ fn g<T: Lt>(x: T) -> Int => f(x);
 ### 2. The type of a comptime parameter is Int, Bool, an enum without data, or a fixed-size … `f172d819`
 
 ```tsootr
-enum Mode { Up, Down }
+variant Mode { Up, Down }
 fn f(comptime a: Int, comptime b: Bool, comptime c: Mode, comptime d: [Mode; 2]) -> Int => if b && c is .Up && d[1] is .Down { a } else { 0 };
 println(f(3, true, .Up, [.Up, .Down]));
 // Output: 3
@@ -374,7 +374,7 @@ fn f(comptime s: Str) -> Int => 1;
 ```
 
 ```tsootr compile_fail E0411
-enum E { A(Int) }
+variant E { A(Int) }
 fn f(comptime e: E) -> Int => 1;
 ```
 
@@ -803,7 +803,7 @@ fn f(g: fn(Int)) -> () {}
 ```tsootr
 @derive(Error, Debug) @{ msg: "a" } struct A {}
 struct Id(Int);
-enum E { One(Str) }
+variant E { One(Str) }
 fn len(s: Str) -> Int => s.len();
 fn give(f: fn(own Str) -> Int) -> Int => f("abc");
 fn lend(f: fn(mut Str) -> Int) -> Int { mut s = "ab"; f(&s) }

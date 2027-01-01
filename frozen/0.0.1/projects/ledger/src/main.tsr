@@ -4,7 +4,7 @@ import ~/journal.{SyntaxError};
 import ~/report;
 
 @derive(Copy, Eq, Debug)
-export(package) enum Command {
+export(package) variant Command {
     /// The total of every account.
     Balance(file: Str),
     /// The postings to one account.
@@ -14,7 +14,7 @@ export(package) enum Command {
 }
 
 @derive(Error, Eq, Debug)
-export(package) enum UsageError {
+export(package) variant UsageError {
     @{ msg: "usage: ledger balance|register|check <file> [account]" }
     Usage,
     @{ msg: "no command `{name}`" }

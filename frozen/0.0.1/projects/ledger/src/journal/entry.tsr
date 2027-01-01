@@ -9,7 +9,7 @@ export(package) struct Posting { account: Str, amount: Money }
 export(package) struct Transaction { line: Int, date: Str, payee: Str, postings: List<Posting> }
 
 @derive(Copy, Eq, Debug)
-export(package) enum Problem {
+export(package) variant Problem {
     BadDate(text: Str),
     MissingPayee,
     BadAmount(text: Str),

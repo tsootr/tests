@@ -4,7 +4,7 @@ import std/fs.{FsError, Path};
 import ~/machine.{Op, START};
 
 @derive(Error, Copy, Eq, Debug)
-export(package) enum ProgramError {
+export(package) variant ProgramError {
     @{ msg: "line {line}: `{word}` is not a list of bytes such as `6A02`" }
     NotHex(line: Int, word: Str),
 }

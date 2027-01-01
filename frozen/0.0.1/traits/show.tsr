@@ -4,8 +4,8 @@
 // the people reading your output: an amount as "12.50 EUR", not as the raw fields.
 // For the developer view with every field, see `Debug` (debug.tsr).
 //
-// Derivable: only for an enum whose variants have no data, where it shows the
-// variant name. Every other type writes it by hand, because text for users
+// Derivable: only for a variant whose cases have no data, where it shows the
+// case name. Every other type writes it by hand, because text for users
 // needs choices a derive can't make.   Required method: fn show(self) -> Str
 // Reference: https://github.com/tsootr/book/blob/main/02-basics.md (string interpolation), https://github.com/tsootr/book/blob/main/09-traits-and-generics.md
 
@@ -23,8 +23,8 @@ impl Show for Money {
     }
 }
 
-// An enum usually shows a word per variant.
-enum OrderStatus { Pending, Shipped, Delivered }
+// A variant usually shows a word per case.
+variant OrderStatus { Pending, Shipped, Delivered }
 
 impl Show for OrderStatus {
     fn show(self) -> Str => match self {

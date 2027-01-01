@@ -10,7 +10,7 @@ import ~/program;
 /// chip8: runs programs for CHIP-8, a very small machine from 1977.
 @derive(Cli, Eq, Debug)
 @cli(version: "0.1.0")
-export(package) enum Command {
+export(package) variant Command {
     /// Runs a program and draws its pictures in the terminal.
     Run(RunArgs),
     /// Shows the instructions of a program.

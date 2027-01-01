@@ -8,7 +8,7 @@
 // an API token: logs end up in many places.
 //
 // Derivable: yes.   Required method: fn debug(self) -> Str
-// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-enums.md#attributes-and-derive, https://github.com/tsootr/book/blob/main/11-testing.md
+// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-variants.md#attributes-and-derive, https://github.com/tsootr/book/blob/main/11-testing.md
 
 // 1. Derived: every field, with names.
 @derive(Plain, Eq, Debug)

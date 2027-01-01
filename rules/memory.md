@@ -74,7 +74,7 @@ impl Plain for P {}
 
 ```tsootr
 @derive(Plain) struct P { x: Int, y: Float }
-@derive(Plain) enum E { A, B(Int) }
+@derive(Plain) variant E { A, B(Int) }
 @derive(Plain) struct G<T> { v: T }
 fn plain<T: Plain>(x: T) -> () {}
 val arr: [Int; 2] = [1, 2];
@@ -1234,7 +1234,7 @@ fn f() -> () fails No { defer try g(); }
 ```
 
 ```tsootr compile_fail E0207
-@derive(Error, Debug) enum Bad { @{ msg: "no" } No }
+@derive(Error, Debug) variant Bad { @{ msg: "no" } No }
 fn f(b: Bool) -> () fails Bad { defer { if b { fail .No; } }; }
 ```
 
@@ -1453,7 +1453,7 @@ match b { Sq { side } => println(side) }
 ### 2. A pattern that only names the value (x, _) matches the Box, Rc or Arc itself. `812d3799`
 
 ```tsootr
-enum E { Num(Int), Add(SinglePtr<E>, SinglePtr<E>) }
+variant E { Num(Int), Add(SinglePtr<E>, SinglePtr<E>) }
 fn eval(e: E) -> Int => match e {
     .Num(n) => n,
     .Add(.Num(a), rest) => a + eval(rest),

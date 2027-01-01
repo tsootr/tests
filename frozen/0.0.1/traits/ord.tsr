@@ -8,7 +8,7 @@
 // field decides, and the next field is only looked at when the first ones are equal.
 //
 // Derivable: yes.   Required method: fn cmp(self, other: Self) -> Ordering
-// where `enum Ordering { Less, Equal, Greater }`.
+// where `variant Ordering { Less, Equal, Greater }`.
 // Reference: https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
 
 // 1. Derived: major first, then minor, then patch. The field order matters.

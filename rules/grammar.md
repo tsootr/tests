@@ -67,7 +67,7 @@ println(kind);
 ```
 
 ```tsootr compile_fail E0002
-enum E { type, B }
+variant E { type, B }
 ```
 
 ```tsootr compile_fail E0002
@@ -211,7 +211,7 @@ fn f(s: dyn Shape) -> () {}
 
 ```tsootr
 @derive(Error, Debug)
-enum Problem {
+variant Problem {
     @msg("taken")
     Taken(Int, Str),
     @msg("gone")

@@ -29,7 +29,7 @@ println("{User { name: "Ada" }:?}");
 ### 2. **@derive(Debug) on an enum** shows the variant name only, never the type name: Variant … `919c5fc2`
 
 ```tsootr
-@derive(Debug) enum Shape { Dot, Circle(r: Int), Rect(Int, Int), Named(name: Str, at: (Int, Int)) }
+@derive(Debug) variant Shape { Dot, Circle(r: Int), Rect(Int, Int), Named(name: Str, at: (Int, Int)) }
 println("{Shape.Dot:?}");
 println("{Shape.Circle(r: 2):?}");
 println("{Shape.Rect(3, 4):?}");
@@ -42,7 +42,7 @@ println("{Shape.Named(name: "a", at: (1, 2)):?}");
 ```
 
 ```tsootr
-@derive(Debug, Show, Eq, Ord, Hash, Copy) enum Nothing {}
+@derive(Debug, Show, Eq, Ord, Hash, Copy) variant Nothing {}
 val a: Option<Nothing> = none;
 println("{a:?} {a}");
 // Output: none none
@@ -52,8 +52,8 @@ println("{a:?} {a}");
 
 ```tsootr
 @derive(Debug) struct CreateUser { email: Str, admin: Bool }
-@derive(Debug) enum UserCommand { Create(CreateUser), Remove }
-@derive(Debug) enum Command { User(UserCommand) }
+@derive(Debug) variant UserCommand { Create(CreateUser), Remove }
+@derive(Debug) variant Command { User(UserCommand) }
 val email = "ada@example.com";
 println("{Command.User(.Create(CreateUser { email: email, admin: true })):?}");
 // Output: User(Create(CreateUser { email: "ada@example.com", admin: true }))
@@ -69,7 +69,7 @@ println("{Order { price: Money { cents: 5 }, all: [Money { cents: 6 }], note: so
 ```
 
 ```tsootr
-@derive(Debug, Eq, Copy) enum Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>) }
+@derive(Debug, Eq, Copy) variant Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>) }
 val t = Tree.Node(SinglePtr.new(.Leaf), 1, SinglePtr.new(.Node(SinglePtr.new(.Leaf), 2, SinglePtr.new(.Leaf))));
 println("{t:?} {t == t.copy()}");
 // Output: Node(Leaf, 1, Node(Leaf, 2, Leaf)) true
@@ -78,13 +78,13 @@ println("{t:?} {t == t.copy()}");
 ### 4. **@derive(Show)** is allowed only on an enum whose variants have no data, and shows the … `814ca946`
 
 ```tsootr
-@derive(Show) enum Level { Info, Warn }
+@derive(Show) variant Level { Info, Warn }
 println("{Level.Info} {Level.Warn} {Level.Info.show().len()}");
 // Output: Info Warn 4
 ```
 
 ```tsootr compile_fail E0603
-@derive(Show) enum Shape { Dot, Circle(r: Int) }
+@derive(Show) variant Shape { Dot, Circle(r: Int) }
 ```
 
 ```tsootr compile_fail E0603
@@ -96,7 +96,7 @@ println("{Level.Info} {Level.Warn} {Level.Info.show().len()}");
 ```
 
 ```tsootr
-@derive(Show) enum Kind<T> { A, B }
+@derive(Show) variant Kind<T> { A, B }
 println("{Kind<Int>.A}");
 // Output: A
 ```
@@ -138,7 +138,7 @@ struct No {}
 
 ```tsootr compile_fail E0604
 struct No {}
-@derive(Debug) enum A { X, Y(No) }
+@derive(Debug) variant A { X, Y(No) }
 ```
 
 ```tsootr compile_fail E0604
@@ -246,7 +246,7 @@ fn f() -> () fails Bad<No> { fail Bad { value: No {} }; }
 ```
 
 ```tsootr compile_fail E0604
-@derive(Show) enum No { A }
+@derive(Show) variant No { A }
 @derive(Error, Debug) @{ msg: "bad" } struct Bad<T> { value: T }
 fn f() -> () fails Bad<No> { fail Bad { value: No.A }; }
 ```
@@ -254,23 +254,23 @@ fn f() -> () fails Bad<No> { fail Bad { value: No.A }; }
 ### 8. **@derive(Default) on an enum** gives the first variant without data. `26873e26`
 
 ```tsootr
-@derive(Default, Debug) enum Mode { Custom(Int), Fast, Slow }
+@derive(Default, Debug) variant Mode { Custom(Int), Fast, Slow }
 @derive(Default, Debug) struct Conf { mode: Mode, n: Int }
 println("{Mode.default():?} {Conf.default():?}");
 // Output: Fast Conf { mode: Fast, n: 0 }
 ```
 
 ```tsootr compile_fail E0604
-@derive(Default) enum Mode { Custom(Int), Named(name: Str) }
+@derive(Default) variant Mode { Custom(Int), Named(name: Str) }
 ```
 
 ```tsootr compile_fail E0604
-@derive(Default) enum Nothing {}
+@derive(Default) variant Nothing {}
 ```
 
 ```tsootr compile_fail E0604
 struct No {}
-@derive(Default) enum Maybe<T> { Nope, Yes(T) }
+@derive(Default) variant Maybe<T> { Nope, Yes(T) }
 fn made<T: Default>() -> T => T.default();
 val a: Maybe<No> = made();
 ```

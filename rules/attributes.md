@@ -229,12 +229,12 @@ trait Drawn {}
 @derive(Debug)
 export struct P2<T> { x: T, y: T }
 impl Drawn for P2<Int> {}
-enum Dir { Up, Down(n: Int) }
+variant Dir { Up, Down(n: Int) }
 comptime fn kinds() -> List<TypeKind> => [kind(P2<Int>), kind(Dir), kind(Drawn), kind(Bool), kind(Duration)];
 struct Mixed { a: (Int, Str), b: [Int; 2], c: fn(Int) -> Int }
 comptime fn of_fields(t: Type) -> List<TypeKind> => t.fields().map(fn(f) => f.ty.kind());
 comptime fn kind(t: Type) -> TypeKind => t.kind();
-comptime fn about(t: Type) -> Str => "{t} {t.name()} {t.fields().len()} {t.variants().len()} {t.args()} {t.package()} {t.attributes()} {t.implements(Drawn)}";
+comptime fn about(t: Type) -> Str => "{t} {t.name()} {t.fields().len()} {t.cases().len()} {t.args()} {t.package()} {t.attributes()} {t.implements(Drawn)}";
 comptime fn same(a: Type, b: Type) -> Bool => a == b;
 println(comptime kinds());
 println(comptime of_fields(Mixed));
@@ -243,7 +243,7 @@ println(comptime about(P2<Str>));
 println(comptime about(Dir));
 println(comptime [same(P2<Int>, P2<Int>), same(P2<Int>, P2<Str>)]);
 // Output:
-// [Struct, Enum, Trait, Primitive, Primitive]
+// [Struct, Variant, Trait, Primitive, Primitive]
 // [Tuple, Array, Function]
 // P2<Int> P2 2 0 [Int] myapp [derive] true
 // P2<Str> P2 2 0 [Str] myapp [derive] false
@@ -256,18 +256,18 @@ println(comptime [same(P2<Int>, P2<Int>), same(P2<Int>, P2<Str>)]);
 ```tsootr
 export struct Port { number: Int = 8080, name: Str }
 export opaque struct Pair2(Int, Str);
-enum Shape { Dot, Circle(r: Int), Rect(Int, Int) }
+variant Shape { Dot, Circle(r: Int), Rect(Int, Int) }
 comptime fn about(t: Type) -> List<Str> => t.fields().map(fn(f) => "{f.name} {f.ty} {f.is_open} {f.has_default}");
-comptime fn variants(t: Type) -> List<Str> => t.variants().map(fn(v) => "{v.name} {v.fields.len()}");
+comptime fn cases(t: Type) -> List<Str> => t.cases().map(fn(v) => "{v.name} {v.fields.len()}");
 println(comptime about(Port));
 println(comptime about(Pair2));
-println(comptime variants(Shape));
+println(comptime cases(Shape));
 trait Patterns { fn sum(self) -> Int; }
 derive Patterns(ty: Type) -> Impl {
-    val arms = ty.variants().map(fn(v) => quote { {v.pattern()} => {if v.fields.len() == 2 { quote { _0 + _1 } } else { quote { 0 } }}, });
+    val arms = ty.cases().map(fn(v) => quote { {v.pattern()} => {if v.fields.len() == 2 { quote { _0 + _1 } } else { quote { 0 } }}, });
     quote { impl Patterns for {ty} { fn sum(self) -> Int { match self { {arms} } } } }
 }
-@derive(Patterns) enum Sums { Dot, Rect(Int, Int) }
+@derive(Patterns) variant Sums { Dot, Rect(Int, Int) }
 trait Made { fn number() -> Int; }
 derive Made(ty: Type) -> Impl { val code = ty.fields()[0].default(); quote { impl Made for {ty} { fn number() -> Int => {code}; } } }
 @derive(Made) struct Defaults { n: Int = 40 + 2 }
@@ -295,14 +295,14 @@ struct Documented {
     plain: Int,
 }
 /// Kinds.
-enum Kind2 {
+variant Kind2 {
     /// One of them.
     One,
 }
 comptime fn docs(t: Type) -> List<Str> {
     mut out = [t.doc()];
     for f in t.fields() { out.push(f.doc()); }
-    for v in t.variants() { out.push(v.doc()); }
+    for v in t.cases() { out.push(v.doc()); }
     out
 }
 test "docs" {
@@ -378,7 +378,7 @@ struct A {}
 
 ```tsootr
 derive Counted(ty: Type) -> Impl {
-    val n = ty.fields().len() + ty.variants().len();
+    val n = ty.fields().len() + ty.cases().len();
     val kind = "{ty.kind():?}";
     val name = ident("About{ty.name()}");
     quote { impl {name} for Told { fn about(self) -> Str => {"{kind} {n}"}; } }
@@ -388,10 +388,10 @@ trait AboutA { fn about(self) -> Str; }
 trait AboutB { fn about(self) -> Str; }
 trait AboutC { fn about(self) -> Str; }
 @derive(Counted) struct A { x: Int }
-@derive(Counted) enum B { X, Y }
+@derive(Counted) variant B { X, Y }
 @derive(Counted) trait C {}
 println("{AboutA.about(Told {})}, {AboutB.about(Told {})}, {AboutC.about(Told {})}");
-// Output: Struct 1, Enum 2, Trait 0
+// Output: Struct 1, Variant 2, Trait 0
 ```
 
 ### 4. The code a derive generates is type-checked like written code. `dd0e5e82`
@@ -559,7 +559,7 @@ fn f(n: Int) -> Int => n;
 @derive(Tag) @tag(1)
 struct A { @tag(2) x: Int }
 @derive(Tag)
-enum B { @tag(3) C(@tag(4) x: Int) }
+variant B { @tag(3) C(@tag(4) x: Int) }
 derive Tag(ty: Type) -> Impl attrs { tag: Int = 0 } { quote {} }
 println(f(1));
 // Output: 1
@@ -577,7 +577,7 @@ fn g() -> Int => 1;
 @inline @must_use
 fn h() -> Int => 2;
 @derive(Error, Debug)
-enum E { @msg("one") One, @{ msg: "two", code: "second" } Two }
+variant E { @msg("one") One, @{ msg: "two", code: "second" } Two }
 println("{E.One} {E.Two.code()} {h()}");
 // Output: one second 2
 ```
@@ -672,7 +672,7 @@ Tested by `derives` in `bootstrap/crates/comptime/tests/derives.rs`, `derive_err
 ```tsootr compile_fail E1301
 derive Tag(ty: Type) -> Impl attrs { tag: Str } { quote {} }
 @derive(Tag)
-enum E { @tag("a") A, B }
+variant E { @tag("a") A, B }
 ```
 
 ### 2. An attribute declared by a derive is valid only on a type that lists the derive, and on … `01623588`
@@ -682,7 +682,7 @@ derive Tag(ty: Type) -> Impl attrs { tag: Int = 0 } { quote {} }
 @derive(Tag) @tag(1)
 struct A { @tag(2) x: Int }
 @derive(Tag)
-enum B { @tag(3) C(@tag(4) x: Int) }
+variant B { @tag(3) C(@tag(4) x: Int) }
 ```
 
 ```tsootr compile_fail E1301
@@ -702,11 +702,11 @@ trait Values { fn values() -> List<Int>; }
 derive Values(ty: Type) -> Impl attrs { n: Int = 5 } {
     mut all = [ty.attr("n")];
     for f in ty.fields() { all.push(f.attr("n")); all.push(if f.has_attr("n") { 1 } else { 0 }); }
-    for v in ty.variants() { all.push(v.attr("n")); }
+    for v in ty.cases() { all.push(v.attr("n")); }
     quote { impl Values for {ty} { fn values() -> List<Int> => {all}; } }
 }
 @derive(Values) @n(1) struct A { @n(2) x: Int, y: Int }
-@derive(Values) enum B { @n(3) C, D }
+@derive(Values) variant B { @n(3) C, D }
 println("{A.values()} {B.values()}");
 // Output: [1, 2, 1, 5, 0] [5, 3, 5]
 ```

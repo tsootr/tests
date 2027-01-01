@@ -1,5 +1,5 @@
 @derive(Plain, Eq, Debug)
-export(package) enum Method { Get, Post, Patch, Delete }
+export(package) variant Method { Get, Post, Patch, Delete }
 
 impl Method {
     fn parse(s: Str) -> Option<Method> => match s {
@@ -24,7 +24,7 @@ impl Show for Response {
 }
 
 @derive(Error, Copy, Eq, Debug)
-export(package) enum RequestError {
+export(package) variant RequestError {
     @{ msg: "`{line}` isn't a request" }
     Malformed(line: Str),
     @{ msg: "nothing at {path}" }

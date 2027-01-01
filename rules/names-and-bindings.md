@@ -142,7 +142,7 @@ fn f() -> Int { 1; }
 
 ```tsootr
 struct P { a: Int, b: Int, }
-enum E { A, B(Int,), }
+variant E { A, B(Int,), }
 @derive(Error, Debug) @{ msg: "x" } struct Bad {}
 fn f(a: Int, b: Int,) -> Int fails Bad { a + b }
 val p = P { a: 1, b: 2, };
@@ -163,7 +163,7 @@ struct P { a: Int b: Int }
 ```
 
 ```tsootr compile_fail E0002
-enum E { A B }
+variant E { A B }
 ```
 
 ```tsootr compile_fail E0002
@@ -211,7 +211,7 @@ val a$b = 1;
 
 ```tsootr
 struct HttpClient { max_size: Int }
-enum Kind { NotFound }
+variant Kind { NotFound }
 trait HasName { fn full_name(self) -> Str; }
 val MAX_SIZE_2: Int = 1;
 fn get<T, Key>(a: T, b: Key) -> Int => MAX_SIZE_2;
@@ -232,7 +232,7 @@ println(maxSize);
 ```
 
 ```tsootr compile_fail E0126
-enum E { a_b }
+variant E { a_b }
 ```
 
 ```tsootr compile_fail E0126
@@ -295,7 +295,7 @@ println(_);
 ```tsootr
 struct Cmd { type: Int }
 impl Cmd { fn spawn(self) -> Int => self.type; }
-enum Sign { Word(type: Int) }
+variant Sign { Word(type: Int) }
 val cmd = Cmd { type: 3 };
 val Cmd { type: t } = cmd;
 match Sign.Word(type: 4) { .Word(type: n) => println(n) }

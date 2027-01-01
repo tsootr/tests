@@ -2,7 +2,7 @@
 /// comments use the names of the usual descriptions of CHIP-8: `Vx` is a
 /// variable, and `I` the address register.
 @derive(Copy, Eq, Debug)
-export(package) enum Op {
+export(package) variant Op {
     /// 00E0: clears the screen.
     Clear,
     /// 00EE: goes back to where the subroutine was called.
@@ -59,7 +59,7 @@ export(package) enum Op {
 
 /// What an instruction 8xy_ does with `Vx` and `Vy`. The result goes to `Vx`.
 @derive(Copy, Eq, Debug)
-export(package) enum MathOp { Copy, Or, And, Xor, Add, Sub, ShiftRight, SubFrom, ShiftLeft }
+export(package) variant MathOp { Copy, Or, And, Xor, Add, Sub, ShiftRight, SubFrom, ShiftLeft }
 
 impl Op {
     /// The instruction that a word means; `none` when it means nothing.

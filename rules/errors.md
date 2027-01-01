@@ -207,8 +207,8 @@ fn f() -> () fails Bad<Str> { fail Bad { value: 3 }; }
 ### 4. fail .Variant(…) resolves the variant against the error set. `a8eabab0`
 
 ```tsootr
-@derive(Error, Debug) enum A { @{ msg: "x" } X, @{ msg: "y{n}" } Y(n: Int), @{ msg: "z" } Z }
-@derive(Error, Debug) enum B { @{ msg: "z" } Z, @{ msg: "w{0}" } W(Int) }
+@derive(Error, Debug) variant A { @{ msg: "x" } X, @{ msg: "y{n}" } Y(n: Int), @{ msg: "z" } Z }
+@derive(Error, Debug) variant B { @{ msg: "z" } Z, @{ msg: "w{0}" } W(Int) }
 fn f(n: Int) -> () fails A, B { if n == 0 { fail .X; } if n == 1 { fail .Y(n: 4); } if n == 2 { fail .W(5); } fail A.Z; }
 for i in 0..4 { f(i) catch e { print("{e} "); }; }
 println("");
@@ -216,13 +216,13 @@ println("");
 ```
 
 ```tsootr compile_fail E0703
-@derive(Error, Debug) enum A { @{ msg: "x" } X }
+@derive(Error, Debug) variant A { @{ msg: "x" } X }
 fn f() -> () fails A { fail .Q; }
 ```
 
 ```tsootr compile_fail E0703
-@derive(Error, Debug) enum A { @{ msg: "x" } X }
-@derive(Error, Debug) enum B { @{ msg: "x" } X }
+@derive(Error, Debug) variant A { @{ msg: "x" } X }
+@derive(Error, Debug) variant B { @{ msg: "x" } X }
 fn f() -> () fails A, B { fail .X; }
 ```
 
@@ -359,7 +359,7 @@ val x: Int = f() catch e { println("{e}"); };
 ```tsootr
 @derive(Error, Debug) @{ msg: "low {missing}" } struct Low { missing: Int }
 @derive(Error, Debug) @{ msg: "old" } struct Old {}
-@derive(Error, Debug) enum Db { @{ msg: "nf" } NotFound, @{ msg: "gone {n}" } Gone(n: Int) }
+@derive(Error, Debug) variant Db { @{ msg: "nf" } NotFound, @{ msg: "gone {n}" } Gone(n: Int) }
 fn f(n: Int) -> Str fails Low, Old, Db {
     if n == 0 { fail Low { missing: 4 }; }
     if n == 1 { fail Old {}; }
@@ -440,7 +440,7 @@ val x = f() catch { A => 1 };
 ```
 
 ```tsootr compile_fail E0202
-@derive(Error, Debug) enum A { @{ msg: "x" } X, @{ msg: "y" } Y }
+@derive(Error, Debug) variant A { @{ msg: "x" } X, @{ msg: "y" } Y }
 fn f() -> Int fails A => 1;
 val x = f() catch { .X => 1 };
 ```
@@ -695,7 +695,7 @@ val f = fn() => fail "text";
 
 ```tsootr
 @derive(Error, Debug) @{ msg: "io {n}" } struct Io { n: Int }
-@derive(Error, Debug) enum Load {
+@derive(Error, Debug) variant Load {
     @{ msg: "no {0}, {b:?}", code: "gone" } Missing(Str, b: Str),
     @{ msg: "can't read", source: cause } Read(cause: Io),
 }
@@ -792,7 +792,7 @@ Tested by `a_library_names_its_errors` in `bootstrap/crates/driver/tests/cli.rs`
 ```tsootr
 import std/http.{Problem, Request, Response, Router, TestClient};
 @derive(Error, Problem, Debug)
-enum Bad {
+variant Bad {
     @{ msg: "no order {id}", status: 404 } Missing(id: Int),
     @{ msg: "disk {0} broke" } Disk(Int),
 }
