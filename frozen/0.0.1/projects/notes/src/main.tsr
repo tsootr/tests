@@ -19,7 +19,7 @@ import ~/store.{MemNotes, NoteStore};
 /// notes: short notes, kept by a web service.
 @derive(Cli, Eq, Debug)
 @cli(version: "0.1.0")
-enum Command {
+variant Command {
     /// Runs the service until Ctrl+C.
     Serve(ServeArgs),
     /// Adds a note.

@@ -6,7 +6,7 @@ export(package) capability trait Fetcher {
 }
 
 @derive(Error, Copy, Eq, Debug)
-export(package) enum FetchError {
+export(package) variant FetchError {
     @{ msg: "not found" }
     NotFound,
     /// It may work the next time.

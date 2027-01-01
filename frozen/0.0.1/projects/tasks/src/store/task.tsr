@@ -2,7 +2,7 @@
 export(package) type TaskId = Int;
 
 @derive(Plain, Eq, Debug)
-export(package) enum State { Open, Done }
+export(package) variant State { Open, Done }
 
 /// One thing to do.
 @derive(Copy, Eq, Debug)
@@ -27,7 +27,7 @@ export(package) struct Changes {
 }
 
 @derive(Error, Copy, Eq, Debug)
-export(package) enum StoreError {
+export(package) variant StoreError {
     @{ msg: "no task {id}" }
     NotFound(id: TaskId),
     @{ msg: "task {id} has version {current}, not {seen}" }

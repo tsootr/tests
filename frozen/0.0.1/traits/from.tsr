@@ -6,7 +6,7 @@
 //
 // `From` has one more use: when `try` propagates an error, it converts it with
 // `From` into the caller's error type. That is what `source:` on an error
-// variant generates (see error.tsr).
+// case generates (see error.tsr).
 //
 // Derivable: no.
 //   From<T>:    fn from(own x: T) -> Self
@@ -32,7 +32,7 @@ impl From<Fahrenheit> for Celsius {
 struct Email(Str);
 
 @derive(Error, Debug, Eq)
-enum EmailError {
+variant EmailError {
     @{ msg: "an email address must contain exactly one @" }
     MissingAt,
 

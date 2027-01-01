@@ -5,10 +5,10 @@
 // in the declaration (`= 8080`), or else the field type's own default
 // (0, "", false, empty list, empty map, none).
 //
-// Write it by hand when the default must be computed, or when an enum needs one.
+// Write it by hand when the default must be computed, or when a variant needs one.
 //
 // Derivable: yes.   Required method: fn default() -> Self
-// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-enums.md, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
+// Reference: https://github.com/tsootr/book/blob/main/05-structs-and-variants.md, https://github.com/tsootr/book/blob/main/09-traits-and-generics.md#standard-traits
 
 @derive(Default, Debug)
 struct ServerConfig {
@@ -20,7 +20,7 @@ struct ServerConfig {
 }
 
 @derive(Plain, Eq)
-enum LogLevel { Debug, Info, Warn, Error }
+variant LogLevel { Debug, Info, Warn, Error }
 
 impl Default for LogLevel {
     fn default() -> LogLevel => .Info;

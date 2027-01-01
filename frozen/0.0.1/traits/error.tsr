@@ -1,10 +1,10 @@
 // Error: a type that a function can fail with, using `fails` and `fail`.
 //
-// An error type is ordinary data: an enum (one variant per kind of failure) or
-// a struct. `@derive(Error)` makes it an error. Each variant gets a message
+// An error type is ordinary data: a variant (one case per kind of failure) or
+// a struct. `@derive(Error)` makes it an error. Each case gets a message
 // template in its attribute block `@{ msg: "…" }`, where `{field}` inserts a
 // field's value. Optional attributes:
-//   - `code: "…"`    a stable machine-readable code (default: the variant name in snake_case);
+//   - `code: "…"`    a stable machine-readable code (default: the case name in snake_case);
 //   - `source: f`    field `f` holds the underlying error; this also generates
 //                    `From<ThatError>`, so `try` converts it automatically.
 //
@@ -22,7 +22,7 @@ struct DbError {
 
 // The error type of the account module.
 @derive(Error, Debug, Eq)
-enum AccountError {
+variant AccountError {
     @{ msg: "account {id} not found" }
     NotFound(id: Int),
 

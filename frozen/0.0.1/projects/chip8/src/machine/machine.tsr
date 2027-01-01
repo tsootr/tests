@@ -29,7 +29,7 @@ val DIGITS: [[Byte; 5]; 16] = [
 /// A mistake in the program that the machine runs. `at` is the address of the
 /// instruction.
 @derive(Error, Copy, Eq, Debug)
-export(package) enum MachineError {
+export(package) variant MachineError {
     @{ msg: "the program has {size} bytes, and only {most} fit" }
     TooLarge(size: Int, most: Int),
     @{ msg: "{at:03X}: {word:04X} is not an instruction" }

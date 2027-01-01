@@ -4,7 +4,7 @@ import std/fs.{Path};
 import std/interop.{CStr, Handle, ZeroInside};
 
 @derive(Error, Eq, Debug)
-export(package) enum GzError {
+export(package) variant GzError {
     @{ msg: "cannot open `{path}`" }
     Open(path: Path),
     @{ msg: "{text}" }

@@ -133,7 +133,7 @@ impl<M: Machine> Drop for Frame<M> {
 export struct Rights { write: Bool, run: Bool }
 
 @derive(Error, Eq, Debug)
-export enum MapError {
+export variant MapError {
     /// The address isn't that of a page in the lower half.
     @{ msg: "no page of a program has this address" }
     NoPage,

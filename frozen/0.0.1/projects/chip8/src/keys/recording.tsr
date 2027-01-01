@@ -9,7 +9,7 @@ export(package) struct Recording { changes: List<Change> }
 export(package) struct Change { frame: Int, key: Int, down: Bool }
 
 @derive(Error, Copy, Eq, Debug)
-export(package) enum RecordingError {
+export(package) variant RecordingError {
     @{ msg: "line {line}: expected a line such as `40 down 6`" }
     NotAChange(line: Int),
 }

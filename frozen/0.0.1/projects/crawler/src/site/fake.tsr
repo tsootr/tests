@@ -3,7 +3,7 @@ import std/sync.{Mutex};
 import ~/page.{Url};
 
 /// What a page of a `FakeSite` does.
-export(package) enum Answer {
+export(package) variant Answer {
     Html(Str),
     /// Is busy the first `times` times.
     Flaky(times: Int, html: Str),

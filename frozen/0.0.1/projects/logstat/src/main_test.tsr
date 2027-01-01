@@ -28,7 +28,7 @@ fn logstat(args: List<Str>, terminal: Bool = false) -> Str fails Error {
     io.stdout()
 }
 
-test "the command line maps to the command enum" {
+test "the command line maps to the command variant" {
     expect_eq(cli.parse_from<Command>(["top", "-n", "3", "access.log"]),
         ok(Command.Top(TopArgs { input: Input { files: ["access.log"], prefix: none, format: .Table }, limit: 3 })));
     expect_eq(cli.parse_from<Command>(["summary", "--format", "json", "a.log", "b.log"]),
