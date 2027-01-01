@@ -49,8 +49,8 @@ scope as s { start(s); }
 ### 3. scope as s { … } names the scope's Spawner. `41d31e25`
 
 ```tsootr
-fn start(s: Spawner, n: Arc<List<Int>>) -> Int { val t = s.spawn { n.len() }; t.join() }
-println(scope as s { start(s, Arc.new([1, 2])) });
+fn start(s: Spawner, n: SyncSharedPtr<List<Int>>) -> Int { val t = s.spawn { n.len() }; t.join() }
+println(scope as s { start(s, SyncSharedPtr.new([1, 2])) });
 // Output: 2
 ```
 
@@ -296,23 +296,23 @@ scope { spawn { _ = xs.len(); }; spawn { xs.push(1); }; }
 ### 1. A value that crosses into another task (captured by a task, passed to a function started … `8727fe5f`
 
 ```tsootr compile_fail E0902
-val r = Rc.new(1);
+val r = SharedPtr.new(1);
 scope { spawn { _ = r.count(); }; }
 ```
 
 ```tsootr compile_fail E0902
-fn f(own r: Rc<Int>) -> () {}
-scope { spawn f(Rc.new(1).copy()); val t = spawn { Rc.new(1) }; _ = t.join(); }
+fn f(own r: SharedPtr<Int>) -> () {}
+scope { spawn f(SharedPtr.new(1).copy()); val t = spawn { SharedPtr.new(1) }; _ = t.join(); }
 ```
 
 ```tsootr compile_fail E0902
-val (tx, rx) = channel<Rc<Int>>(capacity: 1);
-scope { spawn { tx.send(Rc.new(1)) catch {}; }; }
+val (tx, rx) = channel<SharedPtr<Int>>(capacity: 1);
+scope { spawn { tx.send(SharedPtr.new(1)) catch {}; }; }
 ```
 
 ```tsootr compile_fail E0902
-struct P { r: Rc<Int> }
-val p = P { r: Rc.new(1) };
+struct P { r: SharedPtr<Int> }
+val p = P { r: SharedPtr.new(1) };
 scope { spawn { _ = p.r.count(); }; }
 ```
 
@@ -320,34 +320,34 @@ scope { spawn { _ = p.r.count(); }; }
 
 ```tsootr
 fn sent<T: Send>(x: T) -> Int => 1;
-println(sent(1) + sent("a") + sent([1]) + sent(Arc.new([1])) + sent(some((1, "a"))) + sent(Box.new(1)));
+println(sent(1) + sent("a") + sent([1]) + sent(SyncSharedPtr.new([1])) + sent(some((1, "a"))) + sent(SinglePtr.new(1)));
 // Output: 6
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-val x = sent(Rc.new(1));
+val x = sent(SharedPtr.new(1));
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-fn f(w: Weak<Int>) -> Int => sent(w);
+fn f(w: WeakPtr<Int>) -> Int => sent(w);
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-val x = sent(Cell.new(1));
+val x = sent(CheckedPtr.new(1));
 ```
 
 ```tsootr compile_fail E0604
 fn sent<T: Send>(x: T) -> Int => 1;
-val x = sent([some(Rc.new(1))]);
+val x = sent([some(SharedPtr.new(1))]);
 ```
 
 ### 3. Send is determined by the compiler from the fields; it can't be implemented by hand. `6ff7951b`
 
 ```tsootr compile_fail E0609
-struct P { r: Rc<Int> }
+struct P { r: SharedPtr<Int> }
 impl Send for P {}
 ```
 
@@ -366,7 +366,7 @@ fn run<T>(own x: T) -> T => scope { val t = spawn { x }; t.join() };
 ### 5. A function type is Send. `7327803f`
 
 ```tsootr
-val r = Rc.new([1, 2]);
+val r = SharedPtr.new([1, 2]);
 fn call(f: fn() -> Int) -> Int => f();
 val f = fn() => r.len();
 println("{f()} {call(f)}");
@@ -375,16 +375,16 @@ println("{f()} {call(f)}");
 
 ```tsootr compile_fail E0902
 struct Keep { f: fn() -> Int }
-fn g() -> () { val r = Rc.new([1]); val k = Keep { f: fn() => r.len() }; }
+fn g() -> () { val r = SharedPtr.new([1]); val k = Keep { f: fn() => r.len() }; }
 ```
 
 ```tsootr compile_fail E0902
-fn g() -> () { val r = Rc.new([1]); val fs = [fn() => r.len()]; }
+fn g() -> () { val r = SharedPtr.new([1]); val fs = [fn() => r.len()]; }
 ```
 
 ```tsootr compile_fail E0902
 fn keep(own f: fn() -> Int) -> () {}
-fn g() -> () { val r = Rc.new([1]); keep(fn() => r.len()); }
+fn g() -> () { val r = SharedPtr.new([1]); keep(fn() => r.len()); }
 ```
 
 ### 6. A default or mut parameter of a function type may have been given such a closure, so it … `12f157d1`
@@ -416,8 +416,8 @@ fn run(own s: Shape) -> Int => scope { val t = spawn { s.area() }; t.join() };
 ```
 
 ```tsootr compile_fail E0902
-@derive(Error, Debug) @{ msg: "a" } struct A { r: Rc<Int> }
-fn f() -> () fails Error { fail A { r: Rc.new(1) }; }
+@derive(Error, Debug) @{ msg: "a" } struct A { r: SharedPtr<Int> }
+fn f() -> () fails Error { fail A { r: SharedPtr.new(1) }; }
 ```
 
 ## Failure and cancellation
@@ -536,9 +536,9 @@ println(match r { ok(_) => "fine", err(p) => p.message });
 
 ```tsootr
 import std/sync.{Atomic};
-struct D(Arc<Atomic<Int>>);
+struct D(SyncSharedPtr<Atomic<Int>>);
 impl Drop for D with Clock { fn drop(mut self) -> () { sleep(1ms); self.0.add(10); } }
-val log = Arc.new(Atomic.new(0));
+val log = SyncSharedPtr.new(Atomic.new(0));
 val (up, is_up) = channel<Int>(capacity: 1);
 scope {
     val t = spawn {
@@ -654,7 +654,7 @@ fn f(d: Duration, work: Duration, n: Atomic<Int>) -> Int fails TimedOut with Clo
 fn g() -> Int fails TimedOut, A with Clock => try timeout(10s) { try bad() };
 println("{f(1ms, 10s, n) catch { TimedOut => -1 }} {n.load()} {f(10s, 1ms, n) catch { TimedOut => -1 }}");
 println(g() catch { A => -2, TimedOut => -1 });
-val r = Rc.new([1, 2]);
+val r = SharedPtr.new([1, 2]);
 println(timeout(10s) { r.len() } catch { TimedOut => 0 });
 // Output:
 // -1 0 5
@@ -873,7 +873,7 @@ parallel for i in 0..3 { if i == 1 { continue; } }
 ```
 
 ```tsootr compile_fail E0902
-val r = Rc.new(1);
+val r = SharedPtr.new(1);
 parallel for i in 0..3 { _ = r.count(); }
 ```
 
@@ -921,14 +921,14 @@ println("{a == b} {b == c}");
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
-val list = Arc.new(Mutex.new([0])); val n = Arc.new(Atomic.new(0));
+val list = SyncSharedPtr.new(Mutex.new([0])); val n = SyncSharedPtr.new(Atomic.new(0));
 scope { for i in 1..4 { spawn { list.lock(fn(mut l) { l.push(i); }); n.add(i); }; } }
 println("{list.lock(fn(l) => l.len())} {n.load()}");
 // Output: 4 6
 ```
 
 ```tsootr compile_fail E0120
-val a = Arc.new([1]);
+val a = SyncSharedPtr.new([1]);
 a.push(2);
 ```
 

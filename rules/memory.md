@@ -164,8 +164,8 @@ _ = dup(Mutex.new(1));
 ```tsootr
 fn take<T>(own x: T) -> () {}
 val s = "text";
-val r = Rc.new([1]);
-val a = Arc.new([1]);
+val r = SharedPtr.new([1]);
+val a = SyncSharedPtr.new([1]);
 val o = some("text");
 val t = ("text", 1);
 val b = "text".to_bytes();
@@ -797,9 +797,9 @@ a[xs].push(2);
 ```
 
 ```tsootr compile_fail E0120
-struct A { xs: Rc<List<Int>> }
+struct A { xs: SharedPtr<List<Int>> }
 impl A { subscript(self, i: Int) -> Int { yield self.xs[i]; } }
-mut a = A { xs: Rc.new([1]) };
+mut a = A { xs: SharedPtr.new([1]) };
 a[0] = 2;
 ```
 
@@ -833,9 +833,9 @@ println(s[Key(1)]);
 ```
 
 ```tsootr
-struct Tells { n: Int, after: Cell<Int> }
+struct Tells { n: Int, after: CheckedPtr<Int> }
 impl Tells { subscript (self, i: Int) -> Int { yield self.n; if i == 0 { return; } _ = self.after.replace(i); } }
-val t = Tells { n: 3, after: Cell.new(7) };
+val t = Tells { n: 3, after: CheckedPtr.new(7) };
 println(t[0]);
 println(t.after.replace(7));
 println(t[1]);
@@ -891,7 +891,7 @@ println(a.slots);
 ```
 
 ```tsootr
-type Log = Rc<Cell<List<Str>>>;
+type Log = SharedPtr<CheckedPtr<List<Str>>>;
 struct A { n: Int, log: Log }
 impl A {
     subscript(self, i: Int) -> Int {
@@ -906,7 +906,7 @@ fn use_it(n: Int, log: Log, bad: Bool) -> () {
     if bad { panic("bad"); }
 }
 fn main() -> () {
-    val log = Rc.new(Cell.new(List<Str>.new()));
+    val log = SharedPtr.new(CheckedPtr.new(List<Str>.new()));
     val a = A { n: 1, log };
     use_it(a[0], log, false);
     match isolate(fn() { use_it(a[0], log, true); }) { ok(_) => {}, err(p) => println(p.message) }
@@ -1141,11 +1141,11 @@ Tested by `files` in `bootstrap/crates/link/tests/programs.rs`: the program `sec
 ### 8. Destroying a value never uses up the stack, however deep the value is: a chain of a … `789137bc`
 
 ```tsootr
-struct Node { next: Option<Box<Node>> }
+struct Node { next: Option<SinglePtr<Node>> }
 struct Inner { all: List<Inner> }
 fn main() -> () {
     mut a = Node { next: none };
-    for _ in 0..200000 { a = Node { next: some(Box.new(a)) }; }
+    for _ in 0..200000 { a = Node { next: some(SinglePtr.new(a)) }; }
     mut b = Inner { all: [] };
     for _ in 0..200000 { b = Inner { all: [b] }; }
     discard(a);
@@ -1371,10 +1371,10 @@ n += 1;
 ### 1. Rc<T> and Arc<T> give shared access to a value on the heap. `d8074e35`
 
 ```tsootr
-val a = Rc.new([1, 2]);
+val a = SharedPtr.new([1, 2]);
 val b = a;
 println("{a.len()} {b.len()} {a.count()}");
-val c = Arc.new([1]);
+val c = SyncSharedPtr.new([1]);
 val d = c;
 println("{c.count()} {d.len()}");
 // Output:
@@ -1383,12 +1383,12 @@ println("{c.count()} {d.len()}");
 ```
 
 ```tsootr compile_fail E0120
-mut a = Rc.new([1]);
+mut a = SharedPtr.new([1]);
 a.push(2);
 ```
 
 ```tsootr compile_fail E0120
-mut a = Arc.new([1]);
+mut a = SyncSharedPtr.new([1]);
 a.push(2);
 ```
 
@@ -1396,13 +1396,13 @@ a.push(2);
 
 ```tsootr
 import std/sync.{Atomic, Mutex};
-val c = Rc.new(Cell.new(1));
+val c = SharedPtr.new(CheckedPtr.new(1));
 val d = c;
 d.update(fn(mut x) => x = 5);
-val m = Arc.new(Mutex.new([1]));
+val m = SyncSharedPtr.new(Mutex.new([1]));
 val n = m;
 n.lock(fn(mut xs) => xs.push(2));
-val a = Arc.new(Atomic.new(1));
+val a = SyncSharedPtr.new(Atomic.new(1));
 _ = a.add(2);
 c.update(fn(mut x) => print("{x} "));
 println("{m.lock(fn(mut xs) => xs.len())} {a.load()}");
@@ -1413,17 +1413,17 @@ println("{m.lock(fn(mut xs) => xs.len())} {a.load()}");
 
 ```tsootr compile_fail E0604
 fn send<T: Send>(x: T) -> () {}
-send(Rc.new(1));
+send(SharedPtr.new(1));
 ```
 
 ```tsootr compile_fail E0604
 fn send<T: Send>(x: T) -> () {}
-send(Arc.new(Rc.new(1)));
+send(SyncSharedPtr.new(SharedPtr.new(1)));
 ```
 
 ```tsootr
 fn send<T: Send>(x: T) -> () {}
-send(Arc.new(1));
+send(SyncSharedPtr.new(1));
 ```
 
 ## Reading through `Box`, `Rc` and `Arc`
@@ -1437,10 +1437,10 @@ impl Shape for Sq { fn area(self) -> Int => self.side * self.side; }
 fn area(s: Shape) -> Int => s.area();
 fn side(s: Sq) -> Int => s.side;
 fn maybe(s: Option<Str>) -> Str => s ?? "none";
-val b = Box.new(Sq { side: 2 });
-val r = Rc.new([1, 2]);
-val a = Arc.new(3);
-println("{area(b)} {side(b)} {b.side} {b.area()} {maybe(Rc.new("x"))}");
+val b = SinglePtr.new(Sq { side: 2 });
+val r = SharedPtr.new([1, 2]);
+val a = SyncSharedPtr.new(3);
+println("{area(b)} {side(b)} {b.side} {b.area()} {maybe(SharedPtr.new("x"))}");
 println("{r[1]} {a + 1} {r.len()} {a == 3}");
 for x in r { print("{x} "); }
 match b { Sq { side } => println(side) }
@@ -1453,14 +1453,14 @@ match b { Sq { side } => println(side) }
 ### 2. A pattern that only names the value (x, _) matches the Box, Rc or Arc itself. `812d3799`
 
 ```tsootr
-enum E { Num(Int), Add(Box<E>, Box<E>) }
+enum E { Num(Int), Add(SinglePtr<E>, SinglePtr<E>) }
 fn eval(e: E) -> Int => match e {
     .Num(n) => n,
     .Add(.Num(a), rest) => a + eval(rest),
     .Add(a, b) => eval(a) + eval(b),
 };
-println(eval(.Add(Box.new(.Num(1)), Box.new(.Num(2)))));
-val r = Rc.new(5);
+println(eval(.Add(SinglePtr.new(.Num(1)), SinglePtr.new(.Num(2)))));
+val r = SharedPtr.new(5);
 match r { x => println(x.count()) }
 // Output:
 // 3
@@ -1470,8 +1470,8 @@ match r { x => println(x.count()) }
 ### 3. A method that Box, Rc or Arc has itself, such as copy, is chosen before one of the value … `20fa6dbd`
 
 ```tsootr
-val r = Rc.new([1]);
-val s: Rc<List<Int>> = r.copy();
+val r = SharedPtr.new([1]);
+val s: SharedPtr<List<Int>> = r.copy();
 println(r.count());
 // Output: 2
 ```
@@ -1482,7 +1482,7 @@ println(r.count());
 struct P { n: Int }
 impl P { fn up(mut self) -> () { self.n += 1; } }
 fn add(mut p: P) -> () { p.n += 10; }
-mut b = Box.new(P { n: 1 });
+mut b = SinglePtr.new(P { n: 1 });
 b.n = 2;
 b.up();
 add(&b);
@@ -1492,13 +1492,13 @@ println(b.n);
 
 ```tsootr compile_fail E0120
 struct P { n: Int }
-val b = Box.new(P { n: 1 });
+val b = SinglePtr.new(P { n: 1 });
 b.n = 2;
 ```
 
 ```tsootr compile_fail E0120
 struct P { n: Int }
-mut r = Rc.new(P { n: 1 });
+mut r = SharedPtr.new(P { n: 1 });
 r.n = 2;
 ```
 
@@ -1507,17 +1507,17 @@ r.n = 2;
 ```tsootr compile_fail E0303
 struct P { xs: List<Int> }
 fn take(own xs: List<Int>) -> () {}
-fn f(own b: Box<P>) -> () { take(b.xs); }
+fn f(own b: SinglePtr<P>) -> () { take(b.xs); }
 ```
 
 ```tsootr compile_fail E0201
 fn take(own xs: List<Int>) -> () {}
-take(Box.new([1]));
+take(SinglePtr.new([1]));
 ```
 
 ```tsootr
 fn take(own xs: List<Int>) -> Int => xs.len();
-println(take(Box.new([1]).into_inner()));
+println(take(SinglePtr.new([1]).into_inner()));
 // Output: 1
 ```
 
@@ -1526,9 +1526,9 @@ println(take(Box.new([1]).into_inner()));
 ```tsootr
 fn same<T>(own x: T) -> T => x;
 fn count<T>(x: T) -> List<T> => [];
-val r = Rc.new(1);
+val r = SharedPtr.new(1);
 println(same(r).count());
-val xs: List<Rc<Int>> = count(r);
+val xs: List<SharedPtr<Int>> = count(r);
 println(xs.len());
 // Output:
 // 2

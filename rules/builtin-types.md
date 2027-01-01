@@ -69,8 +69,8 @@ println("{Order { price: Money { cents: 5 }, all: [Money { cents: 6 }], note: so
 ```
 
 ```tsootr
-@derive(Debug, Eq, Copy) enum Tree { Leaf, Node(Box<Tree>, Int, Box<Tree>) }
-val t = Tree.Node(Box.new(.Leaf), 1, Box.new(.Node(Box.new(.Leaf), 2, Box.new(.Leaf))));
+@derive(Debug, Eq, Copy) enum Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>) }
+val t = Tree.Node(SinglePtr.new(.Leaf), 1, SinglePtr.new(.Node(SinglePtr.new(.Leaf), 2, SinglePtr.new(.Leaf))));
 println("{t:?} {t == t.copy()}");
 // Output: Node(Leaf, 1, Node(Leaf, 2, Leaf)) true
 ```

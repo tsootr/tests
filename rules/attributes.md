@@ -115,7 +115,7 @@ test "an error that doesn't happen" { expect_eq(parsed() + comptime try "1".pars
 ### 7. A constant is read-only, and it is never destroyed. `1e11a74e`
 
 ```tsootr compile_fail E1304
-val SHARED = Rc.new(1);
+val SHARED = SharedPtr.new(1);
 fn main() -> () { println(SHARED); }
 ```
 
@@ -127,7 +127,7 @@ fn main() -> () { _ = NOISY; }
 ```
 
 ```tsootr compile_fail E1304
-fn main() -> () { val c: Cell<Int> = comptime Cell.new(1); _ = c; }
+fn main() -> () { val c: CheckedPtr<Int> = comptime CheckedPtr.new(1); _ = c; }
 ```
 
 ```tsootr compile_fail E1304

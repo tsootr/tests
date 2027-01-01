@@ -641,7 +641,7 @@ println(t);
 ```
 
 ```tsootr compile_fail E0902
-fn make() -> fn() -> Int { val r = Rc.new([1]); fn() => r.len() }
+fn make() -> fn() -> Int { val r = SharedPtr.new([1]); fn() => r.len() }
 ```
 
 ```tsootr compile_fail E0204
@@ -651,7 +651,7 @@ val g = f.copy();
 
 ```tsootr
 struct Act { run: fn(Int) -> Int }
-val a = Rc.new(Act { run: fn(x) => x + 1 }); val b = a.copy();
+val a = SharedPtr.new(Act { run: fn(x) => x + 1 }); val b = a.copy();
 println("{(a.run)(1)} {(b.run)(2)}");
 // Output: 2 3
 ```
@@ -756,13 +756,13 @@ println("{n} {xs}");
 ### 6. The closures of a chain may use values that aren't Send, because no function value is … `346a9420`
 
 ```tsootr
-val r = Rc.new([1, 2]);
+val r = SharedPtr.new([1, 2]);
 println((0..2).map(fn(i) => r[i]).sum());
 // Output: 3
 ```
 
 ```tsootr compile_fail E0902
-val r = Rc.new([1, 2]);
+val r = SharedPtr.new([1, 2]);
 val it = (0..2).map(fn(i) => r[i]);
 ```
 

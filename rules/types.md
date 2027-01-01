@@ -298,14 +298,14 @@ enum WithData { A(Int) }
 ### 4. A recursive struct or enum reaches itself only through a type that stores its value … `8a20c800`
 
 ```tsootr
-enum Tree { Leaf, Node(Box<Tree>, Int, Box<Tree>), Many(List<Tree>), Named(Map<Str, Tree>) }
+enum Tree { Leaf, Node(SinglePtr<Tree>, Int, SinglePtr<Tree>), Many(List<Tree>), Named(Map<Str, Tree>) }
 fn sum(t: Tree) -> Int => match t {
     .Leaf => 0,
     .Node(a, n, b) => sum(a) + n + sum(b),
     .Many(all) => all.map(sum).sum(),
     .Named(m) => m.len(),
 };
-println(sum(.Many([.Node(Box.new(.Leaf), 2, Box.new(.Leaf)), .Leaf])));
+println(sum(.Many([.Node(SinglePtr.new(.Leaf), 2, SinglePtr.new(.Leaf)), .Leaf])));
 // Output: 2
 ```
 
@@ -947,7 +947,7 @@ xs.push(3);
 ```tsootr
 pub trait Named { fn name(self) -> Str; }
 impl Named for Int { fn name(self) -> Str => "int"; }
-println("{1.name()} {Box.new(1).name()} {Rc.new(1).name()}");
+println("{1.name()} {SinglePtr.new(1).name()} {SharedPtr.new(1).name()}");
 // Output: int int int
 ```
 

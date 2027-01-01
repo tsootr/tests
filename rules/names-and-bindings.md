@@ -368,7 +368,7 @@ println(a);
 ```tsootr
 import std/sync.{Atomic, Mutex};
 struct P { n: Int }
-val c = Cell.new(1);
+val c = CheckedPtr.new(1);
 c.update(fn(mut n) { n = 2; });
 val a = Atomic.new(1);
 a.store(5);

@@ -234,7 +234,7 @@ println("end");
 
 ```tsootr
 val t = (D("1"), [D("2"), D("3")], D("4"));
-val b = Box.new((D("5"), D("6")));
+val b = SinglePtr.new((D("5"), D("6")));
 println("end");
 // Output:
 // end
