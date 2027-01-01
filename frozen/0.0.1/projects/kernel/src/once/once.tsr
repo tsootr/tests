@@ -5,7 +5,7 @@ import std/sys;
 
 /// How a processor keeps interrupts away. A test has one of its own, because
 /// only a kernel can use the real one.
-export(package) trait Cpu {
+export trait Cpu {
     /// Says whether they were on.
     @no_alloc
     fn interrupts_off() -> Bool;
@@ -15,7 +15,7 @@ export(package) trait Cpu {
 }
 
 /// The processor that runs the program.
-export(package) struct Processor {}
+export struct Processor {}
 
 impl Cpu for Processor {
     fn interrupts_off() -> Bool => sys.interrupts_off();
@@ -29,7 +29,7 @@ impl Cpu for Processor {
 /// A type with one value: `impl Single for ReadyQueue {}`. It is `Send`, because
 /// interrupts and every flow use the value: a `SharedPtr` that is copied out of it
 /// could be counted wrongly.
-export(package) trait Single: Send {
+export trait Single: Send {
     type On: Cpu = Processor;
 }
 
@@ -82,7 +82,7 @@ fn leave<C: Cpu>() -> () {
 }
 
 /// The one value of the type `T`.
-export(package) struct Once<T> {}
+export struct Once<T> {}
 
 impl<T: Single> Once<T> {
     /// Puts the value in. Panics when there is one already.
@@ -129,7 +129,7 @@ fn state_of<T>() -> UInt {
 
 /// The lock of the one `T`. It can be moved to another function, or kept while
 /// the processor goes to another task.
-export(package) struct Held<T: Single> {
+export opaque struct Held<T: Single> {
     /// Only this module can make one.
     taken: (),
 }

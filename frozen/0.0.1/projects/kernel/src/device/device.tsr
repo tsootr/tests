@@ -19,7 +19,7 @@ fn write<T: Plain>(mut raw: T, x: T) -> () {
 }
 
 @repr(C)
-export(package) struct Register8 { raw: UInt8 }
+export opaque struct Register8 { raw: UInt8 }
 
 impl Register8 {
     fn get(mut self) -> UInt8 => read(&self.raw);
@@ -30,14 +30,14 @@ impl Register8 {
 }
 
 @repr(C)
-export(package) struct ReadOnly8 { raw: UInt8 }
+export opaque struct ReadOnly8 { raw: UInt8 }
 
 impl ReadOnly8 {
     fn get(mut self) -> UInt8 => read(&self.raw);
 }
 
 @repr(C)
-export(package) struct WriteOnly8 { raw: UInt8 }
+export opaque struct WriteOnly8 { raw: UInt8 }
 
 impl WriteOnly8 {
     fn set(mut self, x: UInt8) -> () {
@@ -46,7 +46,7 @@ impl WriteOnly8 {
 }
 
 @repr(C)
-export(package) struct Register16 { raw: UInt16 }
+export opaque struct Register16 { raw: UInt16 }
 
 impl Register16 {
     fn get(mut self) -> UInt16 => read(&self.raw);
@@ -57,14 +57,14 @@ impl Register16 {
 }
 
 @repr(C)
-export(package) struct ReadOnly16 { raw: UInt16 }
+export opaque struct ReadOnly16 { raw: UInt16 }
 
 impl ReadOnly16 {
     fn get(mut self) -> UInt16 => read(&self.raw);
 }
 
 @repr(C)
-export(package) struct WriteOnly16 { raw: UInt16 }
+export opaque struct WriteOnly16 { raw: UInt16 }
 
 impl WriteOnly16 {
     fn set(mut self, x: UInt16) -> () {
@@ -73,7 +73,7 @@ impl WriteOnly16 {
 }
 
 @repr(C)
-export(package) struct Register32 { raw: UInt32 }
+export opaque struct Register32 { raw: UInt32 }
 
 impl Register32 {
     fn get(mut self) -> UInt32 => read(&self.raw);
@@ -84,14 +84,14 @@ impl Register32 {
 }
 
 @repr(C)
-export(package) struct ReadOnly32 { raw: UInt32 }
+export opaque struct ReadOnly32 { raw: UInt32 }
 
 impl ReadOnly32 {
     fn get(mut self) -> UInt32 => read(&self.raw);
 }
 
 @repr(C)
-export(package) struct WriteOnly32 { raw: UInt32 }
+export opaque struct WriteOnly32 { raw: UInt32 }
 
 impl WriteOnly32 {
     fn set(mut self, x: UInt32) -> () {
@@ -100,7 +100,7 @@ impl WriteOnly32 {
 }
 
 @repr(C)
-export(package) struct Register64 { raw: UInt }
+export opaque struct Register64 { raw: UInt }
 
 impl Register64 {
     fn get(mut self) -> UInt => read(&self.raw);
@@ -111,14 +111,14 @@ impl Register64 {
 }
 
 @repr(C)
-export(package) struct ReadOnly64 { raw: UInt }
+export opaque struct ReadOnly64 { raw: UInt }
 
 impl ReadOnly64 {
     fn get(mut self) -> UInt => read(&self.raw);
 }
 
 @repr(C)
-export(package) struct WriteOnly64 { raw: UInt }
+export opaque struct WriteOnly64 { raw: UInt }
 
 impl WriteOnly64 {
     fn set(mut self, x: UInt) -> () {
@@ -127,7 +127,7 @@ impl WriteOnly64 {
 }
 
 /// Where a device is. The registers of a `D` are lent from here.
-export(package) struct Device<D> { at: UInt }
+export opaque struct Device<D> { at: UInt }
 
 impl<D> Device<D> {
     /// Safety: a device with the registers of `D` is at this address as long as
@@ -145,7 +145,7 @@ impl<D> Device<D> {
 }
 
 /// A port of the processor with 8 bits.
-export(package) struct Port8 { number: UInt16 }
+export opaque struct Port8 { number: UInt16 }
 
 impl Port8 {
     /// Safety: a device has this port, and allows every read and write. None of
@@ -163,7 +163,7 @@ impl Port8 {
 }
 
 /// A port of the processor with 16 bits.
-export(package) struct Port16 { number: UInt16 }
+export opaque struct Port16 { number: UInt16 }
 
 impl Port16 {
     /// Safety: a device has this port, and allows every read and write. None of
@@ -181,7 +181,7 @@ impl Port16 {
 }
 
 /// A port of the processor with 32 bits.
-export(package) struct Port32 { number: UInt16 }
+export opaque struct Port32 { number: UInt16 }
 
 impl Port32 {
     /// Safety: a device has this port, and allows every read and write. None of

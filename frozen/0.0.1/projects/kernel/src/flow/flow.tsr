@@ -10,13 +10,13 @@ import std/sys;
 import ~/once.{Held, Locks, locks, Single};
 
 /// How many flows a program can have besides the first one, for each `T`.
-export(package) val MOST: Int = 16;
+export val MOST: Int = 16;
 
 /// With the first one.
 val PLACES: Int = MOST + 1;
 
 /// The size of each stack.
-export(package) val STACK: Int = 32768;
+export val STACK: Int = 32768;
 
 /// The part of a stack below its limit, which the runtime uses.
 val REST: Int = 8192;
@@ -24,7 +24,7 @@ val REST: Int = 8192;
 /// The number of a flow whose lock is that of `T`. 0 is the one that started
 /// the program.
 @derive(Plain)
-export(package) struct Flow<T> { at: Int, age: Int }
+export opaque struct Flow<T> { at: Int, age: Int }
 
 impl<T> Eq for Flow<T> {
     fn eq(self, other: Flow<T>) -> Bool => self.at == other.at && self.age == other.age;

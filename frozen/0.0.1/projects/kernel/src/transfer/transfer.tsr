@@ -10,18 +10,18 @@ import ~/pages.{Frame, Machine};
 import ~/table.{Id, Table};
 
 /// A device that uses pages by itself, as the name of its transfers.
-export(package) trait Dma: Send {
+export trait Dma: Send {
     type Of: Machine;
 }
 
 /// How many transfers a device can have at the same time.
-export(package) val MOST: Int = 32;
+export val MOST: Int = 32;
 
 /// A page that the device has. The program can wait for the end, or not.
-export(package) struct Work<D: Dma> { page: Frame<D.Of>, is_done: Bool, is_left: Bool }
+export opaque struct Work<D: Dma> { page: Frame<D.Of>, is_done: Bool, is_left: Bool }
 
 /// All transfers of a device. A kernel starts it once.
-export(package) struct Transfers<D: Dma> { all: Table<Work<D>, 32> }
+export opaque struct Transfers<D: Dma> { all: Table<Work<D>, 32> }
 
 impl<D: Dma> Single for Transfers<D> {
     type On = D.Of;
@@ -37,7 +37,7 @@ impl<D: Dma> Transfers<D> {
 }
 
 /// An operation of the device `D`.
-export(package) struct Transfer<D: Dma> { id: Id<Work<D>> }
+export opaque struct Transfer<D: Dma> { id: Id<Work<D>> }
 
 impl<D: Dma> Transfer<D> {
     /// Gives a page to the device. `tell` gets its physical address and the
@@ -90,7 +90,7 @@ impl<D: Dma> Drop for Transfer<D> {
 /// Safety: it really has: it doesn't use the page any more.
 @no_alloc
 @system
-export(package) fn confirm<D: Dma>(id: Id<Work<D>>) -> () {
+export fn confirm<D: Dma>(id: Id<Work<D>>) -> () {
     _ = Once<Transfers<D>>.lend(fn(mut t) {
         if !t.all.has(id) { return none; }
         if t.all[id].is_left { return t.all.remove(id); }
