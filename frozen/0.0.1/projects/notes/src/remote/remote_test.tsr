@@ -1,4 +1,4 @@
-import std/http.{Response};
+import std/net/http.{Response};
 import std/prelude.{SystemClock};
 import std/testing.{FakeNet};
 import ~/store.{Note};

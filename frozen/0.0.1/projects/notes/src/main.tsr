@@ -11,7 +11,7 @@
 //!     curl -X DELETE http://localhost:8080/notes/1
 
 import std/cli;
-import std/http.{Server};
+import std/net/http.{Server};
 import ~/api;
 import ~/remote.{Remote};
 import ~/store.{MemNotes, NoteStore};
