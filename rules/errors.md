@@ -790,7 +790,7 @@ Tested by `a_library_names_its_errors` in `bootstrap/crates/driver/tests/cli.rs`
 ### 1. @derive(Problem) implements IntoResponse for an error type, as an … `a438b491`
 
 ```tsootr
-import std/http.{Problem, Request, Response, Router, TestClient};
+import std/net/http.{Problem, Request, Response, Router, TestClient};
 @derive(Error, Problem, Debug)
 variant Bad {
     @{ msg: "no order {id}", status: 404 } Missing(id: Int),
@@ -821,7 +821,7 @@ for path in ["/orders/7", "/orders/0", "/orders/1"] {
 ### 2. The response's title is the message, code is code(), and type is the code appended to the … `0ea0d8a4`
 
 ```tsootr
-import std/http.{Problem, Request, Response, Router, TestClient};
+import std/net/http.{Problem, Request, Response, Router, TestClient};
 @derive(Error, Problem, Debug) @{ msg: "stock is low", status: 409, code: "low" } struct Low {}
 fn show(req: Request) -> Response fails Low { fail Low {}; }
 val plain = Router.new().get("/", show);
@@ -836,7 +836,7 @@ println(TestClient.new(based).get("/").text());
 ### 3. The other fields of the error become members of the JSON object, encoded as with … `44763a97`
 
 ```tsootr
-import std/http.{Problem, Request, Response, Router, TestClient};
+import std/net/http.{Problem, Request, Response, Router, TestClient};
 @derive(Error, Debug) @{ msg: "io" } struct Io {}
 @derive(Error, Problem, Debug)
 @{ msg: "rejected", status: 422, private: [secret], source: cause }
@@ -852,7 +852,7 @@ println(app.get("/").text());
 ### 4. For a status of 500 or above, the response holds only the title "internal error", the … `1920cc77`
 
 ```tsootr
-import std/http.{Problem, Request, Response, Router, TestClient};
+import std/net/http.{Problem, Request, Response, Router, TestClient};
 @derive(Error, Problem, Debug) @{ msg: "disk {number} broke", status: 503 } struct Disk { number: Int }
 fn show(req: Request) -> Response fails Disk { fail Disk { number: 3 }; }
 val app = TestClient.new(Router.new().get("/", show));

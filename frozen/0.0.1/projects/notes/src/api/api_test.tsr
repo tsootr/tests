@@ -1,4 +1,4 @@
-import std/http.{Status, TestClient};
+import std/net/http.{Status, TestClient};
 import ~/store.{MemNotes, NoteStore};
 
 test "a note is added, found and deleted" {
